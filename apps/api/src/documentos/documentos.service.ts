@@ -37,7 +37,9 @@ export class DocumentosService {
     const permisos = await this.prisma.withTenant(this.condominioId, (tx) => tx.permiso.findMany({ where: { membresiaId: { in: c.membresiaIds ?? [] }, revocadoEn: null }, select: { area: true, accion: true, efecto: true, expedienteId: true } }));
     const resultado = evaluarPermiso({ roles: c.roles ?? [], permisos, area: area as AreaCodigo, accion, expedienteId });
     if (!resultado.permitido) throw new ForbiddenException('No tiene permiso para este expediente.');
-    const requiereCompartido = c.roles?.includes('CONSEJO') || (confidencial && !['ADMINISTRADORA', 'ASESOR_JURIDICO'].some((rol) => c.roles?.includes(rol as never)));
+    // REQ-008: en el área 04 el asesor jurídico solo accede a los expedientes que se le asignaron (acceso compartido).
+    const asesorSoloAsignado = area === '04' && Boolean(expedienteId) && Boolean(c.roles?.includes('ASESOR_JURIDICO')) && !c.roles?.includes('ADMINISTRADORA');
+    const requiereCompartido = c.roles?.includes('CONSEJO') || asesorSoloAsignado || (confidencial && !['ADMINISTRADORA', 'ASESOR_JURIDICO'].some((rol) => c.roles?.includes(rol as never)));
     if (requiereCompartido) {
       const share = await this.prisma.withTenant(this.condominioId, (tx) => tx.accesoDocumento.findFirst({ where: { condominioId: this.condominioId, expedienteId, usuarioId: this.usuarioId } }));
       if (!share) throw new ForbiddenException('No tiene acceso a este expediente confidencial.');

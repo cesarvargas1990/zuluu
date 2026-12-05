@@ -1,3 +1,4 @@
 export * from './roles';
 export * from './areas';
 export * from './permisos';
+export * from './juridico';
