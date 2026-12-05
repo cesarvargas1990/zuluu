@@ -220,6 +220,56 @@ describe('REQ-006 · gestión documental', () => {
     expect(sha(bajada.body as Buffer)).toBe(sha(original));
   });
 
+  it('HU-05: compara dos versiones e identifica original y vigente', async () => {
+    const exp = await expediente(admin, A);
+    const doc = await documento(
+      admin, A, exp.id, hoja([['Cláusula 1', 'Plazo 30 días'], ['Cláusula 2', 'Pago contado']]),
+      {}, 'contrato.xlsx', XLSX_MIME,
+    );
+    await cliente(admin, A).subir(
+      `/documentos/expedientes/${exp.id}/documentos/${doc.id}/versiones`,
+      hoja([['Cláusula 1', 'Plazo 30 días'], ['Cláusula 2', 'Pago a 60 días'], ['Cláusula 3', 'Multa']]),
+      'contrato-v2.xlsx', XLSX_MIME,
+    );
+    const [v2, v1] = (await detalle(admin, A, exp.id)).documentos[0]!.versiones;
+    const r = await cliente(admin, A).get(
+      `/documentos/expedientes/${exp.id}/documentos/${doc.id}/comparar?de=${v1!.id}&a=${v2!.id}`,
+    );
+    expect(r.status).toBe(200);
+    expect(r.body.de).toMatchObject({ numero: 1, esOriginal: true, esVigente: false });
+    expect(r.body.a).toMatchObject({ numero: 2, esOriginal: false, esVigente: true });
+    expect(r.body.identicas).toBe(false);
+    expect(r.body.diferencias).toMatchObject({ nombreArchivo: true, contenido: true });
+    expect(r.body.texto).toMatchObject({ disponible: true, lineasAgregadas: 2, lineasEliminadas: 1 });
+    expect(r.body.texto.contenido).toBeUndefined();
+    const igual = await cliente(admin, A).get(
+      `/documentos/expedientes/${exp.id}/documentos/${doc.id}/comparar?de=${v1!.id}&a=${v1!.id}`,
+    );
+    expect(igual.body.identicas).toBe(true);
+    expect(
+      await eventos(e, { accion: 'documentos.versiones.comparadas', objetoId: doc.id }),
+    ).toHaveLength(2);
+    // Sin permiso o desde otro condominio no se compara.
+    const otra = await expediente(admin, A, { area: '04' });
+    const docJ = await documento(admin, A, otra.id);
+    const vj = (await detalle(admin, A, otra.id)).documentos[0]!.versiones[0]!;
+    expect(
+      (await cliente(contadora, A).get(
+        `/documentos/expedientes/${otra.id}/documentos/${docJ.id}/comparar?de=${vj.id}&a=${vj.id}`,
+      )).status,
+    ).toBe(403);
+    expect(
+      (await cliente(adminB, B).get(
+        `/documentos/expedientes/${exp.id}/documentos/${doc.id}/comparar?de=${v1!.id}&a=${v2!.id}`,
+      )).status,
+    ).toBe(404);
+    expect(
+      (await cliente(admin, A).get(
+        `/documentos/expedientes/${exp.id}/documentos/${doc.id}/comparar?de=${v1!.id}&a=${vj.id}`,
+      )).status,
+    ).toBe(404);
+  });
+
   it('CA-04: un perfil sin permiso no lo ve, no lo busca ni lo descarga', async () => {
     const exp = await expediente(admin, A, { area: '04', titulo: 'Caso jurídico reservado' });
     const doc = await documento(admin, A, exp.id, PDF('juridico'), { radicado: 'RAD-JUR-77' });

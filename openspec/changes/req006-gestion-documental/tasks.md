@@ -27,6 +27,7 @@
 - [x] 2.6 Exportación TAR.GZ con índice y checksum de versiones.
 - [x] 2.7 Informes PDF individual y consolidado filtrados por permisos de exportación.
 - [x] 2.8 Pruebas de integración CA-01 a CA-08, Consejo, formato e integridad (`apps/api/test/documentos.int.spec.ts`).
+- [x] 2.9 Comparación de dos versiones (HU-05): metadatos y conteo de líneas del texto extraído; sin exponer contenido.
 
 ## Aceptación y despliegue
 

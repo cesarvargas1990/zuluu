@@ -16,6 +16,12 @@ export interface DetalleDocumento extends ExpedienteDigital {
   obligaciones: { id: string; titulo: string; responsable: string | null; estado: string; fechaVencimiento: string | null; vencimientoVerificado: boolean }[];
   compartidos: { usuarioId: string; puedeDescargar: boolean }[];
 }
+export interface ResumenVersion { id: string; numero: number; nombreArchivo: string; tamano: number; sha256: string; createdAt: string; esOriginal: boolean; esVigente: boolean }
+export interface ComparacionVersiones {
+  documento: string; de: ResumenVersion; a: ResumenVersion; identicas: boolean;
+  diferencias: { nombreArchivo: boolean; tamano: boolean; contenido: boolean };
+  texto: { disponible: boolean; lineasAgregadas?: number; lineasEliminadas?: number; lineasIguales?: number };
+}
 export const documentosApi = {
   buscar: (buscar = '', area = '') => api<ExpedienteDigital[]>(`/documentos?buscar=${encodeURIComponent(buscar)}${area ? `&area=${area}` : ''}`),
   catalogos: () => api<CatalogosDocumento>('/documentos/catalogos'),
@@ -27,6 +33,7 @@ export const documentosApi = {
   version: (id: string, docId: string, data: FormData) => api(`/documentos/expedientes/${id}/documentos/${docId}/versiones`, { metodo: 'POST', cuerpo: data }),
   estadoDocumento: (id: string, docId: string, estado: string) => api(`/documentos/expedientes/${id}/documentos/${docId}`, { metodo: 'PATCH', cuerpo: { estado } }),
   descargar: (id: string, docId: string, versionId: string) => apiArchivo(`/documentos/expedientes/${id}/documentos/${docId}/versiones/${versionId}`),
+  comparar: (id: string, docId: string, de: string, a: string) => api<ComparacionVersiones>(`/documentos/expedientes/${id}/documentos/${docId}/comparar?de=${de}&a=${a}`),
   actuacion: (id: string, data: Record<string, unknown>) => api(`/documentos/expedientes/${id}/actuaciones`, { metodo: 'POST', cuerpo: data }),
   obligacion: (id: string, data: Record<string, unknown>) => api(`/documentos/expedientes/${id}/obligaciones`, { metodo: 'POST', cuerpo: data }),
   actualizarObligacion: (id: string, obligacionId: string, estado: string) => api(`/documentos/expedientes/${id}/obligaciones/${obligacionId}`, { metodo: 'PATCH', cuerpo: { estado } }),

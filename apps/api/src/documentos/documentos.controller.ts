@@ -86,6 +86,12 @@ export class DocumentosController {
     if (!parsed.success) throw new BadRequestException('Revise la entidad relacionada.');
     return this.documentos.relacion(id, parsed.data);
   }
+  @Get('expedientes/:expedienteId/documentos/:documentoId/comparar')
+  comparar(@Param('expedienteId', ParseUUIDPipe) expedienteId: string, @Param('documentoId', ParseUUIDPipe) documentoId: string, @Query() query: unknown) {
+    const parsed = z.object({ de: z.uuid(), a: z.uuid() }).safeParse(query);
+    if (!parsed.success) throw new BadRequestException('Indique las dos versiones a comparar.');
+    return this.documentos.comparar(expedienteId, documentoId, parsed.data.de, parsed.data.a);
+  }
   @Get('expedientes/:expedienteId/documentos/:documentoId/versiones/:versionId')
   async descargar(@Param('expedienteId', ParseUUIDPipe) expedienteId: string, @Param('documentoId', ParseUUIDPipe) documentoId: string, @Param('versionId', ParseUUIDPipe) versionId: string, @Res() res: Response) {
     const archivo = await this.documentos.descargar(expedienteId, documentoId, versionId);

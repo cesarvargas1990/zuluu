@@ -341,6 +341,29 @@ export class DocumentosService {
     return this.prisma.withTenant(this.condominioId, async (tx) => { const r = await tx.relacionDocumento.create({ data: { condominioId: this.condominioId, documentoId, entidadTipo: dto.entidadTipo, entidadId: dto.entidadId, motivo: dto.motivo } }); await this.auditoria.registrar(tx, { accion: 'documentos.relacion.creada', objetoTipo: 'relacion_documento', objetoId: r.id, despues: dto }); return r; });
   }
 
+  /** HU-05: compara metadatos y, si hay texto extraído, cuenta líneas agregadas y eliminadas. No devuelve el contenido. */
+  async comparar(expedienteId: string, documentoId: string, deId: string, aId: string) {
+    const doc = await this.prisma.withTenant(this.condominioId, (tx) => tx.documentoDigital.findFirst({ where: { condominioId: this.condominioId, id: documentoId, expedienteId }, include: { expediente: true } }));
+    if (!doc) throw new NotFoundException('No se encontró el documento.');
+    await this.permiso(doc.expediente.area, expedienteId, 'leer', doc.expediente.confidencial);
+    const versiones = await this.prisma.withTenant(this.condominioId, (tx) => tx.versionDocumento.findMany({ where: { condominioId: this.condominioId, documentoId }, orderBy: { numero: 'asc' } }));
+    const de = versiones.find((v) => v.id === deId); const a = versiones.find((v) => v.id === aId);
+    if (!de || !a) throw new NotFoundException('No se encontró alguna de las versiones.');
+    const vigente = versiones[versiones.length - 1]!.numero;
+    const resumen = (v: typeof de) => ({ id: v.id, numero: v.numero, nombreArchivo: v.nombreArchivo, mimeType: v.mimeType, tamano: v.tamano, sha256: v.sha256, createdAt: v.createdAt, esOriginal: v.numero === 1, esVigente: v.numero === vigente });
+    const lineas = (t: string) => { const m = new Map<string, number>(); for (const l of t.split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) m.set(l, (m.get(l) ?? 0) + 1); return m; };
+    let texto: { disponible: boolean; lineasAgregadas?: number; lineasEliminadas?: number; lineasIguales?: number } = { disponible: false };
+    if (de.textoBusqueda && a.textoBusqueda) {
+      const antes = lineas(de.textoBusqueda); const despues = lineas(a.textoBusqueda);
+      let agregadas = 0; let eliminadas = 0; let iguales = 0;
+      for (const [l, n] of despues) { const previo = antes.get(l) ?? 0; iguales += Math.min(n, previo); agregadas += Math.max(0, n - previo); }
+      for (const [l, n] of antes) eliminadas += Math.max(0, n - (despues.get(l) ?? 0));
+      texto = { disponible: true, lineasAgregadas: agregadas, lineasEliminadas: eliminadas, lineasIguales: iguales };
+    }
+    await this.auditoria.registrarSuelto({ accion: 'documentos.versiones.comparadas', objetoTipo: 'documento_digital', objetoId: documentoId, condominioId: this.condominioId, despues: { de: de.numero, a: a.numero } });
+    return { documento: doc.nombre, de: resumen(de), a: resumen(a), identicas: de.sha256 === a.sha256, diferencias: { nombreArchivo: de.nombreArchivo !== a.nombreArchivo, tamano: de.tamano !== a.tamano, contenido: de.sha256 !== a.sha256 }, texto };
+  }
+
   async descargar(expedienteId: string, documentoId: string, versionId: string) {
     const doc = await this.prisma.withTenant(this.condominioId, (tx) => tx.documentoDigital.findFirst({ where: { condominioId: this.condominioId, id: documentoId, expedienteId }, include: { expediente: true } }));
     if (!doc) throw new NotFoundException('No se encontró el documento.');
