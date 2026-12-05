@@ -26,6 +26,7 @@
 - [x] 2.5 Cronología, obligaciones y alertas con fecha verificada.
 - [x] 2.6 Exportación TAR.GZ con índice y checksum de versiones.
 - [x] 2.7 Informes PDF individual y consolidado filtrados por permisos de exportación.
+- [x] 2.8 Pruebas de integración CA-01 a CA-08, Consejo, formato e integridad (`apps/api/test/documentos.int.spec.ts`).
 
 ## Aceptación y despliegue
 
