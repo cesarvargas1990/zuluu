@@ -7,8 +7,8 @@ describe('MATRIZ_PERMISOS', () => {
     expect(Object.keys(MATRIZ_PERMISOS).sort()).toEqual([...ROLES].sort());
   });
 
-  it('CONSEJO no tiene permisos por defecto', () => {
-    expect(MATRIZ_PERMISOS.CONSEJO).toEqual({});
+  it('CONSEJO solo consulta y exporta el área 06 (documentos compartidos)', () => {
+    expect(MATRIZ_PERMISOS.CONSEJO).toEqual({ '06': ['leer', 'exportar'] });
   });
 
   it('ASISTENTE no aprueba en Finanzas ni accede a Jurídica', () => {
