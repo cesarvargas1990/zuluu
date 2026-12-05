@@ -20,6 +20,8 @@ import { Ambiental } from '@/paginas/Ambiental';
 import { Documentos } from '@/paginas/Documentos';
 import { Juridico } from '@/paginas/Juridico';
 import { JuridicoExpediente } from '@/paginas/JuridicoExpediente';
+import { Pqrs } from '@/paginas/Pqrs';
+import { PqrsCaso } from '@/paginas/PqrsCaso';
 import { Restablecer } from '@/paginas/Restablecer';
 import {
   RequiereAnonimo,
@@ -113,6 +115,22 @@ export const rutas: RouteObject[] = [
             element: (
               <RequiereRol roles={['ADMINISTRADORA', 'ASESOR_JURIDICO']}>
                 <JuridicoExpediente />
+              </RequiereRol>
+            ),
+          },
+          {
+            path: '/pqrs',
+            element: (
+              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE']}>
+                <Pqrs />
+              </RequiereRol>
+            ),
+          },
+          {
+            path: '/pqrs/:casoId',
+            element: (
+              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE']}>
+                <PqrsCaso />
               </RequiereRol>
             ),
           },

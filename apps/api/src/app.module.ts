@@ -20,6 +20,7 @@ import { CuentasCobroModule } from './cuentas-cobro/cuentas-cobro.module';
 import { AmbientalModule } from './ambiental/ambiental.module';
 import { DocumentosModule } from './documentos/documentos.module';
 import { JuridicoModule } from './juridico/juridico.module';
+import { PqrsModule } from './pqrs/pqrs.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { JuridicoModule } from './juridico/juridico.module';
     AmbientalModule,
     DocumentosModule,
     JuridicoModule,
+    PqrsModule,
   ],
   providers: [
     // Orden de ejecución: límite → identidad → MFA → condominio → permiso. Denegar por defecto.

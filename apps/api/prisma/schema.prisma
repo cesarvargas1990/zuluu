@@ -118,6 +118,12 @@ model Condominio {
   expedientesDigitales  ExpedienteDigital[]
   abogados              Abogado[]
   expedientesJuridicos  ExpedienteJuridico[]
+  pqrsCasos             PqrsCaso[]
+  pqrsAsignaciones      PqrsAsignacion[]
+  pqrsActuaciones       PqrsActuacion[]
+  pqrsRespuestas        PqrsRespuesta[]
+  pqrsPlazos            PqrsPlazoConfig[]
+  pqrsFestivos          PqrsFestivo[]
   asignacionesAbogado   AsignacionAbogado[]
   actuacionesJuridicas  ActuacionJuridica[]
   obligacionesJuridicas ObligacionJuridica[]
@@ -164,6 +170,7 @@ model Usuario {
   expedientesResponsable           ExpedienteDigital[]
   abogados                         Abogado[]
   expedientesJuridicosResponsable  ExpedienteJuridico[]
+  pqrsResponsable                  PqrsCaso[]
   obligacionesJuridicasResponsable ObligacionJuridica[]
 
   @@map("usuario")
@@ -333,6 +340,7 @@ model Propietario {
   documentos           DocumentoPropietario[]
   expedientesDigitales ExpedienteDigital[]
   expedientesJuridicos ExpedienteJuridico[]
+  pqrsCasos            PqrsCaso[]
   recaudos             Recaudo[]
 
   @@unique([condominioId, id])
@@ -400,6 +408,7 @@ model UnidadPrivada {
   compromisos          CompromisoPago[]
   expedientesDigitales ExpedienteDigital[]
   expedientesJuridicos ExpedienteJuridico[]
+  pqrsCasos            PqrsCaso[]
 
   @@unique([condominioId, codigo])
   @@unique([condominioId, id])
@@ -1066,6 +1075,7 @@ model ExpedienteDigital {
   obligaciones          ObligacionDigital[]
   compartidos           AccesoDocumento[]
   juridico              ExpedienteJuridico?
+  pqrs                  PqrsCaso?
 
   @@unique([condominioId, id])
   @@unique([condominioId, codigo])
@@ -1367,4 +1377,159 @@ model ObligacionJuridica {
   @@index([condominioId, expedienteId, estado])
   @@index([condominioId, estado, fechaLimite])
   @@map("obligacion_juridica")
+}
+
+enum TipoPqrs {
+  PETICION
+  QUEJA
+  RECLAMO
+  SUGERENCIA
+}
+
+enum EstadoPqrs {
+  RADICADA
+  EN_GESTION
+  RESPONDIDA
+  CERRADA
+  ANULADA
+}
+
+enum EstadoRespuestaPqrs {
+  ENVIADA
+  FALLIDA
+  REGISTRADA
+}
+
+model PqrsCaso {
+  id                  String     @id @default(uuid()) @db.Uuid
+  condominioId        String     @map("condominio_id") @db.Uuid
+  /// Consecutivo por copropiedad; se muestra como PQRS-0001.
+  numero              Int
+  tipo                TipoPqrs
+  canal               String     @db.VarChar(20)
+  asunto              String     @db.VarChar(240)
+  descripcion         String     @db.VarChar(4000)
+  solicitanteNombre   String     @map("solicitante_nombre") @db.VarChar(180)
+  solicitanteCorreo   String?    @map("solicitante_correo") @db.VarChar(180)
+  solicitanteTelefono String?    @map("solicitante_telefono") @db.VarChar(40)
+  unidadId            String?    @map("unidad_id") @db.Uuid
+  propietarioId       String?    @map("propietario_id") @db.Uuid
+  prioridad           String     @default("MEDIA") @db.VarChar(20)
+  estado              EstadoPqrs @default(RADICADA)
+  fechaRadicacion     DateTime   @map("fecha_radicacion") @db.Date
+  /// Solo se llena con una configuración de plazos aprobada (RN-03); nunca se inventa un término.
+  plazoDias           Int?       @map("plazo_dias")
+  fechaVencimiento    DateTime?  @map("fecha_vencimiento") @db.Date
+  responsableId       String?    @map("responsable_id") @db.Uuid
+  claveIdempotencia   String     @map("clave_idempotencia") @db.VarChar(80)
+  /// SHA-256 del código de seguimiento (el código solo se muestra al radicar).
+  codigoHash          String     @map("codigo_hash") @db.VarChar(64)
+  expedienteDigitalId String     @map("expediente_digital_id") @db.Uuid
+  evidenciaCierre     String?    @map("evidencia_cierre") @db.VarChar(2000)
+  fechaCierre         DateTime?  @map("fecha_cierre") @db.Date
+  cerradoPor          String?    @map("cerrado_por") @db.Uuid
+  creadoPor           String     @map("creado_por") @db.Uuid
+  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio   Condominio        @relation(fields: [condominioId], references: [id])
+  unidad       UnidadPrivada?    @relation(fields: [condominioId, unidadId], references: [condominioId, id])
+  propietario  Propietario?      @relation(fields: [condominioId, propietarioId], references: [condominioId, id])
+  responsable  Usuario?          @relation(fields: [responsableId], references: [id])
+  digital      ExpedienteDigital @relation(fields: [condominioId, expedienteDigitalId], references: [condominioId, id])
+  asignaciones PqrsAsignacion[]
+  actuaciones  PqrsActuacion[]
+  respuestas   PqrsRespuesta[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, numero])
+  @@unique([condominioId, claveIdempotencia])
+  @@unique([condominioId, expedienteDigitalId])
+  @@index([condominioId, estado, fechaVencimiento])
+  @@index([condominioId, responsableId, estado])
+  @@map("pqrs_caso")
+}
+
+model PqrsAsignacion {
+  id            String    @id @default(uuid()) @db.Uuid
+  condominioId  String    @map("condominio_id") @db.Uuid
+  casoId        String    @map("caso_id") @db.Uuid
+  responsableId String    @map("responsable_id") @db.Uuid
+  inicio        DateTime  @db.Date
+  fin           DateTime? @db.Date
+  motivo        String?   @db.VarChar(500)
+  creadoPor     String    @map("creado_por") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  caso       PqrsCaso   @relation(fields: [condominioId, casoId], references: [condominioId, id])
+
+  @@index([condominioId, casoId, fin])
+  @@map("pqrs_asignacion")
+}
+
+model PqrsActuacion {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  casoId       String   @map("caso_id") @db.Uuid
+  tipo         String   @db.VarChar(30)
+  descripcion  String   @db.VarChar(4000)
+  autorId      String   @map("autor_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  caso       PqrsCaso   @relation(fields: [condominioId, casoId], references: [condominioId, id])
+
+  @@index([condominioId, casoId, createdAt])
+  @@map("pqrs_actuacion")
+}
+
+model PqrsRespuesta {
+  id           String              @id @default(uuid()) @db.Uuid
+  condominioId String              @map("condominio_id") @db.Uuid
+  casoId       String              @map("caso_id") @db.Uuid
+  version      Int
+  canal        String              @db.VarChar(20)
+  contenido    String              @db.VarChar(6000)
+  estado       EstadoRespuestaPqrs
+  evidencia    String?             @db.VarChar(2000)
+  detalle      String?             @db.VarChar(500)
+  autorId      String              @map("autor_id") @db.Uuid
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  caso       PqrsCaso   @relation(fields: [condominioId, casoId], references: [condominioId, id])
+
+  @@unique([condominioId, casoId, version])
+  @@map("pqrs_respuesta")
+}
+
+model PqrsPlazoConfig {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  tipo         TipoPqrs
+  dias         Int
+  diasHabiles  Boolean  @default(true) @map("dias_habiles")
+  aprobadoPor  String   @map("aprobado_por") @db.Uuid
+  activo       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+
+  @@index([condominioId, tipo, activo])
+  @@map("pqrs_plazo_config")
+}
+
+model PqrsFestivo {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  fecha        DateTime @db.Date
+  nombre       String   @db.VarChar(120)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+
+  @@unique([condominioId, fecha])
+  @@map("pqrs_festivo")
 }

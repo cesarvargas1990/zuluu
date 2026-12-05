@@ -77,6 +77,15 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Permisos: `leer` consulta · `crear` expedientes, actuaciones y compromisos · `editar` actualizar, estados y confirmar/resolver compromisos · `aprobar` directorio de abogados, asignar/reasignar y reabrir · `exportar` listado Excel.
 - Cierre exige resultado; con compromisos abiertos exige `tratamientoPendientes` (los cancela). No modifica cartera.
 
+## PQRS (REQ-009, implementado localmente; pendiente de despliegue)
+
+- API `apps/api/src/pqrs/`, web `/pqrs` y `/pqrs/:casoId`; área de permisos **08**. Estado: `openspec/changes/req009-pqrs/` (`verify-report.md` con brechas).
+- Casos con consecutivo `PQRS-0001` (candado `pg_advisory_xact_lock`), `claveIdempotencia` única (reintentos no duplican), código de seguimiento de 10 caracteres del que solo se guarda el hash SHA-256 (se muestra una vez al radicar).
+- **Plazos solo desde configuración aprobada** (`pqrs_plazo_config`, `aprobar`); sin ella el caso queda "Sin plazo definido". Días hábiles con festivos (`pqrs_festivo`). Reglas puras en `packages/shared/src/pqrs.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
+- Reasignar no reinicia el plazo. Actuaciones, asignaciones y respuestas son de solo inserción. Respuesta por CORREO fallida queda `FALLIDA` y no pasa el caso a `RESPONDIDA`. Cierre exige responsable, respuesta ENVIADA/REGISTRADA y evidencia.
+- Consulta pública sin sesión: `GET /publico/pqrs/:condominioId/:radicado?codigo=` (`@Throttle`, 404 genérico, sin datos personales).
+- Documentos = REQ-006 (`expediente_digital` área 08). Permisos: `leer` consulta · `crear` radica · `editar` actuaciones, responder, cerrar · `aprobar` asignar, plazos, festivos, anular · `exportar` Excel.
+
 ## Producción
 
 - https://cesarvargas.tech/zulu · servidor `cvargas@147.93.1.252`, carpeta `~/zuluu` (código sincronizado con rsync, sin git) · compose `docker-compose.production.yml` (servicios `db`, `migrate`, `api`, `web`; nginx del host → `127.0.0.1:8301`).
