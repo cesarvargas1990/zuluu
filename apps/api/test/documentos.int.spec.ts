@@ -8,18 +8,11 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 
-// El servicio lee la ruta de almacenamiento al cargar el módulo: debe fijarse antes.
-const almacen = await vi.hoisted(async () => {
-  const fs = await import('node:fs');
-  const os = await import('node:os');
-  const path = await import('node:path');
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'zulu-docs-')));
-  process.env.DOCUMENTOS_STORAGE_PATH = dir;
-  return dir;
-});
+// La ruta del almacén se fija en vitest.integration.config.ts (el servicio la lee al cargar).
+const almacen = process.env.DOCUMENTOS_STORAGE_PATH!;
 
 import {
   bearer,
