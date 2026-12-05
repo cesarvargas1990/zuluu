@@ -67,6 +67,16 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Permisos del área 02: `leer` consulta · `crear` pagos, gestiones y compromisos · `editar` obligaciones y solicitud de ajustes · `aprobar` verificar/anular pagos, resolver ajustes, aprobar importaciones · `exportar` reportes.
 - El API usa `packages/shared` compilado: tras cambiar la matriz de permisos, `pnpm --filter @zulu/shared build` y reiniciar el API.
 
+## Gestión jurídica (REQ-008, implementado localmente; pendiente de despliegue)
+
+- API `apps/api/src/juridico/`, web `/juridico` y `/juridico/:expedienteId`; área de permisos **04**. Estado: `openspec/changes/req008-gestion-juridica/` (`verify-report.md` con brechas).
+- Expedientes con consecutivo `JUR-0001` (candado `pg_advisory_xact_lock`), abogados, asignaciones con historial, actuaciones inmutables (sin UPDATE/DELETE), compromisos con agenda y tablero, listado Excel.
+- **Visibilidad**: la administradora ve todo; el resto solo lo asignado a su usuario (`asignacion_abogado.fin IS NULL`). Un asesor solo crea con una ficha de abogado activa vinculada a su usuario.
+- **Documentos = REQ-006**: cada expediente crea un `expediente_digital` (área 04, confidencial). Asignar crea el `acceso_documento` del abogado y reasignar lo borra; `DocumentosService.permiso` exige ese acceso al ASESOR_JURIDICO en el área 04.
+- Reglas puras (estados, transiciones, `clasificarVencimiento`) en `packages/shared/src/juridico.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
+- Permisos: `leer` consulta · `crear` expedientes, actuaciones y compromisos · `editar` actualizar, estados y confirmar/resolver compromisos · `aprobar` directorio de abogados, asignar/reasignar y reabrir · `exportar` listado Excel.
+- Cierre exige resultado; con compromisos abiertos exige `tratamientoPendientes` (los cancela). No modifica cartera.
+
 ## Producción
 
 - https://cesarvargas.tech/zulu · servidor `cvargas@147.93.1.252`, carpeta `~/zuluu` (código sincronizado con rsync, sin git) · compose `docker-compose.production.yml` (servicios `db`, `migrate`, `api`, `web`; nginx del host → `127.0.0.1:8301`).

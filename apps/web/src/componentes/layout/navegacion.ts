@@ -51,6 +51,12 @@ export const MENU: SeccionMenu[] = [
         icono: 'bi-droplet-half',
       },
       {
+        ruta: '/juridico',
+        texto: 'Gestión jurídica',
+        icono: 'bi-briefcase',
+        roles: ['ADMINISTRADORA', 'ASESOR_JURIDICO'],
+      },
+      {
         ruta: '/documentos',
         texto: 'Gestión documental',
         icono: 'bi-folder2-open',

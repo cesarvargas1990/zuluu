@@ -216,7 +216,7 @@ describe('REQ-008 · actuaciones (CA-03)', () => {
     const d = (await detalle(asesor1, exp.id)).body;
     const manuales = d.actuaciones.filter((a: { tipo: string }) => a.tipo !== 'ASIGNACION');
     expect(manuales.map((a: { tipo: string }) => a.tipo)).toEqual(['DEMANDA', 'AUDIENCIA']);
-    expect(manuales[0]).toMatchObject({ radicado: 'R-123', autorId: asesor1.id, fecha: '2026-10-01' });
+    expect(manuales[0]).toMatchObject({ radicado: 'R-123', autorId: asesor1.id, autor: 'jur-asesor1', fecha: '2026-10-01' });
     expect((await cliente(asesor1, A).post(url, { tipo: 'CAMBIO_ESTADO', fecha: '2026-11-20', descripcion: 'Manual no permitido' })).status).toBe(400);
     expect((await cliente(asesor1, A).patch(`${url}/${manuales[0].id}`, { descripcion: 'x' })).status).toBe(404);
     expect((await cliente(asesor1, A).borrar(`${url}/${manuales[0].id}`)).status).toBe(404);

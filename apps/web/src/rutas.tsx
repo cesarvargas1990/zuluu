@@ -18,6 +18,8 @@ import { Cartera } from '@/paginas/Cartera';
 import { CuentasCobro } from '@/paginas/CuentasCobro';
 import { Ambiental } from '@/paginas/Ambiental';
 import { Documentos } from '@/paginas/Documentos';
+import { Juridico } from '@/paginas/Juridico';
+import { JuridicoExpediente } from '@/paginas/JuridicoExpediente';
 import { Restablecer } from '@/paginas/Restablecer';
 import {
   RequiereAnonimo,
@@ -95,6 +97,22 @@ export const rutas: RouteObject[] = [
             element: (
               <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
                 <Documentos />
+              </RequiereRol>
+            ),
+          },
+          {
+            path: '/juridico',
+            element: (
+              <RequiereRol roles={['ADMINISTRADORA', 'ASESOR_JURIDICO']}>
+                <Juridico />
+              </RequiereRol>
+            ),
+          },
+          {
+            path: '/juridico/:expedienteId',
+            element: (
+              <RequiereRol roles={['ADMINISTRADORA', 'ASESOR_JURIDICO']}>
+                <JuridicoExpediente />
               </RequiereRol>
             ),
           },

@@ -268,13 +268,14 @@ export class JuridicoService {
       if (!e) throw new NotFoundException('No se encontró el expediente jurídico.');
       await this.auditoria.registrar(tx, { accion: 'juridico.expediente_consultado', objetoTipo: 'expediente_juridico', objetoId: id, condominioId });
       const hoy = hoyEnBogota();
+      const autores = new Map((await tx.membresia.findMany({ where: { condominioId, usuarioId: { in: [...new Set(e.actuaciones.map((a) => a.autorId))] } }, select: { usuario: { select: { id: true, nombre: true } } } })).map((m) => [m.usuario.id, m.usuario.nombre]));
       const { asignaciones, actuaciones, obligaciones, obligacion, ...resto } = e;
       return {
         expediente: {
           ...resto, codigo: codigoExpedienteJuridico(e.numero), fechaApertura: iso(e.fechaApertura), fechaCierre: iso(e.fechaCierre),
         },
         asignaciones: asignaciones.map((a) => ({ id: a.id, inicio: iso(a.inicio), fin: iso(a.fin), motivo: a.motivo, abogado: a.abogado })),
-        actuaciones: actuaciones.map((a) => ({ ...a, fecha: iso(a.fecha) })),
+        actuaciones: actuaciones.map((a) => ({ ...a, fecha: iso(a.fecha), autor: autores.get(a.autorId) ?? null })),
         obligaciones: obligaciones.map((o) => ({
           ...o, fechaLimite: iso(o.fechaLimite),
           estadoVencimiento: (ABIERTAS as readonly string[]).includes(o.estado) ? clasificarVencimiento(iso(o.fechaLimite), hoy) : null,

@@ -22,13 +22,13 @@
 - [x] 3.8 Auditoría y aislamiento entre copropiedades.
 
 ## 4. Web
-- [ ] 4.1 Cliente API, ruta y menú.
-- [ ] 4.2 Página `/juridico` (tablero, agenda, expedientes, abogados).
-- [ ] 4.3 Página `/juridico/:id` (pestañas) con documentos reutilizando REQ-006.
-- [ ] 4.4 Pruebas web.
+- [x] 4.1 Cliente API, ruta y menú.
+- [x] 4.2 Página `/juridico` (tablero, agenda, expedientes, abogados).
+- [x] 4.3 Página `/juridico/:id` (pestañas) con documentos reutilizando REQ-006.
+- [x] 4.4 Pruebas web.
 
 ## 5. Verificación y entrega
-- [ ] 5.1 Typecheck, lint, unit e integración completos.
-- [ ] 5.2 `verify-report.md` contra la spec.
+- [x] 5.1 Typecheck, lint, unit e integración completos.
+- [x] 5.2 `verify-report.md` contra la spec.
 - [ ] 5.3 Despliegue a producción (requiere autorización) y comprobación autenticada.
 - [ ] 5.4 Validación de ZULU (roles/Consejo, alertas, cierre) y aceptación del piloto.

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AREAS } from '@zulu/shared';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import Alert from 'react-bootstrap/Alert';
 import Badge from 'react-bootstrap/Badge';
 import Button from 'react-bootstrap/Button';
@@ -19,7 +20,7 @@ const guardar = (blob: Blob, nombre: string) => { const url = URL.createObjectUR
 export function Documentos() {
   useTitulo('Gestión documental');
   const { condominioActivo } = useSesion(); const queryClient = useQueryClient();
-  const [busqueda, setBusqueda] = useState(''); const [area, setArea] = useState(''); const [seleccion, setSeleccion] = useState('');
+  const [busqueda, setBusqueda] = useState(''); const [area, setArea] = useState(''); const [params] = useSearchParams(); const [seleccion, setSeleccion] = useState(params.get('expediente') ?? '');
   const [error, setError] = useState(''); const [archivo, setArchivo] = useState<File | null>(null); const [versionArchivo, setVersionArchivo] = useState<File | null>(null);
   const [crear, setCrear] = useState(false); const [propietarioId, setPropietarioId] = useState(''); const [unidadId, setUnidadId] = useState('');
   const permisos = useMemo(() => condominioActivo ? permisosPorDefecto(condominioActivo.rol, (area || '01') as keyof typeof AREAS) : [], [condominioActivo, area]);
