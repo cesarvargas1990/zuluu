@@ -20,6 +20,8 @@ import { Ambiental } from '@/paginas/Ambiental';
 import { Documentos } from '@/paginas/Documentos';
 import { Juridico } from '@/paginas/Juridico';
 import { JuridicoExpediente } from '@/paginas/JuridicoExpediente';
+import { ContratoDetalle } from '@/paginas/ContratoDetalle';
+import { Contratos } from '@/paginas/Contratos';
 import { Pqrs } from '@/paginas/Pqrs';
 import { PqrsCaso } from '@/paginas/PqrsCaso';
 import { Restablecer } from '@/paginas/Restablecer';
@@ -131,6 +133,22 @@ export const rutas: RouteObject[] = [
             element: (
               <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE']}>
                 <PqrsCaso />
+              </RequiereRol>
+            ),
+          },
+          {
+            path: '/contratos',
+            element: (
+              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO']}>
+                <Contratos />
+              </RequiereRol>
+            ),
+          },
+          {
+            path: '/contratos/:contratoId',
+            element: (
+              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO']}>
+                <ContratoDetalle />
               </RequiereRol>
             ),
           },

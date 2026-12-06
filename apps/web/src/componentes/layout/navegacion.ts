@@ -57,6 +57,12 @@ export const MENU: SeccionMenu[] = [
         roles: ['ADMINISTRADORA', 'ASESOR_JURIDICO'],
       },
       {
+        ruta: '/contratos',
+        texto: 'Contratos de proveedores',
+        icono: 'bi-file-earmark-text',
+        roles: ['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO'],
+      },
+      {
         ruta: '/pqrs',
         texto: 'PQRS',
         icono: 'bi-chat-left-text',

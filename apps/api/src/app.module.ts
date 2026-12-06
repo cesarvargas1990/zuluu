@@ -21,6 +21,7 @@ import { AmbientalModule } from './ambiental/ambiental.module';
 import { DocumentosModule } from './documentos/documentos.module';
 import { JuridicoModule } from './juridico/juridico.module';
 import { PqrsModule } from './pqrs/pqrs.module';
+import { ContratosModule } from './contratos/contratos.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { PqrsModule } from './pqrs/pqrs.module';
     DocumentosModule,
     JuridicoModule,
     PqrsModule,
+    ContratosModule,
   ],
   providers: [
     // Orden de ejecución: límite → identidad → MFA → condominio → permiso. Denegar por defecto.

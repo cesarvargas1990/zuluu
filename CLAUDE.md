@@ -77,7 +77,7 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Permisos: `leer` consulta · `crear` expedientes, actuaciones y compromisos · `editar` actualizar, estados y confirmar/resolver compromisos · `aprobar` directorio de abogados, asignar/reasignar y reabrir · `exportar` listado Excel.
 - Cierre exige resultado; con compromisos abiertos exige `tratamientoPendientes` (los cancela). No modifica cartera.
 
-## PQRS (REQ-009, implementado localmente; pendiente de despliegue)
+## PQRS (REQ-009, implementado y desplegado el 2026-12-05)
 
 - API `apps/api/src/pqrs/`, web `/pqrs` y `/pqrs/:casoId`; área de permisos **08**. Estado: `openspec/changes/req009-pqrs/` (`verify-report.md` con brechas).
 - Casos con consecutivo `PQRS-0001` (candado `pg_advisory_xact_lock`), `claveIdempotencia` única (reintentos no duplican), código de seguimiento de 10 caracteres del que solo se guarda el hash SHA-256 (se muestra una vez al radicar).
@@ -85,6 +85,15 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Reasignar no reinicia el plazo. Actuaciones, asignaciones y respuestas son de solo inserción. Respuesta por CORREO fallida queda `FALLIDA` y no pasa el caso a `RESPONDIDA`. Cierre exige responsable, respuesta ENVIADA/REGISTRADA y evidencia.
 - Consulta pública sin sesión: `GET /publico/pqrs/:condominioId/:radicado?codigo=` (`@Throttle`, 404 genérico, sin datos personales).
 - Documentos = REQ-006 (`expediente_digital` área 08). Permisos: `leer` consulta · `crear` radica · `editar` actuaciones, responder, cerrar · `aprobar` asignar, plazos, festivos, anular · `exportar` Excel.
+
+## Contratos de proveedores (REQ-010, implementado localmente; pendiente de despliegue)
+
+- API `apps/api/src/contratos/`, web `/contratos` y `/contratos/:contratoId`; área de permisos **03**. Estado: `openspec/changes/req010-contratos-proveedores/` (`verify-report.md` con brechas).
+- Directorio mínimo de **proveedores** (`proveedor`, NIT único por copropiedad). Contrato con número manual único, valor `Decimal`, estados persistidos BORRADOR→VIGENTE→SUSPENDIDO→TERMINADO→ARCHIVADO; «vencido» se deriva con `estadoEfectivoContrato` (nunca se guarda).
+- Activar exige un documento «Contrato firmado» con versión en el expediente digital (REQ-006, área 03) y supervisor; ahí se congela la versión 1. **Otrosí** propuesto (PENDIENTE) → aprobado crea versión n+1 (`contrato_version`, solo inserción) y regenera ocurrencias; nunca sobrescribe el histórico.
+- Obligaciones recurrentes generan `contrato_ocurrencia` únicas por (obligación, fecha); registrar evidencia (`editar`) y aprobar cumplimiento (`aprobar`) son acciones separadas. Terminar con pendientes exige `excepcion` motivada.
+- Alertas: `POST /contratos/alertas/procesar` (no hay cron); idempotentes por (contrato, tipo, referencia, anticipación), fallidas se reintentan, nunca renuevan. El contrato no genera pagos (finanzas es la fuente).
+- Reglas puras en `packages/shared/src/contratos.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 
 ## Producción
 

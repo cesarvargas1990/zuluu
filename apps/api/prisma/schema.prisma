@@ -119,6 +119,14 @@ model Condominio {
   abogados              Abogado[]
   expedientesJuridicos  ExpedienteJuridico[]
   pqrsCasos             PqrsCaso[]
+  proveedores           Proveedor[]
+  contratos             Contrato[]
+  contratoVersiones     ContratoVersion[]
+  contratoObligaciones  ContratoObligacion[]
+  contratoOcurrencias   ContratoOcurrencia[]
+  contratoGarantias     ContratoGarantia[]
+  contratoNovedades     ContratoNovedad[]
+  contratoAlertas       ContratoAlerta[]
   pqrsAsignaciones      PqrsAsignacion[]
   pqrsActuaciones       PqrsActuacion[]
   pqrsRespuestas        PqrsRespuesta[]
@@ -171,6 +179,7 @@ model Usuario {
   abogados                         Abogado[]
   expedientesJuridicosResponsable  ExpedienteJuridico[]
   pqrsResponsable                  PqrsCaso[]
+  contratosSupervisor              Contrato[]
   obligacionesJuridicasResponsable ObligacionJuridica[]
 
   @@map("usuario")
@@ -1076,6 +1085,7 @@ model ExpedienteDigital {
   compartidos           AccesoDocumento[]
   juridico              ExpedienteJuridico?
   pqrs                  PqrsCaso?
+  contrato              Contrato?
 
   @@unique([condominioId, id])
   @@unique([condominioId, codigo])
@@ -1301,6 +1311,7 @@ model ExpedienteJuridico {
   obligacion   Obligacion?          @relation(fields: [condominioId, obligacionCarteraId], references: [condominioId, id])
   digital      ExpedienteDigital    @relation(fields: [condominioId, expedienteDigitalId], references: [condominioId, id])
   asignaciones AsignacionAbogado[]
+  contratos    Contrato[]
   actuaciones  ActuacionJuridica[]
   obligaciones ObligacionJuridica[]
 
@@ -1532,4 +1543,217 @@ model PqrsFestivo {
 
   @@unique([condominioId, fecha])
   @@map("pqrs_festivo")
+}
+
+enum EstadoContrato {
+  BORRADOR
+  VIGENTE
+  SUSPENDIDO
+  TERMINADO
+  ARCHIVADO
+}
+
+enum EstadoOcurrenciaContrato {
+  PENDIENTE
+  EVIDENCIADA
+  CUMPLIDA
+}
+
+model Proveedor {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  nombre       String   @db.VarChar(180)
+  nit          String   @db.VarChar(40)
+  correo       String?  @db.VarChar(180)
+  telefono     String?  @db.VarChar(40)
+  activo       Boolean  @default(true)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  contratos  Contrato[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, nit])
+  @@map("proveedor")
+}
+
+model Contrato {
+  id                   String         @id @default(uuid()) @db.Uuid
+  condominioId         String         @map("condominio_id") @db.Uuid
+  numero               String         @db.VarChar(60)
+  proveedorId          String         @map("proveedor_id") @db.Uuid
+  objeto               String         @db.VarChar(1000)
+  valor                Decimal        @db.Decimal(18, 2)
+  moneda               String         @default("COP") @db.VarChar(3)
+  fechaInicio          DateTime       @map("fecha_inicio") @db.Date
+  fechaFin             DateTime       @map("fecha_fin") @db.Date
+  fechaPreaviso        DateTime?      @map("fecha_preaviso") @db.Date
+  estado               EstadoContrato @default(BORRADOR)
+  supervisorId         String?        @map("supervisor_id") @db.Uuid
+  condicionesPago      String?        @map("condiciones_pago") @db.VarChar(1000)
+  version              Int            @default(1)
+  anticipaciones       Int[]
+  expedienteDigitalId  String         @map("expediente_digital_id") @db.Uuid
+  expedienteJuridicoId String?        @map("expediente_juridico_id") @db.Uuid
+  actaCierre           String?        @map("acta_cierre") @db.VarChar(2000)
+  excepcionCierre      String?        @map("excepcion_cierre") @db.VarChar(1000)
+  fechaCierre          DateTime?      @map("fecha_cierre") @db.Date
+  cerradoPor           String?        @map("cerrado_por") @db.Uuid
+  creadoPor            String         @map("creado_por") @db.Uuid
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio   Condominio           @relation(fields: [condominioId], references: [id])
+  proveedor    Proveedor            @relation(fields: [condominioId, proveedorId], references: [condominioId, id])
+  supervisor   Usuario?             @relation(fields: [supervisorId], references: [id])
+  digital      ExpedienteDigital    @relation(fields: [condominioId, expedienteDigitalId], references: [condominioId, id])
+  juridico     ExpedienteJuridico?  @relation(fields: [condominioId, expedienteJuridicoId], references: [condominioId, id])
+  versiones    ContratoVersion[]
+  obligaciones ContratoObligacion[]
+  garantias    ContratoGarantia[]
+  novedades    ContratoNovedad[]
+  alertas      ContratoAlerta[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, numero])
+  @@unique([condominioId, expedienteDigitalId])
+  @@index([condominioId, estado, fechaFin])
+  @@index([condominioId, proveedorId])
+  @@map("contrato")
+}
+
+model ContratoVersion {
+  id              String    @id @default(uuid()) @db.Uuid
+  condominioId    String    @map("condominio_id") @db.Uuid
+  contratoId      String    @map("contrato_id") @db.Uuid
+  version         Int
+  valor           Decimal   @db.Decimal(18, 2)
+  fechaInicio     DateTime  @map("fecha_inicio") @db.Date
+  fechaFin        DateTime  @map("fecha_fin") @db.Date
+  fechaPreaviso   DateTime? @map("fecha_preaviso") @db.Date
+  condicionesPago String?   @map("condiciones_pago") @db.VarChar(1000)
+  novedadId       String?   @map("novedad_id") @db.Uuid
+  creadoPor       String    @map("creado_por") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  contrato   Contrato   @relation(fields: [condominioId, contratoId], references: [condominioId, id])
+
+  @@unique([condominioId, contratoId, version])
+  @@map("contrato_version")
+}
+
+model ContratoObligacion {
+  id            String    @id @default(uuid()) @db.Uuid
+  condominioId  String    @map("condominio_id") @db.Uuid
+  contratoId    String    @map("contrato_id") @db.Uuid
+  parte         String    @db.VarChar(20)
+  descripcion   String    @db.VarChar(1000)
+  frecuencia    String    @db.VarChar(20)
+  responsableId String?   @map("responsable_id") @db.Uuid
+  fechaInicio   DateTime  @map("fecha_inicio") @db.Date
+  fechaFin      DateTime? @map("fecha_fin") @db.Date
+  activa        Boolean   @default(true)
+  creadoPor     String    @map("creado_por") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio  Condominio           @relation(fields: [condominioId], references: [id])
+  contrato    Contrato             @relation(fields: [condominioId, contratoId], references: [condominioId, id])
+  ocurrencias ContratoOcurrencia[]
+
+  @@unique([condominioId, id])
+  @@index([condominioId, contratoId])
+  @@map("contrato_obligacion")
+}
+
+model ContratoOcurrencia {
+  id             String                   @id @default(uuid()) @db.Uuid
+  condominioId   String                   @map("condominio_id") @db.Uuid
+  obligacionId   String                   @map("obligacion_id") @db.Uuid
+  fechaLimite    DateTime                 @map("fecha_limite") @db.Date
+  estado         EstadoOcurrenciaContrato @default(PENDIENTE)
+  evidencia      String?                  @db.VarChar(2000)
+  evidenciadaPor String?                  @map("evidenciada_por") @db.Uuid
+  evidenciadaEn  DateTime?                @map("evidenciada_en") @db.Timestamptz(3)
+  aprobadoPor    String?                  @map("aprobado_por") @db.Uuid
+  aprobadoEn     DateTime?                @map("aprobado_en") @db.Timestamptz(3)
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio         @relation(fields: [condominioId], references: [id])
+  obligacion ContratoObligacion @relation(fields: [condominioId, obligacionId], references: [condominioId, id])
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, obligacionId, fechaLimite])
+  @@index([condominioId, estado, fechaLimite])
+  @@map("contrato_ocurrencia")
+}
+
+model ContratoGarantia {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  contratoId   String   @map("contrato_id") @db.Uuid
+  tipo         String   @db.VarChar(20)
+  numero       String   @db.VarChar(80)
+  entidad      String?  @db.VarChar(180)
+  fechaInicio  DateTime @map("fecha_inicio") @db.Date
+  fechaFin     DateTime @map("fecha_fin") @db.Date
+  revisada     Boolean  @default(false)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  contrato   Contrato   @relation(fields: [condominioId, contratoId], references: [condominioId, id])
+
+  @@unique([condominioId, id])
+  @@index([condominioId, contratoId])
+  @@index([condominioId, fechaFin])
+  @@map("contrato_garantia")
+}
+
+model ContratoNovedad {
+  id                String   @id @default(uuid()) @db.Uuid
+  condominioId      String   @map("condominio_id") @db.Uuid
+  contratoId        String   @map("contrato_id") @db.Uuid
+  tipo              String   @db.VarChar(20)
+  fecha             DateTime @db.Date
+  motivo            String   @db.VarChar(2000)
+  /// PENDIENTE solo para otrosíes; el resto se registra como NO_APLICA.
+  estadoAprobacion  String   @default("NO_APLICA") @map("estado_aprobacion") @db.VarChar(20)
+  cambios           Json?
+  versionResultante Int?     @map("version_resultante")
+  autorId           String   @map("autor_id") @db.Uuid
+  aprobadoPor       String?  @map("aprobado_por") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  contrato   Contrato   @relation(fields: [condominioId, contratoId], references: [condominioId, id])
+
+  @@unique([condominioId, id])
+  @@index([condominioId, contratoId, createdAt])
+  @@map("contrato_novedad")
+}
+
+model ContratoAlerta {
+  id              String   @id @default(uuid()) @db.Uuid
+  condominioId    String   @map("condominio_id") @db.Uuid
+  contratoId      String   @map("contrato_id") @db.Uuid
+  tipo            String   @db.VarChar(30)
+  referenciaId    String   @map("referencia_id") @db.VarChar(80)
+  diasAntes       Int      @map("dias_antes")
+  fechaProgramada DateTime @map("fecha_programada") @db.Date
+  destinatarioId  String?  @map("destinatario_id") @db.Uuid
+  canal           String   @default("CORREO") @db.VarChar(20)
+  estado          String   @db.VarChar(20)
+  detalle         String?  @db.VarChar(500)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  contrato   Contrato   @relation(fields: [condominioId, contratoId], references: [condominioId, id])
+
+  @@unique([condominioId, contratoId, tipo, referenciaId, diasAntes])
+  @@index([condominioId, estado])
+  @@map("contrato_alerta")
 }
