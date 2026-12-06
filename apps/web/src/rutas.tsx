@@ -26,6 +26,8 @@ import { GastoSolicitud } from '@/paginas/GastoSolicitud';
 import { Gastos } from '@/paginas/Gastos';
 import { TareaDetalle } from '@/paginas/TareaDetalle';
 import { Tareas } from '@/paginas/Tareas';
+import { Mantenimiento } from '@/paginas/Mantenimiento';
+import { MantenimientoOrden } from '@/paginas/MantenimientoOrden';
 import { Pqrs } from '@/paginas/Pqrs';
 import { PqrsCaso } from '@/paginas/PqrsCaso';
 import { Restablecer } from '@/paginas/Restablecer';
@@ -169,6 +171,22 @@ export const rutas: RouteObject[] = [
             element: (
               <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO']}>
                 <GastoSolicitud />
+              </RequiereRol>
+            ),
+          },
+          {
+            path: '/mantenimiento',
+            element: (
+              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
+                <Mantenimiento />
+              </RequiereRol>
+            ),
+          },
+          {
+            path: '/mantenimiento/ordenes/:ordenId',
+            element: (
+              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
+                <MantenimientoOrden />
               </RequiereRol>
             ),
           },

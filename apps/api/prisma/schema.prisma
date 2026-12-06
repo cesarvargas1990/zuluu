@@ -149,6 +149,13 @@ model Condominio {
   tareaAlertas              TareaAlerta[]
   tareaSeries               TareaSerie[]
   tareaConfig               TareaConfig?
+  mantActivos               MantActivo[]
+  mantPlans                 MantPlan[]
+  mantOrdens                MantOrden[]
+  mantCostos                MantCosto[]
+  mantEventos               MantEvento[]
+  mantRevisions             MantRevision[]
+  mantAlertas               MantAlerta[]
 
   @@index([grupoId])
   @@map("condominio")
@@ -1100,6 +1107,7 @@ model ExpedienteDigital {
   contrato              Contrato?
   gastoSolicitud        GastoSolicitud?
   tarea                 Tarea?
+  mantOrden             MantOrden?
 
   @@unique([condominioId, id])
   @@unique([condominioId, codigo])
@@ -1585,9 +1593,11 @@ model Proveedor {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  condominio Condominio       @relation(fields: [condominioId], references: [id])
-  contratos  Contrato[]
-  gastos     GastoSolicitud[]
+  condominio  Condominio       @relation(fields: [condominioId], references: [id])
+  contratos   Contrato[]
+  gastos      GastoSolicitud[]
+  mantOrdenes MantOrden[]
+  mantPlanes  MantPlan[]
 
   @@unique([condominioId, id])
   @@unique([condominioId, nit])
@@ -1631,6 +1641,7 @@ model Contrato {
   novedades    ContratoNovedad[]
   alertas      ContratoAlerta[]
   gastos       GastoSolicitud[]
+  mantOrdenes  MantOrden[]
 
   @@unique([condominioId, id])
   @@unique([condominioId, numero])
@@ -1944,6 +1955,7 @@ model GastoSolicitud {
   digital        ExpedienteDigital   @relation(fields: [condominioId, expedienteDigitalId], references: [condominioId, id])
   autorizaciones GastoAutorizacion[]
   movimientos    GastoMovimiento[]
+  mantOrdens     MantOrden[]
 
   @@unique([condominioId, id])
   @@unique([condominioId, codigo])
@@ -2135,4 +2147,187 @@ model TareaConfig {
   condominio Condominio @relation(fields: [condominioId], references: [id])
 
   @@map("tarea_config")
+}
+
+// ───────────── REQ-014 · Mantenimiento ─────────────
+
+enum EstadoOrdenMantenimiento {
+  PROGRAMADA
+  EN_EJECUCION
+  EN_REVISION
+  CERRADA
+  CANCELADA
+}
+
+model MantActivo {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  codigo       String   @db.VarChar(40)
+  nombre       String   @db.VarChar(180)
+  categoria    String   @db.VarChar(30)
+  ubicacion    String?  @db.VarChar(240)
+  activo       Boolean  @default(true)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio  @relation(fields: [condominioId], references: [id])
+  planes     MantPlan[]
+  ordenes    MantOrden[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, codigo])
+  @@map("mant_activo")
+}
+
+model MantPlan {
+  id            String    @id @default(uuid()) @db.Uuid
+  condominioId  String    @map("condominio_id") @db.Uuid
+  activoId      String    @map("activo_id") @db.Uuid
+  nombre        String    @db.VarChar(180)
+  actividades   String?   @db.VarChar(2000)
+  frecuencia    String    @db.VarChar(20)
+  checklist     Json      @default("[]")
+  prioridad     String    @db.VarChar(20)
+  inicio        DateTime  @db.Date
+  fin           DateTime? @db.Date
+  responsableId String    @map("responsable_id") @db.Uuid
+  supervisorId  String?   @map("supervisor_id") @db.Uuid
+  proveedorId   String?   @map("proveedor_id") @db.Uuid
+  activo        Boolean   @default(true)
+  creadoPor     String    @map("creado_por") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio  @relation(fields: [condominioId], references: [id])
+  activoRef  MantActivo  @relation(fields: [condominioId, activoId], references: [condominioId, id])
+  proveedor  Proveedor?  @relation(fields: [condominioId, proveedorId], references: [condominioId, id])
+  ordenes    MantOrden[]
+
+  @@unique([condominioId, id])
+  @@map("mant_plan")
+}
+
+model MantOrden {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  condominioId        String                   @map("condominio_id") @db.Uuid
+  consecutivo         Int
+  codigo              String                   @db.VarChar(20)
+  activoId            String                   @map("activo_id") @db.Uuid
+  planId              String?                  @map("plan_id") @db.Uuid
+  fechaPlan           DateTime?                @map("fecha_plan") @db.Date
+  tipo                String                   @db.VarChar(20)
+  prioridad           String                   @db.VarChar(20)
+  titulo              String                   @db.VarChar(240)
+  alcance             String?                  @db.VarChar(4000)
+  responsableId       String                   @map("responsable_id") @db.Uuid
+  supervisorId        String?                  @map("supervisor_id") @db.Uuid
+  proveedorId         String?                  @map("proveedor_id") @db.Uuid
+  contratoId          String?                  @map("contrato_id") @db.Uuid
+  gastoSolicitudId    String?                  @map("gasto_solicitud_id") @db.Uuid
+  inicio              DateTime                 @db.Date
+  plazoOriginal       DateTime                 @map("plazo_original") @db.Date
+  plazo               DateTime                 @db.Date
+  estado              EstadoOrdenMantenimiento @default(PROGRAMADA)
+  avance              Int                      @default(0)
+  diagnostico         String?                  @db.VarChar(4000)
+  trabajoRealizado    String?                  @map("trabajo_realizado") @db.VarChar(4000)
+  checklist           Json                     @default("[]")
+  costoEstimado       Decimal                  @default(0) @map("costo_estimado") @db.Decimal(18, 2)
+  excepcionCierre     String?                  @map("excepcion_cierre") @db.VarChar(1000)
+  cerradoEn           DateTime?                @map("cerrado_en") @db.Date
+  expedienteDigitalId String                   @map("expediente_digital_id") @db.Uuid
+  creadoPor           String                   @map("creado_por") @db.Uuid
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio        @relation(fields: [condominioId], references: [id])
+  activoRef  MantActivo        @relation(fields: [condominioId, activoId], references: [condominioId, id])
+  plan       MantPlan?         @relation(fields: [condominioId, planId], references: [condominioId, id])
+  proveedor  Proveedor?        @relation(fields: [condominioId, proveedorId], references: [condominioId, id])
+  contrato   Contrato?         @relation(fields: [condominioId, contratoId], references: [condominioId, id])
+  gasto      GastoSolicitud?   @relation(fields: [condominioId, gastoSolicitudId], references: [condominioId, id])
+  digital    ExpedienteDigital @relation(fields: [condominioId, expedienteDigitalId], references: [condominioId, id])
+  costos     MantCosto[]
+  eventos    MantEvento[]
+  revisiones MantRevision[]
+  alertas    MantAlerta[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, codigo])
+  @@unique([planId, fechaPlan])
+  @@unique([condominioId, expedienteDigitalId])
+  @@index([condominioId, estado, plazo])
+  @@index([condominioId, activoId])
+  @@map("mant_orden")
+}
+
+model MantCosto {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  ordenId      String   @map("orden_id") @db.Uuid
+  tipo         String   @db.VarChar(20)
+  descripcion  String   @db.VarChar(240)
+  importe      Decimal  @db.Decimal(18, 2)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  orden      MantOrden  @relation(fields: [condominioId, ordenId], references: [condominioId, id])
+
+  @@index([condominioId, ordenId])
+  @@map("mant_costo")
+}
+
+model MantEvento {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  ordenId      String   @map("orden_id") @db.Uuid
+  actorId      String   @map("actor_id") @db.Uuid
+  accion       String   @db.VarChar(40)
+  anterior     Json?
+  nuevo        Json?
+  motivo       String?  @db.VarChar(1000)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  orden      MantOrden  @relation(fields: [condominioId, ordenId], references: [condominioId, id])
+
+  @@index([condominioId, ordenId])
+  @@map("mant_evento")
+}
+
+model MantRevision {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  ordenId      String   @map("orden_id") @db.Uuid
+  supervisorId String   @map("supervisor_id") @db.Uuid
+  decision     String   @db.VarChar(20)
+  observacion  String?  @db.VarChar(1000)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  orden      MantOrden  @relation(fields: [condominioId, ordenId], references: [condominioId, id])
+
+  @@index([condominioId, ordenId])
+  @@map("mant_revision")
+}
+
+model MantAlerta {
+  id             String            @id @default(uuid()) @db.Uuid
+  condominioId   String            @map("condominio_id") @db.Uuid
+  ordenId        String            @map("orden_id") @db.Uuid
+  destinatarioId String            @map("destinatario_id") @db.Uuid
+  tipo           String            @db.VarChar(20)
+  fechaPrevista  DateTime          @map("fecha_prevista") @db.Date
+  estado         EstadoAlertaTarea @default(PENDIENTE)
+  intentos       Int               @default(0)
+  enviadaEn      DateTime?         @map("enviada_en") @db.Timestamptz(3)
+  detalle        String?           @db.VarChar(500)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  orden      MantOrden  @relation(fields: [condominioId, ordenId], references: [condominioId, id])
+
+  @@unique([condominioId, ordenId, tipo, destinatarioId])
+  @@map("mant_alerta")
 }

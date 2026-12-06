@@ -18,6 +18,7 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 | REQ-009 PQRS | TT-37 Finalizada* | Sí | Sí (2026-12-05) | No | **Archivado 2026-12-06** |
 | REQ-010 Contratos de proveedores | TT-38 Finalizada* | Sí | Sí (2026-12-06) | No | **Archivado 2026-12-06** |
 | REQ-012 Tareas y alertas | TT-41 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
+| REQ-014 Mantenimiento | TT-42 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
 | REQ-011 Gastos y presupuestos | TT-39 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
 
 \* «Finalizada» en TodoTask se marcó por decisión del usuario sin aceptación de ZULU en producción.
@@ -101,6 +102,13 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-TAR-2** Alertas solo por correo y botón «Procesar alertas»; sin cron, WhatsApp ni bandeja de notificaciones (ver P-GEN-5).
 - **P-TAR-3** Los módulos jurídico, PQRS, contratos y gastos aún no crean tareas por su cuenta (existe la creación idempotente por origen+referencia).
 - **P-TAR-4** Sin rol Auditor; Consejo no ve tareas ajenas; calendario como lista por día; sin recorrido autenticado en producción ni E2E.
+
+### REQ-014 Mantenimiento (`openspec/changes/archive/2026-12-06-req014-mantenimiento/verify-report.md`)
+- **P-MAN-1** ZULU debe validar la matriz (área 05: Operaciones crea y edita; solo la administradora aprueba), el umbral del semáforo (3 días), la lista de evidencias obligatorias (antes y después) y quién puede documentar una excepción de cierre.
+- **P-MAN-2** Sin usuario externo de proveedor (el proveedor es un dato de la orden; no ve ni actualiza órdenes) ni inventario de repuestos.
+- **P-MAN-3** El vínculo con gastos (REQ-011) y contratos (REQ-010) es solo una referencia: no concilia el costo real contra la ejecución presupuestal ni genera la solicitud de gasto.
+- **P-MAN-4** Alertas solo por correo y botón «Procesar alertas» (ver P-GEN-5); sin cron ni WhatsApp. Calendario como lista por día. Sin QR/código de barras por activo.
+- **P-MAN-5** Sin rol Auditor; sin recorrido autenticado en producción ni E2E; la carga de fotos usa el flujo de documentos genérico (REQ-006), sin vista previa ni compresión.
 
 ## 3. Orden sugerido para cerrar deuda
 

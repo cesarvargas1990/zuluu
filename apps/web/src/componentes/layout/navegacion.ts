@@ -69,6 +69,12 @@ export const MENU: SeccionMenu[] = [
         roles: ['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO'],
       },
       {
+        ruta: '/mantenimiento',
+        texto: 'Mantenimiento',
+        icono: 'bi-wrench-adjustable',
+        roles: ['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO'],
+      },
+      {
         ruta: '/tareas',
         texto: 'Tareas y alertas',
         icono: 'bi-check2-square',

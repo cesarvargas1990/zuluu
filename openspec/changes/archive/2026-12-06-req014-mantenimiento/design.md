@@ -1,0 +1,4 @@
+# Diseño · REQ-014
+**Modelo (RLS):** `mant_activo`, `mant_plan` (checklist JSON), `mant_orden` (estado, plazo original/vigente, checklist, único (plan, fecha_plan)), `mant_costo` (solo inserción), `mant_evento` (solo inserción), `mant_revision` (solo inserción), `mant_alerta` (único orden+tipo+destinatario). Evidencias = documentos del expediente digital área 05 con categorías «Evidencia antes/durante/después».
+**Reglas puras:** `packages/shared/src/mantenimiento.ts` (transiciones, semáforo, checklist, evidencias faltantes). Fechas de plan con `fechasSerie` de REQ-012.
+**API:** `apps/api/src/mantenimiento/` bajo `/mantenimiento`; permisos mixtos como tareas; mutaciones con `SELECT … FOR UPDATE` de la orden. **Web:** `/mantenimiento` (Tablero, Órdenes, Agenda, Planes, Activos) y `/mantenimiento/ordenes/:ordenId`.

@@ -114,6 +114,15 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Alertas (ASIGNACION, PROXIMA, VENCIMIENTO, VENCIDA, ESCALAMIENTO) únicas por (tarea, tipo, destinatario); `POST /tareas/alertas/procesar` (sin cron) envía fuera de la transacción y reintenta las fallidas. Series recurrentes: instancias únicas por (serie, fecha).
 - Reglas puras en `packages/shared/src/tareas.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 
+## Mantenimiento (REQ-014, implementado el 2026-12-06)
+
+- API `apps/api/src/mantenimiento/` (`/api/v1/mantenimiento`), web `/mantenimiento` y `/mantenimiento/ordenes/:ordenId`; área de permisos **05**. Estado: `openspec/changes/archive/2026-12-06-req014-mantenimiento/` (brechas `P-MAN-*` en `verify-report.md`).
+- Activos (`mant_activo`, código único), planes recurrentes (`mant_plan`, checklist) y órdenes `OT-0001` (candado `pg_advisory_xact_lock`). Generar un plan crea una sola orden por (plan, fecha). Evidencias en `expediente_digital` área 05 con categorías «Evidencia antes/durante/después».
+- **El costo real y el semáforo nunca se guardan** (suma de `mant_costo`, `semaforoOrden`); solo el estimado. `mant_costo`, `mant_evento` y `mant_revision` son de solo inserción. Reprogramar exige motivo y conserva `plazo_original`.
+- Cierre: diagnóstico, trabajo realizado y checklist completo para enviar a revisión; aprobar exige evidencia antes y después (o excepción documentada por quien tiene `aprobar`) y un supervisor/aprobador **distinto del ejecutor** («No tiene permiso para aprobar»); devolver exige motivo. Mutaciones con `SELECT … FOR UPDATE` de la orden.
+- Permisos mixtos: `leer` ve todas · `crear` activos, planes y órdenes · `editar` reasigna, reprograma, cancela, vincula gasto · `aprobar` cierre y alertas · `exportar` Excel. Ejecutor y supervisor ven y actualizan sus órdenes sin permiso de área.
+- Reglas puras en `packages/shared/src/mantenimiento.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
+
 ## Producción
 
 - https://cesarvargas.tech/zulu · servidor `cvargas@147.93.1.252`, carpeta `~/zuluu` (código sincronizado con rsync, sin git) · compose `docker-compose.production.yml` (servicios `db`, `migrate`, `api`, `web`; nginx del host → `127.0.0.1:8301`).
