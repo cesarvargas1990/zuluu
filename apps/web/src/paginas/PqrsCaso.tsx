@@ -50,7 +50,8 @@ export function PqrsCaso() {
   const enviar = (fn: (d: Record<string, unknown>) => Promise<unknown>) => (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
-    mutacion.mutate(() => fn(datosDeFormulario(form)));
+    const datos = datosDeFormulario(form);
+    mutacion.mutate(() => fn(datos));
     form.reset();
   };
 

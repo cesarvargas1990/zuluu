@@ -41,6 +41,8 @@ services:
     environment:
       NODE_ENV: production
       API_PORT: 3000
+      SCHEDULER_ACTIVO: ${ZULU_SCHEDULER_ACTIVO:-false}
+      SCHEDULER_INTERVALO_MIN: ${ZULU_SCHEDULER_INTERVALO_MIN:-60}
       DATABASE_URL: postgresql://zulu_owner:${ZULU_DB_OWNER_PASSWORD:?set ZULU_DB_OWNER_PASSWORD}@db:5432/zulu_admin?schema=public
       APP_DATABASE_URL: postgresql://zulu_app:${ZULU_APP_DB_PASSWORD:?set ZULU_APP_DB_PASSWORD}@db:5432/zulu_admin?schema=public
       JWT_ACCESS_SECRET: ${ZULU_JWT_ACCESS_SECRET:?set ZULU_JWT_ACCESS_SECRET}

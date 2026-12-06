@@ -6,7 +6,7 @@ test('la asistente entra, la recarga mantiene la sesión, no accede a Personas y
 }) => {
   await ingresar(page, 'asistente@demo.test');
   await expect(page.getByRole('heading', { name: 'Hola, Andrés' })).toBeVisible();
-  await expect(page.getByText('Asistente administrativa').first()).toBeVisible();
+  await expect(page.getByText('Asistente administrativo').first()).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Hola, Andrés' })).toBeVisible();

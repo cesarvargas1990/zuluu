@@ -4,5 +4,5 @@ import { AuthModule } from '../auth/auth.module';
 import { ContratosController } from './contratos.controller';
 import { ContratosService } from './contratos.service';
 
-@Module({ imports: [AuditoriaModule, AuthModule], controllers: [ContratosController], providers: [ContratosService] })
+@Module({ imports: [AuditoriaModule, AuthModule], controllers: [ContratosController], providers: [ContratosService], exports: [ContratosService] })
 export class ContratosModule {}

@@ -28,6 +28,7 @@ import { ReglamentoModule } from './reglamento/reglamento.module';
 import { InformesModule } from './informes/informes.module';
 import { MantenimientoModule } from './mantenimiento/mantenimiento.module';
 import { TareasModule } from './tareas/tareas.module';
+import { ProgramadorModule } from './programador/programador.module';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { TareasModule } from './tareas/tareas.module';
     InformesModule,
     ReservasModule,
     ReglamentoModule,
+    ProgramadorModule,
   ],
   providers: [
     // Orden de ejecución: límite → identidad → MFA → condominio → permiso. Denegar por defecto.

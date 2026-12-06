@@ -3,6 +3,8 @@ import { z } from 'zod';
 const esquema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_PORT: z.coerce.number().int().default(3000),
+  SCHEDULER_ACTIVO: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  SCHEDULER_INTERVALO_MIN: z.coerce.number().int().positive().default(60),
   APP_DATABASE_URL: z.string().url(),
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET debe tener al menos 32 caracteres'),
   JWT_ACCESS_TTL_SEG: z.coerce.number().int().positive().max(900).default(900),

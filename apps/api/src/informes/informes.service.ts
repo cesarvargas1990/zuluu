@@ -437,12 +437,12 @@ export class InformesService {
   }
 
   /** Genera los informes vencidos. Idempotente: una sola vez por (programación, período inicial). */
-  async ejecutarProgramaciones() {
+  async ejecutarProgramaciones(soloCreadorId?: string) {
     const { condominioId } = ctx();
     const hoy = hoyEnBogota();
     return this.prisma.withTenant(condominioId, async (tx) => {
       if (!(await this.puede(tx, '09', 'aprobar'))) throw new ForbiddenException('No tiene permiso para ejecutar programaciones.');
-      const debidas = await tx.informeProgramacion.findMany({ where: { condominioId, activa: true, proxima: { lte: fechaDb(hoy) } }, orderBy: { proxima: 'asc' } });
+      const debidas = await tx.informeProgramacion.findMany({ where: { condominioId, activa: true, proxima: { lte: fechaDb(hoy) }, ...(soloCreadorId ? { creadoPor: soloCreadorId } : {}) }, orderBy: { proxima: 'asc' } });
       let generados = 0; let existentes = 0;
       for (const p of debidas) {
         let proxima = iso(p.proxima)!;

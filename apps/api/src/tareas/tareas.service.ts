@@ -462,7 +462,7 @@ export class TareasService {
     await this.prisma.withTenant(condominioId, async (tx) => {
       for (const r of resultados) {
         const a = await tx.tareaAlerta.update({ where: { id: r.id }, data: { estado: r.estado, detalle: r.detalle, intentos: { increment: 1 }, enviadaEn: r.estado === 'ENVIADA' ? new Date() : null } });
-        await this.auditoria.registrar(tx, { accion: r.estado === 'ENVIADA' ? 'tarea.alerta_enviada' : 'tarea.alerta_fallida', objetoTipo: 'tarea_alerta', objetoId: a.id, condominioId, despues: { tipo: a.tipo, intentos: a.intentos } });
+        await this.auditoria.registrar(tx, { accion: r.estado === 'ENVIADA' ? 'tarea.alerta_enviada' : 'tarea.alerta_fallida', objetoTipo: 'tarea_alerta', objetoId: a.id, condominioId, actorId: a.destinatarioId, despues: { tipo: a.tipo, intentos: a.intentos } });
       }
     });
     return { enviadas: resultados.filter((r) => r.estado === 'ENVIADA').length, fallidas: resultados.filter((r) => r.estado === 'FALLIDA').length };

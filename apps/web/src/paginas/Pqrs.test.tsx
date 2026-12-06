@@ -93,4 +93,22 @@ describe('PQRS', () => {
     await u.click(screen.getByRole('button', { name: 'Enviar respuesta' }));
     expect(await screen.findByText('No se pudo enviar la respuesta')).toBeInTheDocument();
   });
+
+  it('asigna el caso con los datos capturados antes de limpiar el formulario', async () => {
+    const s = servidor();
+    s.manejadores['GET /pqrs/casos/p1'] = () => ({
+      status: 200,
+      cuerpo: { ...detalle, estado: 'RADICADA', responsableId: null, responsable: null },
+    });
+    s.manejadores['POST /pqrs/casos/p1/asignar'] = () => ({ status: 201, cuerpo: { id: 'asig-1' } });
+    renderApp('/pqrs/p1');
+    const u = userEvent.setup();
+    await screen.findByRole('heading', { name: /PQRS-0001 · Ruido en la piscina/ });
+    await u.selectOptions(screen.getByLabelText('Responsable', { exact: true }), 'u1');
+    await u.type(screen.getByLabelText('Motivo', { exact: true }), 'Asignación de prueba');
+    await u.click(screen.getByRole('button', { name: 'Asignar' }));
+
+    const cuerpo = s.llamadas.find((l) => l.clave === 'POST /pqrs/casos/p1/asignar')?.cuerpo;
+    expect(cuerpo).toEqual({ responsableId: 'u1', motivo: 'Asignación de prueba' });
+  });
 });

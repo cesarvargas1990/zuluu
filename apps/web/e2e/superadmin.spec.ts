@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { PASSWORD, configurarMfa, ingresar, salir } from './ayudas';
 
-const MAILPIT = 'http://localhost:8025';
+const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:8025';
 
 /** Busca en Mailpit el último correo enviado a `para` y devuelve su texto. */
 async function ultimoCorreo(request: import('@playwright/test').APIRequestContext, para: string) {
@@ -43,7 +43,7 @@ test('el superadmin crea un usuario con rol; el correo llega y la persona entra 
   await page.getByRole('button', { name: 'Crear y enviar invitación' }).click();
   await expect(page.getByRole('status')).toContainText(`Le enviamos a ${email} un correo`);
   const fila = page.getByRole('row').filter({ hasText: email });
-  await expect(fila).toContainText('Condominio Demo Las Palmas · Asistente administrativa');
+  await expect(fila).toContainText('Condominio Demo Las Palmas · Asistente administrativo');
   await expect(fila).toContainText('Invitación pendiente');
 
   const correo = await ultimoCorreo(request, email);
@@ -60,5 +60,5 @@ test('el superadmin crea un usuario con rol; el correo llega y la persona entra 
 
   await ingresar(page, email);
   await expect(page.getByRole('heading', { name: 'Hola, Persona' })).toBeVisible();
-  await expect(page.getByText('Asistente administrativa').first()).toBeVisible();
+  await expect(page.getByText('Asistente administrativo').first()).toBeVisible();
 });

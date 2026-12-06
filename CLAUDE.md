@@ -151,6 +151,12 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Permisos: `leer` consulta · `crear` radica, actuaciones y notificaciones · `editar` normativa en borrador, recursos y compromisos · `aprobar` aprueba/publica normativa, revisa garantías, decide, resuelve recursos, firmeza y cierra · `exportar` Excel.
 - Reglas puras en `packages/shared/src/reglamento.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 
+## Scheduler de alertas (P-GEN-5, implementado el 2026-12-06)
+
+- `apps/api/src/programador/`: intervalo en proceso, **desactivado por defecto** (`SCHEDULER_ACTIVO=true`, `SCHEDULER_INTERVALO_MIN`, en producción `ZULU_SCHEDULER_*` en `~/zuluu/.env`). Ejecuta alertas de contratos, tareas, mantenimiento, recordatorios de reservas e informes programados por copropiedad, con `pg_try_advisory_lock` y auditoría `programador.*`.
+- Enumera copropiedades con `app_programador_copropiedades()` (SECURITY DEFINER, solo con el setting `app.programador`). Sin usuario de sistema: cada acción se atribuye al destinatario o creador (P-GEN-5b).
+- E2E locales: `apps/web/e2e/recorridos-modulos.spec.ts` (`pnpm test:e2e`).
+
 ## Producción
 
 - https://cesarvargas.tech/zulu · servidor `cvargas@147.93.1.252`, carpeta `~/zuluu` (código sincronizado con rsync, sin git) · compose `docker-compose.production.yml` (servicios `db`, `migrate`, `api`, `web`; nginx del host → `127.0.0.1:8301`).

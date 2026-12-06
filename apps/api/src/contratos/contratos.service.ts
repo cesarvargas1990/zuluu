@@ -522,7 +522,7 @@ export class ContratosService {
           where: clave, update: { estado, detalle },
           create: { condominioId, contratoId: a.contratoId, tipo: a.tipo, referenciaId: a.referenciaId, diasAntes: a.diasAntes, fechaProgramada: fechaDb(a.fecha), destinatarioId: a.destinatario?.id ?? null, estado, detalle },
         });
-        await this.auditoria.registrar(tx, { accion: estado === 'ENVIADA' ? 'contrato.alerta_enviada' : 'contrato.alerta_fallida', objetoTipo: 'contrato_alerta', objetoId: alerta.id, condominioId, despues: { contratoId: a.contratoId, tipo: a.tipo, diasAntes: a.diasAntes } });
+        await this.auditoria.registrar(tx, { accion: estado === 'ENVIADA' ? 'contrato.alerta_enviada' : 'contrato.alerta_fallida', objetoTipo: 'contrato_alerta', objetoId: alerta.id, condominioId, actorId: a.destinatario?.id, despues: { contratoId: a.contratoId, tipo: a.tipo, diasAntes: a.diasAntes } });
       }
     });
     return { evaluadas: pendientes.lista.length + pendientes.omitidas, enviadas: resultados.filter((r) => r.estado === 'ENVIADA').length, fallidas: resultados.filter((r) => r.estado === 'FALLIDA').length, omitidas: pendientes.omitidas };
