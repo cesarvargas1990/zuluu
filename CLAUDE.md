@@ -95,13 +95,15 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Alertas: `POST /contratos/alertas/procesar` (no hay cron); idempotentes por (contrato, tipo, referencia, anticipación), fallidas se reintentan, nunca renuevan. El contrato no genera pagos (finanzas es la fuente).
 - Reglas puras en `packages/shared/src/contratos.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 
-## Gastos y presupuestos (REQ-011, implementado y probado en local el 2026-12-06; sin desplegar)
+## Gastos y presupuestos (REQ-011, implementado y desplegado el 2026-12-06)
 
 - API `apps/api/src/gastos/` (`/api/v1/gastos`), web `/gastos` y `/gastos/solicitudes/:solicitudId`; área de permisos **02**. Estado: `openspec/changes/archive/2026-12-06-req011-gastos-presupuestos/` (brechas en `verify-report.md`, códigos `P-GAS-*`).
 - Presupuesto por vigencia (único por copropiedad) con rubros jerárquicos (solo hojas reciben movimientos; padres consolidan). El inicial aprobado es inmutable; cambios por modificaciones (adición/reducción/traslado) aprobadas por otra persona.
 - **Los saldos nunca se guardan**: vigente/pendiente/ejecutado/disponible se calculan (`gastos.reglas.ts`, `Decimal`) del libro `gasto_movimiento` (COMPROMISO, EJECUCION, REVERSO_EJECUCION, LIBERACION; solo inserción) y de las modificaciones aprobadas. `disponible = vigente − pendiente − ejecutado`.
 - Solicitudes `GAS-0001` (candado `pg_advisory_xact_lock`, `claveIdempotencia`); enviar exige ≥1 soporte (REQ-006, expediente área 02). Aprobar: rol del nivel (snapshot en `niveles`), nunca el solicitante ni dos niveles la misma persona; la aprobación final reserva saldo bajo `SELECT … FOR UPDATE` del rubro. Sin niveles configurados basta una aprobación con `aprobar`.
 - Ejecución parcial/total, cancelación (libera solo lo no ejecutado), reverso único con motivo, cierre de vigencia (exige conciliación cuadrada, sin pendientes y tratamiento `LIBERAR`). Mensajes: «Saldo presupuestal insuficiente», «No puede aprobar su propia solicitud», «Adjunte soporte», «El importe supera el compromiso pendiente», «Vigencia cerrada».
+- Historial de movimientos por vigencia: `GET /gastos/presupuestos/:id/movimientos` y hoja «Movimientos» del Excel.
+- En formularios web, leer `datosDeFormulario(form)` **antes** de lanzar la mutación (dentro del callback el formulario ya está vacío).
 - Permisos: `leer` consulta · `crear` radica y envía · `editar` formula presupuesto, solicita modificaciones, ejecuta y cancela · `aprobar` aprueba presupuesto/solicitudes/modificaciones, niveles, reversos y cierre · `exportar` Excel.
 - Reglas puras en `packages/shared/src/gastos.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 

@@ -108,3 +108,19 @@ describe('P-DOC-2 · acceso documental', () => {
     await expect(e.owner.versionDocumento.findFirstOrThrow({ where: { id: versionA } })).resolves.toMatchObject({ sha256: createHash('sha256').update(pdf).digest('hex') });
   });
 });
+
+describe('carga desde el formulario web', () => {
+  it('acepta radicado y fecha vacíos, como los envía el navegador, y los guarda sin valor', async () => {
+    const r = await e.http
+      .post(`/api/v1/documentos/expedientes/${expedienteA}/documentos`)
+      .set(bearer(adminA.token))
+      .set('x-condominio-id', A)
+      .field('nombre', 'Cotización sin fecha')
+      .field('categoria', 'Soporte')
+      .field('radicado', '')
+      .field('fechaDocumento', '')
+      .attach('archivo', pdf, { filename: 'cotizacion.pdf', contentType: 'application/pdf' });
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ radicado: null, fechaDocumento: null });
+  });
+});

@@ -8,7 +8,9 @@ import { DocumentosService } from './documentos.service';
 
 type Archivo = { originalname: string; mimetype: string; size: number; buffer: Buffer };
 const crearExpediente = z.object({ area: z.enum(['01','02','03','04','05','06','07','08','09','10']), codigo: z.string().trim().min(2).max(40), titulo: z.string().trim().min(3).max(240), asunto: z.string().max(2000).optional(), responsableId: z.uuid().optional(), propietarioId: z.uuid().optional(), unidadId: z.uuid().optional(), confidencial: z.boolean().optional(), fechaVencimiento: z.iso.date().optional(), vencimientoVerificado: z.boolean().optional() }).strict();
-const crearDoc = z.object({ nombre: z.string().trim().min(2).max(240), categoria: z.string().trim().min(2).max(100), radicado: z.string().max(120).optional(), fechaDocumento: z.iso.date().optional() }).strict();
+/** Un formulario multipart envía los campos opcionales sin diligenciar como texto vacío. */
+const vacio = <T extends z.ZodType>(esquema: T) => z.preprocess((v) => (v === '' ? undefined : v), esquema);
+const crearDoc = z.object({ nombre: z.string().trim().min(2).max(240), categoria: z.string().trim().min(2).max(100), radicado: vacio(z.string().max(120).optional()), fechaDocumento: vacio(z.iso.date().optional()) }).strict();
 
 @Controller('documentos')
 @RequiereCondominio()

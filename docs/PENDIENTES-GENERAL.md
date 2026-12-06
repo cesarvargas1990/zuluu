@@ -98,7 +98,7 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-GAS-3** Alertas 80 %/95 % solo en el tablero (sin correo/cron; ver P-GEN-5).
 - **P-GAS-4** Modificaciones presupuestales sin documento de soporte versionado propio.
 - **P-GAS-5** Cierre solo con tratamiento «liberar»; sin arrastre a la siguiente vigencia ni versiones de presupuesto.
-- **P-GAS-6** Sin rol Auditor, sin recorrido autenticado en producción ni E2E; TT-40 es un duplicado de TT-39 (mismo REQ-011).
+- **P-GAS-6** Sin rol Auditor ni recorrido autenticado en producción. Recorrido E2E local completo desde 2026-12-06 (`apps/web/e2e/recorridos-gastos.spec.ts`, atendiendo TT-40): corrigió el alta de rubros, modificaciones y ejecuciones (enviaban el formulario vacío; igual la serie de Tareas), la creación de una segunda vigencia, y la carga de documentos sin fecha (REQ-006, afectaba a todos los módulos); añadió proveedor/contrato en la solicitud, columna «Inicial» e historial de movimientos (pantalla y Excel).
 
 ### REQ-012 Tareas y alertas (`openspec/changes/archive/2026-12-06-req012-tareas-alertas/verify-report.md`)
 - **P-TAR-1** ZULU debe validar permisos, umbrales (3 días / escalamiento 1 día), canales, recordatorios y si el cierre exige validación; días calendario, no hábiles.

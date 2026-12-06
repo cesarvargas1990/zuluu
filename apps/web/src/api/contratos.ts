@@ -27,7 +27,7 @@ export interface DetalleContrato {
   alertas: { id: string; tipo: string; diasAntes: number; estado: string; detalle: string | null }[];
   documentos: { id: string; nombre: string; categoria: string; versiones: number }[];
 }
-export interface FiltrosContratos { buscar?: string; estado?: string }
+export interface FiltrosContratos { buscar?: string; estado?: string; proveedorId?: string }
 
 const query = (f: FiltrosContratos) => {
   const p = new URLSearchParams();

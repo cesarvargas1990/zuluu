@@ -8,7 +8,7 @@ export function Sidebar({ alNavegar }: { alNavegar?: () => void }) {
   const { condominioActivo } = useSesion();
   const yo = useYo();
   return (
-    <div className="sidebar h-100">
+    <div className="sidebar">
       <div className="sidebar-marca">
         <Logo className="w-100" conSubtitulo={false} style={{ maxWidth: '7.5rem' }} />
       </div>

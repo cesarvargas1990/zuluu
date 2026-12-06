@@ -628,12 +628,30 @@ export class GastosService {
     });
   }
 
+  /** Historial de movimientos de la vigencia, del más reciente al más antiguo (§9, CA-06). */
+  async movimientos(presupuestoId: string) {
+    const { condominioId } = ctx();
+    return this.prisma.withTenant(condominioId, async (tx) => {
+      await this.presupuesto(tx, presupuestoId);
+      const filas = await tx.gastoMovimiento.findMany({ where: { condominioId, presupuestoId }, orderBy: { createdAt: 'desc' }, include: { rubro: { select: { codigo: true, nombre: true } }, solicitud: { select: { consecutivo: true, codigo: true } } } });
+      const reversadas = new Set(filas.map((m) => m.reversaDeId).filter(Boolean));
+      const usuarios = await tx.usuario.findMany({ where: { id: { in: [...new Set(filas.map((m) => m.creadoPor))] } }, select: { id: true, nombre: true } });
+      const nombres = new Map(usuarios.map((u) => [u.id, u.nombre]));
+      return filas.map((m) => ({
+        id: m.id, fecha: m.fecha.toISOString().slice(0, 10), tipo: m.tipo, importe: m2(m.importe), rubro: m.rubro, solicitudId: m.solicitudId, solicitud: m.solicitud.codigo,
+        referencia: m.referencia, motivo: m.motivo, actor: nombres.get(m.creadoPor) ?? null, reversada: reversadas.has(m.id),
+      }));
+    });
+  }
+
   async matrizExcel(presupuestoId: string) {
     const m = await this.matriz(presupuestoId);
     const filas = m.rubros.map((r) => ({ Código: r.codigo, Rubro: r.nombre, 'Presupuesto inicial': r.inicial, Vigente: r.vigente, 'Compromiso pendiente': r.pendiente, Ejecutado: r.ejecutado, Disponible: r.disponible, '% usado': r.porcentajeUsado, Alerta: r.alerta }));
     filas.push({ Código: '', Rubro: 'TOTAL', 'Presupuesto inicial': m.total.inicial, Vigente: m.total.vigente, 'Compromiso pendiente': m.total.pendiente, Ejecutado: m.total.ejecutado, Disponible: m.total.disponible, '% usado': m.total.porcentajeUsado, Alerta: m.total.alerta });
     const libro = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(filas), `Vigencia ${m.presupuesto.vigencia}`);
+    const movimientos = (await this.movimientos(presupuestoId)).map((x) => ({ Fecha: x.fecha, Tipo: x.tipo, Importe: x.importe, Rubro: `${x.rubro.codigo} · ${x.rubro.nombre}`, Solicitud: x.solicitud, Referencia: x.referencia ?? '', Motivo: x.motivo ?? '', Usuario: x.actor ?? '', Reversada: x.reversada ? 'Sí' : '' }));
+    XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(movimientos), 'Movimientos');
     const { condominioId } = ctx();
     await this.prisma.withTenant(condominioId, (tx) => this.auditoria.registrar(tx, { accion: 'presupuesto.exportado', objetoTipo: 'presupuesto', objetoId: presupuestoId, condominioId }));
     return XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;

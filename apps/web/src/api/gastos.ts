@@ -28,6 +28,10 @@ export interface Modificacion {
 }
 export interface Nivel { id: string; orden: number; montoDesde: string; rol: string; activo: boolean; rubro: { codigo: string; nombre: string } | null }
 export interface Conciliacion { cuadra: boolean; diferencias: { rubro: string; concepto: string; detalle: string }[]; totalVigente: string; solicitudesPendientes: number }
+export interface Movimiento {
+  id: string; fecha: string; tipo: string; importe: string; rubro: { codigo: string; nombre: string }; solicitudId: string; solicitud: string;
+  referencia: string | null; motivo: string | null; actor: string | null; reversada: boolean;
+}
 export interface FiltrosSolicitud { presupuestoId?: string; estado?: string }
 
 const post = (ruta: string, cuerpo: Record<string, unknown> = {}) => api(ruta, { metodo: 'POST', cuerpo });
@@ -47,6 +51,7 @@ export const gastosApi = {
   crearRubro: (id: string, d: Record<string, unknown>) => post(`/gastos/presupuestos/${id}/rubros`, d),
   aprobarPresupuesto: (id: string) => post(`/gastos/presupuestos/${id}/aprobar`),
   cerrarPresupuesto: (id: string, d: Record<string, unknown>) => post(`/gastos/presupuestos/${id}/cerrar`, d),
+  movimientos: (id: string) => api<Movimiento[]>(`/gastos/presupuestos/${id}/movimientos`),
   conciliacion: (id: string) => api<Conciliacion>(`/gastos/presupuestos/${id}/conciliacion`),
   modificaciones: (id: string) => api<Modificacion[]>(`/gastos/presupuestos/${id}/modificaciones`),
   solicitarModificacion: (id: string, d: Record<string, unknown>) => post(`/gastos/presupuestos/${id}/modificaciones`, d),

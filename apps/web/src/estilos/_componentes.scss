@@ -60,6 +60,8 @@
 }
 
 .sidebar {
+  // min-height (no height): el fondo verde debe crecer con el menú cuando no cabe en la pantalla.
+  min-height: 100%;
   background: $zulu-bosque;
   color: rgba(#fff, 0.85);
   display: flex;

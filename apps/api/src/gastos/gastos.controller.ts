@@ -42,6 +42,9 @@ export class GastosController {
   @Get('presupuestos/:presupuestoId/matriz') @RequierePermiso('02', 'leer')
   matriz(@uuid('presupuestoId') id: string) { return this.gastos.matriz(id); }
 
+  @Get('presupuestos/:presupuestoId/movimientos') @RequierePermiso('02', 'leer')
+  movimientos(@uuid('presupuestoId') id: string) { return this.gastos.movimientos(id); }
+
   @Get('presupuestos/:presupuestoId/conciliacion') @RequierePermiso('02', 'leer')
   conciliacion(@uuid('presupuestoId') id: string) { return this.gastos.conciliacion(id); }
 

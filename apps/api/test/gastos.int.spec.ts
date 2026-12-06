@@ -386,6 +386,23 @@ describe('REQ-011 · tablero, conciliación, reportes y cierre (CA-06, CA-07)', 
     expect(await eventos(e, { accion: 'presupuesto.exportado', condominioId: A })).not.toHaveLength(0);
   });
 
+  it('el historial de movimientos concilia con la matriz, va en el Excel y respeta la copropiedad', async () => {
+    const p = await presup({ H1: '10.000.000' });
+    const id = await aprobada(p, 'H1', '3.000.000');
+    await api(contadora).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '1.000.000', referencia: 'FAC-H1' });
+    const r = await api(contadora).get(`/gastos/presupuestos/${p.id}/movimientos`);
+    expect(r.status).toBe(200);
+    expect(r.body.map((m: { tipo: string }) => m.tipo)).toEqual(['EJECUCION', 'COMPROMISO']);
+    expect(r.body[0]).toMatchObject({ importe: '1000000.00', referencia: 'FAC-H1', rubro: { codigo: 'H1' }, solicitudId: id, reversada: false });
+    expect(r.body[0].solicitud).toMatch(/^GAS-/);
+    expect((await api(operaciones).get(`/gastos/presupuestos/${p.id}/movimientos`)).status).toBe(403);
+    expect((await api(adminB, B).get(`/gastos/presupuestos/${p.id}/movimientos`)).status).toBe(404);
+    const x = await api(contadora).getBin(`/gastos/presupuestos/${p.id}/matriz.xlsx`);
+    const libro = XLSX.read(x.body, { type: 'buffer' });
+    expect(libro.SheetNames).toContain('Movimientos');
+    expect(XLSX.utils.sheet_to_json(libro.Sheets.Movimientos!)).toHaveLength(2);
+  });
+
   it('el cierre exige resolver pendientes y el tratamiento de compromisos; luego «Vigencia cerrada» bloquea', async () => {
     const p = await presup({ C1: '10.000.000' });
     const abierta = await aprobada(p, 'C1', '3.000.000');

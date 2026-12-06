@@ -86,7 +86,7 @@ export function GastoSolicitud() {
           {(s.estado === 'BORRADOR' || s.estado === 'PENDIENTE' || enCurso) && <Button variant="outline-secondary" onClick={() => setMotivo({ tipo: 'cancelar' })} disabled={!perms.includes('editar')}>Cancelar solicitud</Button>}
         </div>
         {enCurso && perms.includes('editar') && (
-          <Form className="row g-2 mt-2" aria-label="Registrar ejecución" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; mutacion.mutate({ fn: () => gastosApi.ejecutar(s.id, datosDeFormulario(f)), ok: 'Ejecución registrada' }); f.reset(); }}>
+          <Form className="row g-2 mt-2" aria-label="Registrar ejecución" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; const d = datosDeFormulario(f); mutacion.mutate({ fn: () => gastosApi.ejecutar(s.id, d), ok: 'Ejecución registrada' }); f.reset(); }}>
             <Col md={3}><Form.Control aria-label="Importe a ejecutar" name="importe" required inputMode="decimal" placeholder={`Hasta ${pesos(s.pendiente)}`} /></Col>
             <Col md={4}><Form.Control aria-label="Referencia (factura, comprobante)" name="referencia" maxLength={120} placeholder="Referencia: factura o comprobante" /></Col>
             <Col md={3}><Button type="submit" disabled={mutacion.isPending}>Registrar ejecución</Button></Col>

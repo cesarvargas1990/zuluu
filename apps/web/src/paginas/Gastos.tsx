@@ -13,6 +13,7 @@ import Table from 'react-bootstrap/Table';
 import Tabs from 'react-bootstrap/Tabs';
 import { Link, useNavigate } from 'react-router';
 import { gastosApi } from '@/api/gastos';
+import { contratosApi } from '@/api/contratos';
 import { documentosApi } from '@/api/documentos';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
@@ -20,7 +21,7 @@ import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
 import { useSesion } from '@/sesion/useSesion';
 import {
-  ETIQUETA_ESTADO_MODIFICACION, ETIQUETA_ESTADO_PRESUPUESTO, ETIQUETA_ESTADO_SOLICITUD, ETIQUETA_ROL, ETIQUETA_TIPO_MODIFICACION, pesos,
+  ETIQUETA_ESTADO_MODIFICACION, ETIQUETA_ESTADO_PRESUPUESTO, ETIQUETA_ESTADO_SOLICITUD, ETIQUETA_MOVIMIENTO, ETIQUETA_ROL, ETIQUETA_TIPO_MODIFICACION, pesos,
 } from './gastosEtiquetas';
 import { AlertaPresupuestal, EstadoSolicitudBadge } from './gastosUi';
 import { datosDeFormulario, guardarArchivo, mensajeError } from './juridicoEtiquetas';
@@ -38,6 +39,8 @@ export function Gastos() {
   const [filtroEstado, setFiltroEstado] = useState('');
   const [nueva, setNueva] = useState(false);
   const [rechazando, setRechazando] = useState<string | null>(null);
+  const [proveedorId, setProveedorId] = useState('');
+  const [pestana, setPestana] = useState('presupuesto');
 
   const presupuestos = useQuery({ queryKey: [...clave, 'presupuestos'], queryFn: gastosApi.presupuestos });
   const actualId = elegido || presupuestos.data?.[0]?.id || '';
@@ -48,6 +51,9 @@ export function Gastos() {
   const modificaciones = useQuery({ queryKey: [...clave, 'modificaciones', actualId], queryFn: () => gastosApi.modificaciones(actualId), enabled: !!actualId });
   const niveles = useQuery({ queryKey: [...clave, 'niveles'], queryFn: gastosApi.niveles });
   const catalogos = useQuery({ queryKey: [...clave, 'catalogos'], queryFn: documentosApi.catalogos, enabled: nueva });
+  const proveedores = useQuery({ queryKey: [...clave, 'proveedores'], queryFn: contratosApi.proveedores, enabled: nueva });
+  const contratos = useQuery({ queryKey: [...clave, 'contratos', proveedorId], queryFn: () => contratosApi.listar({ proveedorId }), enabled: nueva && !!proveedorId });
+  const movimientos = useQuery({ queryKey: [...clave, 'movimientos', actualId], queryFn: () => gastosApi.movimientos(actualId), enabled: !!actualId && pestana === 'historial' });
   const conciliacion = useQuery({ queryKey: [...clave, 'conciliacion', actualId], queryFn: () => gastosApi.conciliacion(actualId), enabled: !!actualId && actual?.estado === 'APROBADO' && perms.includes('aprobar') });
 
   const mutacion = useMutation({
@@ -64,12 +70,16 @@ export function Gastos() {
   const altaPresupuesto = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = datosDeFormulario(e.currentTarget);
-    accion(() => gastosApi.crearPresupuesto({ vigencia: Number(d.vigencia), nombre: d.nombre }), 'Presupuesto registrado');
+    accion(async () => {
+      const nuevo = (await gastosApi.crearPresupuesto({ vigencia: Number(d.vigencia), nombre: d.nombre })) as { id: string };
+      setElegido(nuevo.id);
+    }, 'Presupuesto registrado');
     e.currentTarget.reset();
   };
   const altaRubro = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    accion(() => gastosApi.crearRubro(actualId, datosDeFormulario(e.currentTarget)), 'Rubro registrado');
+    const d = datosDeFormulario(e.currentTarget);
+    accion(() => gastosApi.crearRubro(actualId, d), 'Rubro registrado');
     e.currentTarget.reset();
   };
   const altaSolicitud = (e: React.FormEvent<HTMLFormElement>) => {
@@ -82,7 +92,8 @@ export function Gastos() {
   };
   const altaModificacion = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    accion(() => gastosApi.solicitarModificacion(actualId, datosDeFormulario(e.currentTarget)), 'Modificación registrada');
+    const d = datosDeFormulario(e.currentTarget);
+    accion(() => gastosApi.solicitarModificacion(actualId, d), 'Modificación registrada');
     e.currentTarget.reset();
   };
   const altaNivel = (e: React.FormEvent<HTMLFormElement>) => {
@@ -127,12 +138,14 @@ export function Gastos() {
             <Col md={4}><Form.Label htmlFor="s-monto">Importe (COP)</Form.Label><Form.Control id="s-monto" name="monto" required inputMode="decimal" placeholder="1.500.000" /></Col>
             <Col md={4}><Form.Label htmlFor="s-resp">Responsable</Form.Label><Form.Select id="s-resp" name="responsableId" required defaultValue=""><option value="" disabled>Seleccione</option>{catalogos.data?.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Form.Select></Col>
             <Col md={12}><Form.Label htmlFor="s-concepto">Concepto</Form.Label><Form.Control id="s-concepto" name="concepto" required minLength={3} maxLength={500} /></Col>
+            <Col md={6}><Form.Label htmlFor="s-prov">Proveedor (opcional)</Form.Label><Form.Select id="s-prov" name="proveedorId" value={proveedorId} onChange={(e) => setProveedorId(e.target.value)}><option value="">Sin proveedor</option>{proveedores.data?.filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</Form.Select></Col>
+            <Col md={6}><Form.Label htmlFor="s-contrato">Contrato (opcional)</Form.Label><Form.Select id="s-contrato" name="contratoId" defaultValue="" disabled={!proveedorId}><option value="">Sin contrato</option>{proveedorId && contratos.data?.filter((c) => c.estadoEfectivo === 'VIGENTE').map((c) => <option key={c.id} value={c.id}>{c.numero}</option>)}</Form.Select></Col>
             <Col md={12}><Button type="submit">Guardar borrador</Button> <Button variant="link" onClick={() => setNueva(false)}>Cancelar</Button><span className="ms-2 text-body-secondary small">Después adjunte el soporte y envíe a aprobación.</span></Col>
           </Row></Form>
         </Card.Body></Card>
       )}
 
-      <Tabs defaultActiveKey="presupuesto" className="mb-3">
+      <Tabs activeKey={pestana} onSelect={(k) => setPestana(k ?? 'presupuesto')} className="mb-3">
         <Tab eventKey="presupuesto" title="Presupuesto y rubros">
           {!presupuestos.data?.length && <EstadoVacio icono="bi-wallet2" titulo="Aún no hay presupuesto">Cree la vigencia y sus rubros para empezar a controlar el gasto.</EstadoVacio>}
           {actual && (
@@ -145,7 +158,7 @@ export function Gastos() {
                 : <span className="text-danger small"><i className="bi bi-exclamation-octagon me-1" aria-hidden="true" />La conciliación tiene {conciliacion.data.diferencias.length} diferencia(s)</span>)}
             </div>
           )}
-          {perms.includes('editar') && (!actual || actual.estado === 'BORRADOR') && (
+          {perms.includes('editar') && (
             <Card className="mb-3"><Card.Body>
               <h2 className="h5">Nueva vigencia</h2>
               <Form onSubmit={altaPresupuesto} aria-label="Nueva vigencia"><Row className="g-2">
@@ -169,17 +182,17 @@ export function Gastos() {
           )}
           {matriz.data && (
             <Table responsive hover className="align-middle"><caption className="visually-hidden">Matriz presupuestal por rubro</caption>
-              <thead><tr><th>Rubro</th><th className="text-end">Vigente</th><th className="text-end">Comprometido</th><th className="text-end">Ejecutado</th><th className="text-end">Disponible</th><th>Uso</th></tr></thead>
+              <thead><tr><th>Rubro</th><th className="text-end">Inicial</th><th className="text-end">Vigente</th><th className="text-end">Comprometido</th><th className="text-end">Ejecutado</th><th className="text-end">Disponible</th><th>Uso</th></tr></thead>
               <tbody>
                 {matriz.data.rubros.map((r) => (
                   <tr key={r.id} className={r.esHoja ? '' : 'table-light fw-semibold'}>
                     <td><span style={{ paddingLeft: `${(r.codigo.split('.').length - 1) * 16}px` }}>{r.codigo} · {r.nombre}</span></td>
-                    <td className="text-end">{pesos(r.vigente)}</td><td className="text-end">{pesos(r.pendiente)}</td><td className="text-end">{pesos(r.ejecutado)}</td><td className="text-end">{pesos(r.disponible)}</td>
+                    <td className="text-end">{pesos(r.inicial)}</td><td className="text-end">{pesos(r.vigente)}</td><td className="text-end">{pesos(r.pendiente)}</td><td className="text-end">{pesos(r.ejecutado)}</td><td className="text-end">{pesos(r.disponible)}</td>
                     <td>{r.esHoja ? <><AlertaPresupuestal nivel={r.alerta} /> <span className="small text-body-secondary">{r.porcentajeUsado} %</span></> : <span className="small text-body-secondary">{r.porcentajeUsado} %</span>}</td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot><tr className="fw-bold"><td>Total</td><td className="text-end">{pesos(matriz.data.total.vigente)}</td><td className="text-end">{pesos(matriz.data.total.pendiente)}</td><td className="text-end">{pesos(matriz.data.total.ejecutado)}</td><td className="text-end">{pesos(matriz.data.total.disponible)}</td><td /></tr></tfoot>
+              <tfoot><tr className="fw-bold"><td>Total</td><td className="text-end">{pesos(matriz.data.total.inicial)}</td><td className="text-end">{pesos(matriz.data.total.vigente)}</td><td className="text-end">{pesos(matriz.data.total.pendiente)}</td><td className="text-end">{pesos(matriz.data.total.ejecutado)}</td><td className="text-end">{pesos(matriz.data.total.disponible)}</td><td /></tr></tfoot>
             </Table>
           )}
           {conciliacion.data && !conciliacion.data.cuadra && (
@@ -242,6 +255,22 @@ export function Gastos() {
               <Col md={8}><Form.Control aria-label="Motivo del rechazo" name="motivo" required minLength={3} placeholder="Motivo del rechazo" /></Col>
               <Col md={4}><Button type="submit" variant="danger">Confirmar rechazo</Button> <Button variant="link" onClick={() => setRechazando(null)}>Cancelar</Button></Col>
             </Form>
+          )}
+        </Tab>
+
+        <Tab eventKey="historial" title="Historial">
+          {movimientos.isError && <Alert variant="danger">{mensajeError(movimientos.error)}</Alert>}
+          {movimientos.data && !movimientos.data.length ? <EstadoVacio icono="bi-clock-history" titulo="Sin movimientos">Los compromisos, ejecuciones, liberaciones y reversos de la vigencia aparecen aquí.</EstadoVacio> : movimientos.data && (
+            <Table responsive className="align-middle"><caption className="visually-hidden">Historial de movimientos</caption>
+              <thead><tr><th>Fecha</th><th>Movimiento</th><th>Rubro</th><th>Solicitud</th><th className="text-end">Importe</th><th>Referencia o motivo</th><th>Usuario</th></tr></thead>
+              <tbody>{movimientos.data.map((m) => (
+                <tr key={m.id}>
+                  <td>{m.fecha}</td><td>{ETIQUETA_MOVIMIENTO[m.tipo] ?? m.tipo}{m.reversada && <span className="small text-body-secondary"> · reversada</span>}</td>
+                  <td>{m.rubro.codigo} · {m.rubro.nombre}</td><td><Link to={`/gastos/solicitudes/${m.solicitudId}`}>{m.solicitud}</Link></td>
+                  <td className="text-end">{pesos(m.importe)}</td><td>{m.referencia ?? m.motivo ?? '—'}</td><td>{m.actor ?? '—'}</td>
+                </tr>
+              ))}</tbody>
+            </Table>
           )}
         </Tab>
 

@@ -65,7 +65,8 @@ export function Tareas() {
   const altaSerie = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = e.currentTarget;
-    mutacion.mutate({ fn: () => tareasApi.crearSerie(datosDeFormulario(f)), ok: 'Serie registrada' });
+    const d = datosDeFormulario(f);
+    mutacion.mutate({ fn: () => tareasApi.crearSerie(d), ok: 'Serie registrada' });
     f.reset();
   };
   const guardarConfig = (e: React.FormEvent<HTMLFormElement>) => {
