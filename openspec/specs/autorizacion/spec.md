@@ -68,7 +68,7 @@ El sistema SHALL definir permisos por defecto para cada rol en una fuente única
 
 ### Requisito: Gestión de membresías y permisos
 
-Solo ADMINISTRADORA del condominio o un superadministrador ZULU MAY crear, modificar o desactivar membresías, concesiones y restricciones de ese condominio.
+Solo ADMINISTRADOR del condominio o un superadministrador ZULU MAY crear, modificar o desactivar membresías, concesiones y restricciones de ese condominio.
 
 #### Escenario: Asistente intenta otorgar permisos
 

@@ -30,17 +30,17 @@ El sistema MUST autenticar con email y contraseña y MUST NOT revelar si el emai
 
 ### Requisito: MFA para perfiles privilegiados
 
-El sistema MUST exigir TOTP a superadministradores ZULU y a usuarios con alguna membresía ADMINISTRADORA, CONTADORA o ASESOR_JURIDICO. Sin MFA verificado, la sesión MUST quedar limitada a completar el MFA.
+El sistema MUST exigir TOTP a superadministradores ZULU y a usuarios con alguna membresía ADMINISTRADOR, CONTADOR o ASESOR_JURIDICO. Sin MFA verificado, la sesión MUST quedar limitada a completar el MFA.
 
 #### Escenario: Privilegiado con MFA configurado
 
-- DADO una CONTADORA con TOTP activo
+- DADO un CONTADOR con TOTP activo
 - CUANDO envía credenciales correctas y luego un código TOTP válido
 - ENTONCES recibe sesión completa
 
 #### Escenario: Privilegiado sin MFA configurado
 
-- DADO una ADMINISTRADORA sin TOTP
+- DADO un ADMINISTRADOR sin TOTP
 - CUANDO inicia sesión
 - ENTONCES solo puede registrar su TOTP; cualquier otro endpoint responde 403
 

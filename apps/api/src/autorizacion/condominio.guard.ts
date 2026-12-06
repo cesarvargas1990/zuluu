@@ -62,7 +62,7 @@ export class CondominioGuard implements CanActivate {
       throw new NotFoundException('Recurso no encontrado.');
     }
 
-    if (meta?.gestion && !req.auth.sa && !c.roles?.includes('ADMINISTRADORA')) {
+    if (meta?.gestion && !req.auth.sa && !c.roles?.includes('ADMINISTRADOR')) {
       await this.auditoria.registrarSuelto({
         accion: 'autorizacion.denegado',
         objetoTipo: 'ruta',

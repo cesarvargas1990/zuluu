@@ -61,14 +61,14 @@ beforeAll(async () => {
   admin = await iniciarSesion(
     e,
     await crearUsuario(e, 'imp-admin', {
-      roles: [{ condominioId: A, rol: 'ADMINISTRADORA' }],
+      roles: [{ condominioId: A, rol: 'ADMINISTRADOR' }],
       mfa: true,
     }),
   );
   adminB = await iniciarSesion(
     e,
     await crearUsuario(e, 'imp-adminb', {
-      roles: [{ condominioId: B, rol: 'ADMINISTRADORA' }],
+      roles: [{ condominioId: B, rol: 'ADMINISTRADOR' }],
       mfa: true,
     }),
   );
@@ -111,7 +111,7 @@ describe('Cargue masivo de propietarios desde Excel', () => {
     expect((await cliente(asistente, A).get('/importaciones/pendientes')).body).toHaveLength(1);
   });
 
-  it('la asistente no aprueba; la administradora sí y solo entran las filas sin observaciones', async () => {
+  it('la asistente no aprueba; el administrador sí y solo entran las filas sin observaciones', async () => {
     expect(
       (await cliente(asistente, A).post('/importaciones/aprobar', { id: importacionId })).status,
     ).toBe(403);

@@ -71,7 +71,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/propietarios',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR']}>
                 <Propietarios />
               </RequiereRol>
             ),
@@ -79,7 +79,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/recaudos',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR']}>
                 <Recaudos />
               </RequiereRol>
             ),
@@ -87,7 +87,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/cartera',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR']}>
                 <Cartera />
               </RequiereRol>
             ),
@@ -95,7 +95,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/cuentas-cobro',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR']}>
                 <CuentasCobro />
               </RequiereRol>
             ),
@@ -103,7 +103,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/ambiental',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
                 <Ambiental />
               </RequiereRol>
             ),
@@ -111,7 +111,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/documentos',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
                 <Documentos />
               </RequiereRol>
             ),
@@ -119,7 +119,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/juridico',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASESOR_JURIDICO']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASESOR_JURIDICO']}>
                 <Juridico />
               </RequiereRol>
             ),
@@ -127,7 +127,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/juridico/:expedienteId',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASESOR_JURIDICO']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASESOR_JURIDICO']}>
                 <JuridicoExpediente />
               </RequiereRol>
             ),
@@ -135,7 +135,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/pqrs',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE']}>
                 <Pqrs />
               </RequiereRol>
             ),
@@ -143,7 +143,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/pqrs/:casoId',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE']}>
                 <PqrsCaso />
               </RequiereRol>
             ),
@@ -151,7 +151,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/contratos',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO']}>
                 <Contratos />
               </RequiereRol>
             ),
@@ -159,7 +159,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/contratos/:contratoId',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO']}>
                 <ContratoDetalle />
               </RequiereRol>
             ),
@@ -167,7 +167,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/gastos',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO']}>
                 <Gastos />
               </RequiereRol>
             ),
@@ -175,7 +175,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/gastos/solicitudes/:solicitudId',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO']}>
                 <GastoSolicitud />
               </RequiereRol>
             ),
@@ -183,7 +183,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/mantenimiento',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
                 <Mantenimiento />
               </RequiereRol>
             ),
@@ -191,27 +191,27 @@ export const rutas: RouteObject[] = [
           {
             path: '/mantenimiento/ordenes/:ordenId',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
                 <MantenimientoOrden />
               </RequiereRol>
             ),
           },
-          { path: '/reservas', element: <RequiereRol roles={['ADMINISTRADORA','ASISTENTE','CONTADORA','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><Reservas /></RequiereRol> },
-          { path: '/reservas/:reservaId', element: <RequiereRol roles={['ADMINISTRADORA','ASISTENTE','CONTADORA','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReservaDetalle /></RequiereRol> },
-          { path: '/reglamento', element: <RequiereRol roles={['ADMINISTRADORA','ASISTENTE','CONTADORA','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><Reglamento /></RequiereRol> },
-          { path: '/reglamento/casos/:casoId', element: <RequiereRol roles={['ADMINISTRADORA','ASISTENTE','CONTADORA','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReglamentoCaso /></RequiereRol> },
+          { path: '/reservas', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><Reservas /></RequiereRol> },
+          { path: '/reservas/:reservaId', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReservaDetalle /></RequiereRol> },
+          { path: '/reglamento', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><Reglamento /></RequiereRol> },
+          { path: '/reglamento/casos/:casoId', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReglamentoCaso /></RequiereRol> },
           {
             path: '/informes',
-            element: <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}><Informes /></RequiereRol>,
+            element: <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}><Informes /></RequiereRol>,
           },
           {
             path: '/informes/:informeId',
-            element: <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}><InformeDetalle /></RequiereRol>,
+            element: <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}><InformeDetalle /></RequiereRol>,
           },
           {
             path: '/tareas',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
                 <Tareas />
               </RequiereRol>
             ),
@@ -219,7 +219,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/tareas/:tareaId',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
                 <TareaDetalle />
               </RequiereRol>
             ),
@@ -227,7 +227,7 @@ export const rutas: RouteObject[] = [
           {
             path: '/personas',
             element: (
-              <RequiereRol roles={['ADMINISTRADORA']}>
+              <RequiereRol roles={['ADMINISTRADOR']}>
                 <Personas />
               </RequiereRol>
             ),

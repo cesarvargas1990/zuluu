@@ -4,20 +4,20 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DetalleContrato, FilaContrato } from '@/api/contratos';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
 
-const yo = (rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'OPERACIONES') =>
+const yo = (rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'OPERACIONES') =>
   yoDe({
-    id: 'u1', nombre: 'Ana Administradora', mfa: { requerido: true, configurado: true, verificado: true },
+    id: 'u1', nombre: 'Ana Gómez', mfa: { requerido: true, configurado: true, verificado: true },
     condominios: [{ condominioId: 'c1', razonSocial: 'Las Palmas', rol }],
   });
 
 const fila: FilaContrato = {
   id: 'k1', numero: 'CT-001', proveedorId: 'p1', proveedor: 'Seguridad Demo SAS', objeto: 'Servicio de vigilancia', valor: '48000000', moneda: 'COP',
-  fechaInicio: '2026-01-01', fechaFin: '2026-12-31', estado: 'VIGENTE', estadoEfectivo: 'VIGENTE', supervisor: 'Ana Administradora', version: 1, vencimiento: 'PROXIMO',
+  fechaInicio: '2026-01-01', fechaFin: '2026-12-31', estado: 'VIGENTE', estadoEfectivo: 'VIGENTE', supervisor: 'Ana Gómez', version: 1, vencimiento: 'PROXIMO',
 };
 const detalle: DetalleContrato = {
   id: 'k1', numero: 'CT-001', objeto: 'Servicio de vigilancia', valor: '48000000', moneda: 'COP', estado: 'BORRADOR', estadoEfectivo: 'BORRADOR', version: 1,
   fechaInicio: '2026-01-01', fechaFin: '2026-12-31', fechaPreaviso: null, condicionesPago: 'Mensual', anticipaciones: [60, 30, 15, 7],
-  proveedor: { id: 'p1', nombre: 'Seguridad Demo SAS', nit: '900-1', correo: null }, supervisor: { id: 'u1', nombre: 'Ana Administradora' },
+  proveedor: { id: 'p1', nombre: 'Seguridad Demo SAS', nit: '900-1', correo: null }, supervisor: { id: 'u1', nombre: 'Ana Gómez' },
   expedienteDigitalId: 'd1', actaCierre: null, excepcionCierre: null, fechaCierre: null, versiones: [],
   obligaciones: [{ id: 'o1', parte: 'PROVEEDOR', descripcion: 'Informe mensual', frecuencia: 'MENSUAL', ocurrencias: [
     { id: 'x1', fechaLimite: '2026-12-20', estado: 'EVIDENCIADA', evidencia: 'Informe recibido', vencimiento: 'PROXIMO' },
@@ -25,7 +25,7 @@ const detalle: DetalleContrato = {
   garantias: [], novedades: [{ id: 'n1', tipo: 'OTROSI', fecha: '2026-12-01', motivo: 'Prórroga', estadoAprobacion: 'PENDIENTE', versionResultante: null }], alertas: [], documentos: [],
 };
 
-function servidor(rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'OPERACIONES' = 'ADMINISTRADORA') {
+function servidor(rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'OPERACIONES' = 'ADMINISTRADOR') {
   return servidorFalso({
     'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
     'GET /auth/yo': () => ({ status: 200, cuerpo: yo(rol) }),
@@ -33,7 +33,7 @@ function servidor(rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'OPERACIONES' = 'ADMINIS
     'GET /contratos/agenda': () => ({ status: 200, cuerpo: [{ tipo: 'VENCIMIENTO_CONTRATO', contratoId: 'k1', numero: 'CT-001', referenciaId: 'k1', fecha: '2026-12-31', descripcion: 'Vence el contrato CT-001', vencimiento: 'PROXIMO' }] }),
     'GET /contratos': () => ({ status: 200, cuerpo: [fila] }),
     'GET /contratos/proveedores': () => ({ status: 200, cuerpo: [{ id: 'p1', nombre: 'Seguridad Demo SAS', nit: '900-1', correo: null, telefono: null, activo: true, contratos: 1 }] }),
-    'GET /documentos/catalogos': () => ({ status: 200, cuerpo: { propietarios: [], unidades: [], responsables: [{ id: 'u1', nombre: 'Ana Administradora', roles: ['ADMINISTRADORA'] }] } }),
+    'GET /documentos/catalogos': () => ({ status: 200, cuerpo: { propietarios: [], unidades: [], responsables: [{ id: 'u1', nombre: 'Ana Gómez', roles: ['ADMINISTRADOR'] }] } }),
     'GET /contratos/k1': () => ({ status: 200, cuerpo: detalle }),
   });
 }

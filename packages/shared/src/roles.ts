@@ -3,9 +3,9 @@
  * El superadministrador ZULU no es un rol de condominio: es `usuario.es_superadmin`.
  */
 export const ROLES = [
-  'ADMINISTRADORA',
+  'ADMINISTRADOR',
   'ASISTENTE',
-  'CONTADORA',
+  'CONTADOR',
   'ASESOR_JURIDICO',
   'OPERACIONES',
   'CONSEJO',

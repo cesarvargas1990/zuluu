@@ -21,7 +21,7 @@ afterAll(() => e.cerrar());
 describe('Requisito: contexto de condominio (§13.2 por API)', () => {
   it('usuario solo de A no accede a B: 404 sin revelar existencia', async () => {
     const u = await crearUsuario(e, 'soloA', {
-      roles: [{ condominioId: A, rol: 'ADMINISTRADORA' }],
+      roles: [{ condominioId: A, rol: 'ADMINISTRADOR' }],
       mfa: true,
     });
     const s = await iniciarSesion(e, u);
@@ -38,13 +38,13 @@ describe('Requisito: contexto de condominio (§13.2 por API)', () => {
     expect(r.body.message).toBe(inexistente.body.message);
   });
 
-  it('ADMINISTRADORA de B no lista ni modifica membresías de A', async () => {
+  it('ADMINISTRADOR de B no lista ni modifica membresías de A', async () => {
     const adminA = await crearUsuario(e, 'adminA', {
-      roles: [{ condominioId: A, rol: 'ADMINISTRADORA' }],
+      roles: [{ condominioId: A, rol: 'ADMINISTRADOR' }],
       mfa: true,
     });
     const adminB = await crearUsuario(e, 'adminB', {
-      roles: [{ condominioId: B, rol: 'ADMINISTRADORA' }],
+      roles: [{ condominioId: B, rol: 'ADMINISTRADOR' }],
       mfa: true,
     });
     const sB = await iniciarSesion(e, adminB);
@@ -67,8 +67,8 @@ describe('Requisito: contexto de condominio (§13.2 por API)', () => {
   it('usuario con membresías en A y B, operando en B, no alcanza recursos de A', async () => {
     const u = await crearUsuario(e, 'ambos', {
       roles: [
-        { condominioId: A, rol: 'ADMINISTRADORA' },
-        { condominioId: B, rol: 'ADMINISTRADORA' },
+        { condominioId: A, rol: 'ADMINISTRADOR' },
+        { condominioId: B, rol: 'ADMINISTRADOR' },
       ],
       mfa: true,
     });

@@ -8,7 +8,7 @@ La pantalla y los endpoints de parámetros MUST ser exclusivos del superadminist
 
 #### Escenario: otro rol
 
-- CUANDO una administradora consulta o cambia un parámetro ENTONCES recibe 403 y no ve el menú.
+- CUANDO un administrador consulta o cambia un parámetro ENTONCES recibe 403 y no ve el menú.
 
 ### Requisito: La regla global prima
 

@@ -14,7 +14,7 @@ let B: string;
 let admin: S;
 let adminB: S;
 let asistente: S;
-let contadora: S;
+let contador: S;
 let operaciones: S;
 
 const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
@@ -58,14 +58,14 @@ beforeAll(async () => {
   e = await crearEntorno();
   A = await crearCondominio(e, 'A');
   B = await crearCondominio(e, 'B');
-  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'CONTADORA' | 'OPERACIONES'): Promise<S> => {
+  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'CONTADOR' | 'OPERACIONES'): Promise<S> => {
     const u = await crearUsuario(e, alias, { roles: [{ condominioId, rol }], mfa: true });
     return { ...(await iniciarSesion(e, u)), id: u.id, email: u.email };
   };
-  admin = await mk('tr-admin', A, 'ADMINISTRADORA');
-  adminB = await mk('tr-adminb', B, 'ADMINISTRADORA');
+  admin = await mk('tr-admin', A, 'ADMINISTRADOR');
+  adminB = await mk('tr-adminb', B, 'ADMINISTRADOR');
   asistente = await mk('tr-asistente', A, 'ASISTENTE');
-  contadora = await mk('tr-contadora', A, 'CONTADORA');
+  contador = await mk('tr-contador', A, 'CONTADOR');
   operaciones = await mk('tr-operaciones', A, 'OPERACIONES');
 });
 
@@ -128,12 +128,12 @@ describe('REQ-012 · reasignar y reprogramar (CA-02)', () => {
     expect((await api(admin).post(`/tareas/${t.id}/reprogramar`, { vencimiento: enDias(15) })).status).toBe(400);
     const r = await api(admin).post(`/tareas/${t.id}/reprogramar`, { vencimiento: enDias(15), motivo: 'Espera de cotización' });
     expect(r.body).toMatchObject({ vencimiento: enDias(15), vencimientoOriginal: enDias(8) });
-    const sinMotivo = await api(admin).post(`/tareas/${t.id}/reasignar`, { responsableId: contadora.id });
+    const sinMotivo = await api(admin).post(`/tareas/${t.id}/reasignar`, { responsableId: contador.id });
     expect(sinMotivo.status).toBe(400);
     expect(JSON.stringify(sinMotivo.body)).toContain('Indique motivo del cambio');
-    expect((await api(admin).post(`/tareas/${t.id}/reasignar`, { responsableId: contadora.id, motivo: 'Cambio de turno' })).status).toBe(201);
+    expect((await api(admin).post(`/tareas/${t.id}/reasignar`, { responsableId: contador.id, motivo: 'Cambio de turno' })).status).toBe(201);
     const d = await detalle(t.id);
-    expect(d).toMatchObject({ responsableId: contadora.id, vencimientoOriginal: enDias(8), vencimiento: enDias(15), reprogramada: true });
+    expect(d).toMatchObject({ responsableId: contador.id, vencimientoOriginal: enDias(8), vencimiento: enDias(15), reprogramada: true });
     const acciones = d.eventos.map((x: { accion: string }) => x.accion);
     expect(acciones).toEqual(['CREADA', 'REPROGRAMADA', 'REASIGNADA']);
     expect(d.eventos[1]).toMatchObject({ anterior: { vencimiento: enDias(8) }, nuevo: { vencimiento: enDias(15) }, motivo: 'Espera de cotización' });
@@ -235,7 +235,7 @@ describe('REQ-012 · seguimiento y cierre (CA-04)', () => {
     const negado = await api(operaciones).post(`/tareas/${t.id}/cerrar`);
     expect(negado.status).toBe(403);
     expect(JSON.stringify(negado.body)).toContain('No tiene permiso para cerrar');
-    expect((await api(contadora).post(`/tareas/${t.id}/cerrar`)).status).toBe(403); // lee, pero no es supervisor ni aprueba
+    expect((await api(contador).post(`/tareas/${t.id}/cerrar`)).status).toBe(403); // lee, pero no es supervisor ni aprueba
     expect((await api(asistente).post(`/tareas/${t.id}/cerrar`)).body.estado).toBe('FINALIZADA'); // el supervisor valida
   });
 
@@ -274,21 +274,21 @@ describe('REQ-012 · series, calendario e integraciones (CA-05)', () => {
 describe('REQ-012 · filtros, reportes y permisos (CA-06, CA-07)', () => {
   it('quien no tiene lectura general solo ve sus tareas; los filtros funcionan', async () => {
     const mia = await tarea({ titulo: `Solo mía ${e.sufijo}`, responsableId: operaciones.id });
-    const ajena = await tarea({ titulo: `Ajena ${e.sufijo}`, responsableId: contadora.id, supervisorId: admin.id });
+    const ajena = await tarea({ titulo: `Ajena ${e.sufijo}`, responsableId: contador.id, supervisorId: admin.id });
     const propias = (await api(operaciones).get('/tareas')).body as { id: string }[];
     expect(propias.some((t) => t.id === mia.id)).toBe(true);
     expect(propias.some((t) => t.id === ajena.id)).toBe(false);
     expect((await api(operaciones).get(`/tareas/${ajena.id}`)).status).toBe(404);
     const todas = (await api(admin).get('/tareas')).body as { id: string }[];
     expect(todas.some((t) => t.id === ajena.id)).toBe(true);
-    const f = (await api(admin).get(`/tareas?responsableId=${contadora.id}&estado=PENDIENTE&desde=${enDias(0)}&hasta=${enDias(30)}`)).body as { id: string; responsableId: string }[];
+    const f = (await api(admin).get(`/tareas?responsableId=${contador.id}&estado=PENDIENTE&desde=${enDias(0)}&hasta=${enDias(30)}`)).body as { id: string; responsableId: string }[];
     expect(f.length).toBeGreaterThan(0);
-    expect(f.every((t) => t.responsableId === contadora.id)).toBe(true);
+    expect(f.every((t) => t.responsableId === contador.id)).toBe(true);
     expect((await api(admin).get('/tareas?estado=INVENTADO')).status).toBe(400);
   });
 
   it('exporta a Excel solo con permiso y solo los registros visibles; queda auditado', async () => {
-    expect((await api(contadora).getBin('/tareas/reportes/listado')).status).toBe(403);
+    expect((await api(contador).getBin('/tareas/reportes/listado')).status).toBe(403);
     expect((await api(operaciones).getBin('/tareas/reportes/listado')).status).toBe(403);
     const r = await api(admin).getBin(`/tareas/reportes/listado?desde=${enDias(0)}&hasta=${enDias(30)}`);
     expect(r.status).toBe(200);

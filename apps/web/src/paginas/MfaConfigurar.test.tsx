@@ -14,7 +14,7 @@ describe('Configurar MFA', () => {
         status: 200,
         cuerpo: yoDe({
           mfa: { requerido: true, configurado: verificado, verificado },
-          condominios: [{ condominioId: 'c1', razonSocial: 'Las Palmas', rol: 'ADMINISTRADORA' }],
+          condominios: [{ condominioId: 'c1', razonSocial: 'Las Palmas', rol: 'ADMINISTRADOR' }],
         }),
       }),
       'POST /auth/mfa/registro': () => ({

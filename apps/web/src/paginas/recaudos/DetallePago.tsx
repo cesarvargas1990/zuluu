@@ -77,6 +77,7 @@ export function DetallePago({ id, clave, permisos, unidades, alCerrar }: Props) 
       }
       setAviso({ tono: 'ok', texto: exito });
       void consulta.invalidateQueries({ queryKey: [...clave, 'lista'] });
+      void consulta.invalidateQueries({ queryKey: ['req004'] });
       return true;
     } catch (e) {
       setAviso({ tono: 'error', texto: mensajeDe(e) });

@@ -24,7 +24,7 @@ const login = (email: string) =>
 describe('Requisito: MFA para perfiles privilegiados', () => {
   it('privilegiado sin MFA solo puede registrarlo; lo demás responde 403', async () => {
     const u = await crearUsuario(e, 'admin-sin-mfa', {
-      roles: [{ condominioId: condo, rol: 'ADMINISTRADORA' }],
+      roles: [{ condominioId: condo, rol: 'ADMINISTRADOR' }],
     });
     const r = await login(u.email);
     expect(r.body).toMatchObject({ mfaRequerido: true, mfaConfigurado: false });
@@ -56,7 +56,7 @@ describe('Requisito: MFA para perfiles privilegiados', () => {
 
   it('privilegiado con MFA configurado obtiene sesión completa tras TOTP válido', async () => {
     const u = await crearUsuario(e, 'conta', {
-      roles: [{ condominioId: condo, rol: 'CONTADORA' }],
+      roles: [{ condominioId: condo, rol: 'CONTADOR' }],
       mfa: true,
     });
     const r = await login(u.email);
@@ -105,7 +105,7 @@ describe('Requisito: MFA para perfiles privilegiados', () => {
 
   it('el secreto TOTP no queda en claro en la base ni en la bitácora', async () => {
     const u = await crearUsuario(e, 'secreto', {
-      roles: [{ condominioId: condo, rol: 'ADMINISTRADORA' }],
+      roles: [{ condominioId: condo, rol: 'ADMINISTRADOR' }],
     });
     const t = (await login(u.email)).body.accessToken;
     const reg = await e.http.post('/api/v1/auth/mfa/registro').set(bearer(t));

@@ -31,7 +31,7 @@ let B: string;
 let admin: S;
 let adminB: S;
 let asistente: S;
-let contadora: S;
+let contador: S;
 let consejo: S;
 let villa66: string;
 
@@ -120,18 +120,18 @@ beforeAll(async () => {
   const mk = async (
     alias: string,
     condominioId: string,
-    rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'CONTADORA' | 'CONSEJO',
+    rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'CONTADOR' | 'CONSEJO',
   ): Promise<S> => {
     const u = await crearUsuario(e, alias, {
       roles: [{ condominioId, rol }],
-      mfa: rol === 'ADMINISTRADORA' || rol === 'CONTADORA',
+      mfa: rol === 'ADMINISTRADOR' || rol === 'CONTADOR',
     });
     return { ...(await iniciarSesion(e, u)), id: u.id };
   };
-  admin = await mk('doc-admin', A, 'ADMINISTRADORA');
-  adminB = await mk('doc-adminb', B, 'ADMINISTRADORA');
+  admin = await mk('doc-admin', A, 'ADMINISTRADOR');
+  adminB = await mk('doc-adminb', B, 'ADMINISTRADOR');
   asistente = await mk('doc-asistente', A, 'ASISTENTE');
-  contadora = await mk('doc-contadora', A, 'CONTADORA');
+  contador = await mk('doc-contador', A, 'CONTADOR');
   consejo = await mk('doc-consejo', A, 'CONSEJO');
   villa66 = (
     await e.owner.unidadPrivada.create({
@@ -247,7 +247,7 @@ describe('REQ-006 · gestión documental', () => {
     const docJ = await documento(admin, A, otra.id);
     const vj = (await detalle(admin, A, otra.id)).documentos[0]!.versiones[0]!;
     expect(
-      (await cliente(contadora, A).get(
+      (await cliente(contador, A).get(
         `/documentos/expedientes/${otra.id}/documentos/${docJ.id}/comparar?de=${vj.id}&a=${vj.id}`,
       )).status,
     ).toBe(403);
@@ -267,7 +267,7 @@ describe('REQ-006 · gestión documental', () => {
     const exp = await expediente(admin, A, { area: '04', titulo: 'Caso jurídico reservado' });
     const doc = await documento(admin, A, exp.id, PDF('juridico'), { radicado: 'RAD-JUR-77' });
     const v = (await detalle(admin, A, exp.id)).documentos[0]!.versiones[0]!;
-    const c = cliente(contadora, A);
+    const c = cliente(contador, A);
     expect((await c.get(`/documentos/expedientes/${exp.id}`)).status).toBe(403);
     expect(
       (await c.getBin(`/documentos/expedientes/${exp.id}/documentos/${doc.id}/versiones/${v.id}`))

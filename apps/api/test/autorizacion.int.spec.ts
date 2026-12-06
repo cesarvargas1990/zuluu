@@ -18,7 +18,7 @@ beforeAll(async () => {
   admin = await iniciarSesion(
     e,
     await crearUsuario(e, 'admin', {
-      roles: [{ condominioId: A, rol: 'ADMINISTRADORA' }],
+      roles: [{ condominioId: A, rol: 'ADMINISTRADOR' }],
       mfa: true,
     }),
   );
@@ -63,9 +63,9 @@ describe('Requisito: denegación por defecto', () => {
     expect((await get('juridico', s.token)).status).toBe(403);
   });
 
-  it('CONTADORA sí aprueba pagos (matriz del rol)', async () => {
+  it('CONTADOR sí aprueba pagos (matriz del rol)', async () => {
     const u = await crearUsuario(e, 'conta', {
-      roles: [{ condominioId: A, rol: 'CONTADORA' }],
+      roles: [{ condominioId: A, rol: 'CONTADOR' }],
       mfa: true,
     });
     const s = await iniciarSesion(e, u);

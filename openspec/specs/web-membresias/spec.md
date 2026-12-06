@@ -2,13 +2,13 @@
 
 ## Propósito
 
-Que la administradora del condominio controle quién accede y con qué permisos, sin soporte técnico (§2).
+Que el administrador del condominio controle quién accede y con qué permisos, sin soporte técnico (§2).
 
 ## Requisitos
 
 ### Requisito: Visibilidad
 
-La sección "Personas y permisos" MUST mostrarse solo a ADMINISTRADORA del condominio activo (la vista de superadmin llega con la consola de superadmin).
+La sección "Personas y permisos" MUST mostrarse solo a ADMINISTRADOR del condominio activo (la vista de superadmin llega con la consola de superadmin).
 
 #### Escenario: Asistente
 
@@ -22,7 +22,7 @@ El listado MUST mostrar nombre, email, rol y estado (Activa/Inactiva como texto)
 
 #### Escenario: Listado del condominio
 
-- DADO una administradora en el condominio A
+- DADO un administrador en el condominio A
 - CUANDO abre la sección
 - ENTONCES ve solo las membresías de A
 
@@ -63,7 +63,7 @@ La pantalla MUST mostrar los permisos efectivos del rol por área (desde la matr
 #### Escenario: Conceder lectura de Jurídica a una asistente
 
 - DADO una asistente sin acceso a Jurídica
-- CUANDO la administradora concede "Leer" en "04 Jurídica y convivencia"
+- CUANDO el administrador concede "Leer" en "04 Jurídica y convivencia"
 - ENTONCES el permiso aparece como "Concedido" y los efectivos de esa área incluyen "Leer"
 
 #### Escenario: Revocar

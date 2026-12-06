@@ -37,8 +37,8 @@ beforeAll(async () => {
   sa = { id: u.id, ...(await iniciarSesion(e, u)) };
   const a = await crearUsuario(e, 'grp-admin', {
     roles: [
-      { condominioId: A, rol: 'ADMINISTRADORA' },
-      { condominioId: B, rol: 'ADMINISTRADORA' },
+      { condominioId: A, rol: 'ADMINISTRADOR' },
+      { condominioId: B, rol: 'ADMINISTRADOR' },
       { condominioId: C, rol: 'ASISTENTE' },
     ],
     mfa: true,

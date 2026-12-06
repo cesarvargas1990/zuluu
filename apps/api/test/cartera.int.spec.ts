@@ -19,7 +19,7 @@ type S = { token: string };
 let e: Entorno;
 let A: string;
 let B: string;
-let contadora: S;
+let contador: S;
 let admin: S;
 let asistente: S;
 let adminB: S;
@@ -50,12 +50,12 @@ const obligacion = (extra: object = {}) => ({
   ...extra,
 });
 async function crear(extra: object = {}) {
-  const r = await cliente(contadora, A).post('/cartera/obligaciones', obligacion(extra));
+  const r = await cliente(contador, A).post('/cartera/obligaciones', obligacion(extra));
   if (r.status !== 201) throw new Error(`obligación ${r.status}: ${JSON.stringify(r.body)}`);
   return r.body as { id: string; numeroVisible: string };
 }
 const cuenta = async (unidad: string, corte = '') =>
-  (await cliente(contadora, A).get(`/cartera/unidades/${unidad}${corte ? `?corte=${corte}` : ''}`))
+  (await cliente(contador, A).get(`/cartera/unidades/${unidad}${corte ? `?corte=${corte}` : ''}`))
     .body;
 const libro = (filas: unknown[][]) => {
   const wb = XLSX.utils.book_new();
@@ -70,16 +70,16 @@ beforeAll(async () => {
   const mk = async (
     alias: string,
     condominioId: string,
-    rol: 'CONTADORA' | 'ADMINISTRADORA' | 'ASISTENTE',
+    rol: 'CONTADOR' | 'ADMINISTRADOR' | 'ASISTENTE',
   ) =>
     iniciarSesion(
       e,
       await crearUsuario(e, alias, { roles: [{ condominioId, rol }], mfa: rol !== 'ASISTENTE' }),
     );
-  contadora = await mk('cart-contadora', A, 'CONTADORA');
-  admin = await mk('cart-admin', A, 'ADMINISTRADORA');
+  contador = await mk('cart-contador', A, 'CONTADOR');
+  admin = await mk('cart-admin', A, 'ADMINISTRADOR');
   asistente = await mk('cart-asistente', A, 'ASISTENTE');
-  adminB = await mk('cart-adminb', B, 'ADMINISTRADORA');
+  adminB = await mk('cart-adminb', B, 'ADMINISTRADOR');
   const unidad = async (codigo: string, tipo: 'VILLA' | 'LOTE', cuotaMensual?: number) =>
     (await e.owner.unidadPrivada.create({ data: { condominioId: A, codigo, tipo, cuotaMensual } }))
       .id;
@@ -120,7 +120,7 @@ describe('Obligaciones y saldo por unidad', () => {
   });
 
   it('no duplica una obligación del mismo concepto y periodo (RN-02)', async () => {
-    const r = await cliente(contadora, A).post('/cartera/obligaciones', obligacion());
+    const r = await cliente(contador, A).post('/cartera/obligaciones', obligacion());
     expect(r.status).toBe(409);
     expect(r.body.message).toContain('OBL-00001');
   });
@@ -132,7 +132,7 @@ describe('Obligaciones y saldo por unidad', () => {
     ['periodo inválido', { periodo: '2026-13' }],
     ['campo desconocido', { saldo: 1 }],
   ])('rechaza %s', async (_n, extra) => {
-    const r = await cliente(contadora, A).post(
+    const r = await cliente(contador, A).post(
       '/cartera/obligaciones',
       obligacion({ periodo: '2026-01', ...extra }),
     );
@@ -141,7 +141,7 @@ describe('Obligaciones y saldo por unidad', () => {
 
   it('CA-05: clasifica la mora según la fecha de corte', async () => {
     const tramoA = async (corte: string) => {
-      const r = await cliente(contadora, A).get(
+      const r = await cliente(contador, A).get(
         `/cartera/obligaciones?periodoDesde=2026-09&periodoHasta=2026-09&corte=${corte}`,
       );
       return r.body.obligaciones.map((o: { tramo: string; diasMora: number; vencida: boolean }) => [
@@ -157,9 +157,9 @@ describe('Obligaciones y saldo por unidad', () => {
     expect(await tramoA('2026-11-10')).toEqual([['61_90', 61, true]]);
     // Antes de emitirse la obligación no existe en ese corte (histórico por corte, RN-10).
     expect(await tramoA('2026-08-31')).toEqual([]);
-    expect((await cliente(contadora, A).get('/cartera?corte=2099-01-01')).status).toBe(400);
+    expect((await cliente(contador, A).get('/cartera?corte=2099-01-01')).status).toBe(400);
 
-    const general = await cliente(contadora, A).get('/cartera?corte=2026-10-31');
+    const general = await cliente(contador, A).get('/cartera?corte=2026-10-31');
     expect(general.body.corte).toBe('2026-10-31');
     expect(general.body.resumen).toMatchObject({
       total: '1100000',
@@ -184,7 +184,7 @@ describe('Obligaciones y saldo por unidad', () => {
 describe('Integración con pagos verificados (REQ-003)', () => {
   let pagoId: string;
   it('CA-02: un pago pendiente no cambia el saldo', async () => {
-    const p = await cliente(contadora, A).post('/recaudos', {
+    const p = await cliente(contador, A).post('/recaudos', {
       unidadId: villa,
       fechaPago: '2026-10-18',
       valor: 500000,
@@ -200,14 +200,14 @@ describe('Integración con pagos verificados (REQ-003)', () => {
   });
 
   it('CA-03 y CA-06: al verificar baja exactamente lo imputado y la obligación sigue abierta', async () => {
-    const excede = await cliente(contadora, A).post(`/recaudos/${pagoId}/verificar`, {
+    const excede = await cliente(contador, A).post(`/recaudos/${pagoId}/verificar`, {
       imputaciones: [
         { concepto: 'CUOTA_ADMINISTRACION', periodo: '2026-10', valorAplicado: 500000 },
         { concepto: 'INTERESES', periodo: '2026-10', valorAplicado: 1 },
       ],
     });
     expect(excede.status).toBe(400);
-    const v = await cliente(contadora, A).post(`/recaudos/${pagoId}/verificar`, {
+    const v = await cliente(contador, A).post(`/recaudos/${pagoId}/verificar`, {
       imputaciones: [
         {
           concepto: 'CUOTA_ADMINISTRACION',
@@ -241,26 +241,26 @@ describe('Integración con pagos verificados (REQ-003)', () => {
   });
 
   it('no permite aplicar más que el saldo real de la obligación', async () => {
-    const p = await cliente(contadora, A).post('/recaudos', {
+    const p = await cliente(contador, A).post('/recaudos', {
       unidadId: villa,
       fechaPago: '2026-10-20',
       valor: 300000,
       medio: 'EFECTIVO',
     });
-    const v = await cliente(contadora, A).post(`/recaudos/${p.body.id}/verificar`, {
+    const v = await cliente(contador, A).post(`/recaudos/${p.body.id}/verificar`, {
       imputaciones: [
         { concepto: 'CUOTA_ADMINISTRACION', periodo: '2026-10', valorAplicado: 300000 },
       ],
     });
     expect(v.status).toBe(409);
     expect((await cuenta(villa)).totales.saldo).toBe('700000');
-    await cliente(contadora, A).post(`/recaudos/${p.body.id}/anular`, {
+    await cliente(contador, A).post(`/recaudos/${p.body.id}/anular`, {
       motivo: 'Pago de prueba que no corresponde',
     });
   });
 
   it('CA-04: la anulación restituye el saldo y deja trazabilidad', async () => {
-    const r = await cliente(contadora, A).post(`/recaudos/${pagoId}/anular`, {
+    const r = await cliente(contador, A).post(`/recaudos/${pagoId}/anular`, {
       motivo: 'Consignación devuelta por el banco',
     });
     expect(r.status).toBe(200);
@@ -312,7 +312,7 @@ describe('Gestiones y compromisos', () => {
     });
     expect(c.compromisos).toHaveLength(1);
 
-    const general = await cliente(contadora, A).get('/cartera');
+    const general = await cliente(contador, A).get('/cartera');
     expect(general.body.resumen.compromisosAbiertos).toBe(1);
     expect(
       general.body.unidades.find((u: { unidad: { id: string } }) => u.unidad.id === villa),
@@ -367,7 +367,7 @@ describe('Ajustes con autorización', () => {
       fechaVencimiento: '2026-10-10',
       valor: 420000,
     });
-    const c = cliente(contadora, A);
+    const c = cliente(contador, A);
     expect(
       (
         await c.post('/cartera/ajustes', {
@@ -436,7 +436,7 @@ describe('Ajustes con autorización', () => {
     ]);
     expect(d.body.ajustes[0]).toMatchObject({
       estado: 'APROBADO',
-      solicitadoPorNombre: 'cart-contadora',
+      solicitadoPorNombre: 'cart-contador',
       resueltoPorNombre: 'cart-admin',
     });
     expect(d.body.historial.map((h: { accion: string }) => h.accion)).toEqual([
@@ -490,7 +490,7 @@ describe('Importación de saldos iniciales', () => {
     expect(
       (await cliente(asistente, A).subir('/cartera/importaciones/previsualizar', archivo)).status,
     ).toBe(403);
-    const v = await cliente(contadora, A).subir('/cartera/importaciones/previsualizar', archivo);
+    const v = await cliente(contador, A).subir('/cartera/importaciones/previsualizar', archivo);
     expect(v.status).toBe(201);
     expect(v.body.resumen).toEqual({
       total: 5,
@@ -516,11 +516,11 @@ describe('Importación de saldos iniciales', () => {
     });
     expect(await e.owner.obligacion.count({ where: { condominioId: A } })).toBe(antes);
 
-    const a = await cliente(contadora, A).post(`/cartera/importaciones/${v.body.id}/aprobar`);
+    const a = await cliente(contador, A).post(`/cartera/importaciones/${v.body.id}/aprobar`);
     expect(a.status).toBe(200);
     expect(a.body).toEqual({ creadas: 2, omitidas: 3, valor: '420000' });
     expect(
-      (await cliente(contadora, A).post(`/cartera/importaciones/${v.body.id}/aprobar`)).status,
+      (await cliente(contador, A).post(`/cartera/importaciones/${v.body.id}/aprobar`)).status,
     ).toBe(404);
     const c = await cuenta(sinCuota);
     expect(c.obligaciones[0]).toMatchObject({
@@ -531,21 +531,21 @@ describe('Importación de saldos iniciales', () => {
     });
 
     // Importar de nuevo el mismo archivo no duplica la deuda.
-    const otra = await cliente(contadora, A).subir('/cartera/importaciones/previsualizar', archivo);
+    const otra = await cliente(contador, A).subir('/cartera/importaciones/previsualizar', archivo);
     expect(otra.body.resumen).toMatchObject({ validas: 0, advertencias: 0, duplicados: 3 });
     expect(
-      (await cliente(contadora, A).post(`/cartera/importaciones/${otra.body.id}/aprobar`)).status,
+      (await cliente(contador, A).post(`/cartera/importaciones/${otra.body.id}/aprobar`)).status,
     ).toBe(409);
   });
 
   it('un saldo inicial se paga con un recaudo verificado', async () => {
-    const p = await cliente(contadora, A).post('/recaudos', {
+    const p = await cliente(contador, A).post('/recaudos', {
       unidadId: sinCuota,
       fechaPago: '2026-11-05',
       valor: 300000,
       medio: 'CONSIGNACION',
     });
-    const v = await cliente(contadora, A).post(`/recaudos/${p.body.id}/verificar`, {
+    const v = await cliente(contador, A).post(`/recaudos/${p.body.id}/verificar`, {
       imputaciones: [{ concepto: 'SALDO_INICIAL', periodo: '2026-08', valorAplicado: 300000 }],
     });
     expect(v.status).toBe(200);
@@ -557,7 +557,7 @@ describe('Importación de saldos iniciales', () => {
   });
 
   it('rechaza archivos sin las columnas necesarias o de otro tipo', async () => {
-    const c = cliente(contadora, A);
+    const c = cliente(contador, A);
     expect(
       (
         await c.subir(
@@ -596,7 +596,7 @@ describe('Importación de saldos iniciales', () => {
 
 describe('Filtros y reportes', () => {
   it('filtra por propietario, unidad, periodo, estado y rango de deuda', async () => {
-    const c = cliente(contadora, A);
+    const c = cliente(contador, A);
     const codigos = async (q: string) =>
       (await c.get(`/cartera?${q}`)).body.unidades.map(
         (u: { unidad: { codigo: string } }) => u.unidad.codigo,
@@ -621,7 +621,7 @@ describe('Filtros y reportes', () => {
   });
 
   it('CA-10: el reporte exportado coincide con el listado y la fecha de corte', async () => {
-    const c = cliente(contadora, A);
+    const c = cliente(contador, A);
     const q = 'corte=2026-10-31&estado=CON_SALDO';
     const listado = await c.get(`/cartera?${q}`);
     const r = await c
@@ -672,7 +672,7 @@ describe('Filtros y reportes', () => {
 describe('Permisos y aislamiento', () => {
   it('HU-03: la asistente consulta y registra gestiones, pero no toca valores ni exporta', async () => {
     const c = cliente(asistente, A);
-    const o = (await cliente(contadora, A).get(`/cartera/obligaciones?unidadId=${lote}`)).body
+    const o = (await cliente(contador, A).get(`/cartera/obligaciones?unidadId=${lote}`)).body
       .obligaciones[0];
     expect((await c.get('/cartera')).status).toBe(200);
     expect((await c.get(`/cartera/unidades/${villa}`)).status).toBe(200);
@@ -703,10 +703,10 @@ describe('Permisos y aislamiento', () => {
 
   it('CA-09: el condominio B no ve, modifica ni exporta la cartera del A', async () => {
     const b = cliente(adminB, B);
-    const o = (await cliente(contadora, A).get(`/cartera/obligaciones?unidadId=${lote}`)).body
+    const o = (await cliente(contador, A).get(`/cartera/obligaciones?unidadId=${lote}`)).body
       .obligaciones[0];
-    const ajuste = (await cliente(contadora, A).get('/cartera/ajustes')).body[0];
-    const compromiso = (await cliente(contadora, A).get('/cartera/compromisos')).body[0];
+    const ajuste = (await cliente(contador, A).get('/cartera/ajustes')).body[0];
+    const compromiso = (await cliente(contador, A).get('/cartera/compromisos')).body[0];
     const lista = await b.get('/cartera');
     expect(lista.body.unidades).toEqual([]);
     expect(lista.body.resumen.total).toBe('0');

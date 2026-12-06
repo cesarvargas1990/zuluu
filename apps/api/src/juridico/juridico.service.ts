@@ -44,7 +44,7 @@ export class JuridicoService {
   /** Administración y acceso excepcional de lectura ven todo; el resto, solo lo asignado a su usuario. */
   private visibilidad(): Prisma.ExpedienteJuridicoWhereInput {
     const { condominioId, usuarioId, roles, excepcional } = ctx();
-    if (excepcional || roles.includes('ADMINISTRADORA')) return { condominioId };
+    if (excepcional || roles.includes('ADMINISTRADOR')) return { condominioId };
     return { condominioId, asignaciones: { some: { fin: null, abogado: { usuarioId } } } };
   }
 
@@ -139,7 +139,7 @@ export class JuridicoService {
       const rel = await this.validarRelaciones(tx, dto);
       let abogado = dto.abogadoId ? await tx.abogado.findFirst({ where: { condominioId, id: dto.abogadoId } }) : null;
       if (dto.abogadoId && !abogado) throw new NotFoundException('No se encontró el abogado.');
-      if (!roles.includes('ADMINISTRADORA')) {
+      if (!roles.includes('ADMINISTRADOR')) {
         // El asesor solo crea con su propia ficha y queda asignado (acceso mínimo).
         abogado = await tx.abogado.findFirst({ where: { condominioId, usuarioId, activo: true } });
         if (!abogado) throw new ForbiddenException('Necesita una ficha de abogado activa vinculada a su usuario para crear expedientes.');

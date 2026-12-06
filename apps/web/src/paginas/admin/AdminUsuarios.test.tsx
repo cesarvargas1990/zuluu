@@ -51,13 +51,13 @@ beforeEach(() => {
   localStorage.clear();
   usuarios = [
     usuario('sa', 'César Vargas', { esSuperadmin: true, email: 'admin@demo.test' }),
-    usuario('u2', 'Ana Administradora', {
+    usuario('u2', 'Ana Gómez', {
       roles: [
         {
           membresiaId: 'm1',
           condominioId: 'c1',
           razonSocial: 'Majagua Villa Campestre',
-          rol: 'ADMINISTRADORA',
+          rol: 'ADMINISTRADOR',
           activo: true,
         },
       ],
@@ -66,7 +66,7 @@ beforeEach(() => {
 });
 
 describe('Administración de usuarios (superadmin)', () => {
-  it('el superadmin ve la sección en el menú; una administradora no', async () => {
+  it('el superadmin ve la sección en el menú; un administrador no', async () => {
     servidor();
     renderApp('/');
     const menu = await screen.findByRole('navigation', { name: 'Principal' });
@@ -77,13 +77,13 @@ describe('Administración de usuarios (superadmin)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('una administradora de condominio no accede a /admin/usuarios', async () => {
+  it('un administrador de condominio no accede a /admin/usuarios', async () => {
     servidorFalso({
       'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
       'GET /auth/yo': () => ({
         status: 200,
         cuerpo: yoDe({
-          condominios: [{ condominioId: 'c1', razonSocial: 'Majagua', rol: 'ADMINISTRADORA' }],
+          condominios: [{ condominioId: 'c1', razonSocial: 'Majagua', rol: 'ADMINISTRADOR' }],
         }),
       }),
     });
@@ -98,7 +98,7 @@ describe('Administración de usuarios (superadmin)', () => {
     usuarios.push(usuario('u3', 'Nora Nueva', { invitacionPendiente: true }));
     servidor();
     renderApp('/admin/usuarios');
-    const fila = (await screen.findByText('Ana Administradora')).closest('tr')!;
+    const fila = (await screen.findByText('Ana Gómez')).closest('tr')!;
     expect(within(fila).getByText(/Majagua Villa Campestre · Administrador/)).toBeInTheDocument();
     const nora = screen.getByText('Nora Nueva').closest('tr')!;
     expect(within(nora).getByText('Invitación pendiente')).toBeInTheDocument();
@@ -118,7 +118,7 @@ describe('Administración de usuarios (superadmin)', () => {
     await u.type(screen.getByLabelText('Nombre completo'), 'Nora Nueva');
     await u.type(screen.getByLabelText('Email'), 'nora@demo.test');
     await u.selectOptions(screen.getByLabelText('Copropiedad del rol 1'), 'c1');
-    await u.selectOptions(screen.getByLabelText('Rol 1'), 'CONTADORA');
+    await u.selectOptions(screen.getByLabelText('Rol 1'), 'CONTADOR');
     await u.click(screen.getByRole('button', { name: 'Crear y enviar invitación' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
@@ -127,7 +127,7 @@ describe('Administración de usuarios (superadmin)', () => {
     expect(s.llamadas.find((l) => l.clave === 'POST /admin/usuarios')?.cuerpo).toEqual({
       nombre: 'Nora Nueva',
       email: 'nora@demo.test',
-      roles: [{ condominioId: 'c1', rol: 'CONTADORA' }],
+      roles: [{ condominioId: 'c1', rol: 'CONTADOR' }],
     });
     expect(await screen.findByText('Nora Nueva')).toBeInTheDocument();
   });
@@ -194,10 +194,10 @@ describe('Administración de usuarios (superadmin)', () => {
     const propia = (await screen.findByText('admin@demo.test')).closest('tr')!;
     expect(within(propia).queryByRole('button', { name: 'Desactivar' })).not.toBeInTheDocument();
 
-    const fila = screen.getByText('Ana Administradora').closest('tr')!;
+    const fila = screen.getByText('Ana Gómez').closest('tr')!;
     await u.click(within(fila).getByRole('button', { name: 'Desactivar' }));
     expect(
-      screen.getByRole('heading', { name: 'Desactivar a Ana Administradora' }),
+      screen.getByRole('heading', { name: 'Desactivar a Ana Gómez' }),
     ).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Sí, desactivar' }));
     expect(await within(fila).findByText('Inactivo')).toBeInTheDocument();

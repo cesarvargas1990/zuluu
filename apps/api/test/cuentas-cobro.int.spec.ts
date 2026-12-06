@@ -81,12 +81,12 @@ beforeAll(async () => {
   e = await crearEntorno();
   A = await crearCondominio(e, 'Cobros A');
   B = await crearCondominio(e, 'Cobros B');
-  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'OPERACIONES') => {
+  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'OPERACIONES') => {
     const u = await crearUsuario(e, alias, { roles: [{ condominioId, rol }], mfa: true });
     return { ...(await iniciarSesion(e, u)), id: u.id, email: u.email };
   };
-  admin = await mk('cc-admin', A, 'ADMINISTRADORA');
-  adminB = await mk('cc-adminb', B, 'ADMINISTRADORA');
+  admin = await mk('cc-admin', A, 'ADMINISTRADOR');
+  adminB = await mk('cc-adminb', B, 'ADMINISTRADOR');
   asistente = await mk('cc-asistente', A, 'ASISTENTE');
   operaciones = await mk('cc-operaciones', A, 'OPERACIONES');
   periodoA = await crearPeriodo();

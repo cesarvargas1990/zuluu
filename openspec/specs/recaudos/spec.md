@@ -116,5 +116,5 @@ La previsualización MUST mostrar errores, advertencias y duplicados sin crear p
 #### Escenario: condominio B no ve A
 
 - DADO un pago del condominio A
-- CUANDO una administradora de B lista, consulta, descarga el soporte, modifica, verifica o anula ese pago
+- CUANDO un administrador de B lista, consulta, descarga el soporte, modifica, verifica o anula ese pago
 - ENTONCES el listado no lo incluye y las demás operaciones responden 404

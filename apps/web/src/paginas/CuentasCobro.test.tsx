@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
@@ -27,7 +27,7 @@ function servidor() {
       status: 200,
       cuerpo: yoDe({
         mfa: { requerido: true, configurado: true, verificado: true },
-        condominios: [{ condominioId: 'c1', razonSocial: 'Condominio Ficticio', rol: 'ADMINISTRADORA' }],
+        condominios: [{ condominioId: 'c1', razonSocial: 'Condominio Ficticio', rol: 'ADMINISTRADOR' }],
       }),
     }),
     'GET /cuentas-cobro': () => ({ status: 200, cuerpo: resultado }),
@@ -51,5 +51,56 @@ describe('Cuentas de cobro', () => {
     await user.type(busqueda, 'V-204');
     expect(await screen.findByText('Aceptado por el servidor de correo')).toBeInTheDocument();
     expect(s.llamadas.some((llamada) => llamada.clave === 'GET /cuentas-cobro?buscar=V-204')).toBe(true);
+  });
+
+  it('sin datos muestra estados vacíos, nunca lotes ni documentos inventados', async () => {
+    const s = servidor();
+    s.manejadores['GET /cuentas-cobro'] = () => ({ status: 200, cuerpo: { periodos: [], cuentas: [] } });
+    renderApp('/cuentas-cobro');
+    const user = userEvent.setup();
+    expect(await screen.findByText('Aún no hay periodos configurados.')).toBeInTheDocument();
+    for (const pestana of ['Vista previa', 'Historial y envíos']) {
+      await user.click(screen.getByText(pestana));
+      expect(document.body.textContent).not.toMatch(/demo|ilustrativ/i);
+    }
+    expect(screen.getByText('Aún no hay cuentas de cobro.')).toBeInTheDocument();
+  });
+
+  it('avisa que el correo se envía de verdad y solo lo envía al confirmar', async () => {
+    const s = servidor();
+    s.manejadores['POST /cuentas-cobro/c1/envios'] = () => ({ status: 201, cuerpo: { estado: 'ENVIADO' } });
+    renderApp('/cuentas-cobro');
+    const user = userEvent.setup();
+    await user.click(await screen.findByText('Historial y envíos'));
+    await user.click(await screen.findByRole('button', { name: 'Enviar por correo' }));
+    const dialogo = screen.getByRole('dialog');
+    expect(dialogo).toHaveTextContent('Se enviará un correo con el PDF');
+    expect(s.llamadas.some((l) => l.clave === 'POST /cuentas-cobro/c1/envios')).toBe(false);
+    expect(within(dialogo).getByLabelText('Correo del propietario')).toHaveValue('titular@demo.test');
+    await user.click(within(dialogo).getByRole('button', { name: 'Enviar correo' }));
+    await waitFor(() =>
+      expect(s.llamadas.find((l) => l.clave === 'POST /cuentas-cobro/c1/envios')?.cuerpo).toEqual({
+        canal: 'CORREO', destinatario: 'titular@demo.test',
+      }),
+    );
+  });
+
+  it('anular pide una justificación en un diálogo y la envía', async () => {
+    const s = servidor();
+    s.manejadores['POST /cuentas-cobro/c1/anular'] = () => ({ status: 201, cuerpo: {} });
+    renderApp('/cuentas-cobro');
+    const user = userEvent.setup();
+    await user.click(await screen.findByText('Historial y envíos'));
+    await user.click(await screen.findByRole('button', { name: 'Anular' }));
+    const dialogo = screen.getByRole('dialog');
+    await user.click(within(dialogo).getByRole('button', { name: 'Anular cuenta' }));
+    expect(s.llamadas.some((l) => l.clave === 'POST /cuentas-cobro/c1/anular')).toBe(false);
+    await user.type(within(dialogo).getByLabelText('Justificación'), 'Error en el valor facturado');
+    await user.click(within(dialogo).getByRole('button', { name: 'Anular cuenta' }));
+    await waitFor(() =>
+      expect(s.llamadas.find((l) => l.clave === 'POST /cuentas-cobro/c1/anular')?.cuerpo).toEqual({
+        motivo: 'Error en el valor facturado',
+      }),
+    );
   });
 });

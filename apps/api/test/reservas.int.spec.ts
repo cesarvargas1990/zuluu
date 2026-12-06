@@ -14,7 +14,7 @@ let B: string;
 let admin: S;
 let adminB: S;
 let asistente: S;
-let contadora: S;
+let contador: S;
 let operaciones: S;
 let consejo: S;
 let libre: string;
@@ -61,14 +61,14 @@ beforeAll(async () => {
   e = await crearEntorno();
   A = await crearCondominio(e, 'A');
   B = await crearCondominio(e, 'B');
-  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'CONTADORA' | 'OPERACIONES' | 'CONSEJO'): Promise<S> => {
+  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'CONTADOR' | 'OPERACIONES' | 'CONSEJO'): Promise<S> => {
     const u = await crearUsuario(e, alias, { roles: [{ condominioId, rol }], mfa: true });
     return { ...(await iniciarSesion(e, u)), id: u.id, email: u.email };
   };
-  admin = await mk('rs-admin', A, 'ADMINISTRADORA');
-  adminB = await mk('rs-adminb', B, 'ADMINISTRADORA');
+  admin = await mk('rs-admin', A, 'ADMINISTRADOR');
+  adminB = await mk('rs-adminb', B, 'ADMINISTRADOR');
   asistente = await mk('rs-asistente', A, 'ASISTENTE');
-  contadora = await mk('rs-contadora', A, 'CONTADORA');
+  contador = await mk('rs-contador', A, 'CONTADOR');
   operaciones = await mk('rs-operaciones', A, 'OPERACIONES');
   consejo = await mk('rs-consejo', A, 'CONSEJO');
   libre = (await api(admin).post('/reservas/zonas', { ...zonaBase, nombre: 'Salón comunal' })).body.id;
@@ -210,24 +210,24 @@ describe('REQ-016 · pagos y depósitos (CA-04)', () => {
     const sin = await post(r.id, 'autorizar');
     expect(sin.status).toBe(409);
     expect(JSON.stringify(sin.body)).toContain('Pago pendiente de validación');
-    expect((await post(r.id, 'pagos/decision', { concepto: 'COBRO', decision: 'VALIDADO' }, contadora)).status).toBe(409);
+    expect((await post(r.id, 'pagos/decision', { concepto: 'COBRO', decision: 'VALIDADO' }, contador)).status).toBe(409);
     expect((await post(r.id, 'pagos', { concepto: 'COBRO', referencia: 'TRF-0001', soporte: 'comprobante-0001.pdf' }, asistente)).status).toBe(201);
     expect((await post(r.id, 'pagos', { concepto: 'DEPOSITO', referencia: 'TRF-0002' }, asistente)).status).toBe(201);
     expect((await post(r.id, 'pagos/decision', { concepto: 'COBRO', decision: 'VALIDADO' }, asistente)).status).toBe(403);
-    expect((await post(r.id, 'pagos/decision', { concepto: 'COBRO', decision: 'VALIDADO' }, contadora)).status).toBe(201);
+    expect((await post(r.id, 'pagos/decision', { concepto: 'COBRO', decision: 'VALIDADO' }, contador)).status).toBe(201);
     expect((await post(r.id, 'autorizar')).status).toBe(409);
-    expect((await post(r.id, 'pagos/decision', { concepto: 'DEPOSITO', decision: 'VALIDADO' }, contadora)).status).toBe(201);
-    expect((await post(r.id, 'pagos/decision', { concepto: 'COBRO', decision: 'VALIDADO' }, contadora)).status).toBe(409);
+    expect((await post(r.id, 'pagos/decision', { concepto: 'DEPOSITO', decision: 'VALIDADO' }, contador)).status).toBe(201);
+    expect((await post(r.id, 'pagos/decision', { concepto: 'COBRO', decision: 'VALIDADO' }, contador)).status).toBe(409);
     expect((await post(r.id, 'autorizar')).status).toBe(201);
     const d = await detalle(r.id);
     expect(d.pagosCompletos).toBe(true);
     expect(d.pagos[0]).toMatchObject({ referencia: 'TRF-0001', soporte: 'comprobante-0001.pdf', estado: 'VALIDADO' });
     // El depósito solo se devuelve con soporte y después de terminar o cancelar la reserva; el cobro nunca se duplica.
-    expect((await post(r.id, 'pagos/decision', { concepto: 'DEPOSITO', decision: 'DEVUELTO', soporte: 'dev-1.pdf' }, contadora)).status).toBe(409);
+    expect((await post(r.id, 'pagos/decision', { concepto: 'DEPOSITO', decision: 'DEVUELTO', soporte: 'dev-1.pdf' }, contador)).status).toBe(409);
     expect((await post(r.id, 'cancelar', { motivo: 'El residente desistió' })).status).toBe(201);
-    expect((await post(r.id, 'pagos/decision', { concepto: 'DEPOSITO', decision: 'DEVUELTO' }, contadora)).status).toBe(409);
-    expect((await post(r.id, 'pagos/decision', { concepto: 'COBRO', decision: 'DEVUELTO', soporte: 'x.pdf' }, contadora)).status).toBe(409);
-    expect((await post(r.id, 'pagos/decision', { concepto: 'DEPOSITO', decision: 'DEVUELTO', soporte: 'dev-1.pdf' }, contadora)).status).toBe(201);
+    expect((await post(r.id, 'pagos/decision', { concepto: 'DEPOSITO', decision: 'DEVUELTO' }, contador)).status).toBe(409);
+    expect((await post(r.id, 'pagos/decision', { concepto: 'COBRO', decision: 'DEVUELTO', soporte: 'x.pdf' }, contador)).status).toBe(409);
+    expect((await post(r.id, 'pagos/decision', { concepto: 'DEPOSITO', decision: 'DEVUELTO', soporte: 'dev-1.pdf' }, contador)).status).toBe(201);
     expect(await e.owner.resPago.count({ where: { reservaId: r.id } })).toBe(2);
   });
 });
@@ -333,8 +333,8 @@ describe('REQ-016 · seguridad, historial y auditoría (CA-07)', () => {
       expect((await api(s).get('/reservas')).status).toBe(403);
       expect((await api(s).get(`/reservas/${r.id}`)).status).toBe(403);
     }
-    expect((await api(contadora).get(`/reservas/${r.id}`)).status).toBe(200);
-    expect((await api(contadora).post('/reservas', solicitud(libre))).status).toBe(403);
+    expect((await api(contador).get(`/reservas/${r.id}`)).status).toBe(200);
+    expect((await api(contador).post('/reservas', solicitud(libre))).status).toBe(403);
     expect((await api(adminB, B).get(`/reservas/${r.id}`)).status).toBe(404);
     expect(((await api(adminB, B).get('/reservas')).body as unknown[]).length).toBe(0);
     expect((await api(adminB, B).post('/reservas', solicitud(libre))).status).toBe(404);

@@ -24,7 +24,7 @@ let adminB: S;
 let asesor1: S;
 let asesor2: S;
 let asesorSinFicha: S;
-let contadora: S;
+let contador: S;
 let abogado1: string;
 let abogado2: string;
 let abogadoExterno: string;
@@ -83,17 +83,17 @@ beforeAll(async () => {
   const mk = async (
     alias: string,
     condominioId: string,
-    rol: 'ADMINISTRADORA' | 'ASESOR_JURIDICO' | 'CONTADORA',
+    rol: 'ADMINISTRADOR' | 'ASESOR_JURIDICO' | 'CONTADOR',
   ): Promise<S> => {
     const u = await crearUsuario(e, alias, { roles: [{ condominioId, rol }], mfa: rol !== 'ASESOR_JURIDICO' || true });
     return { ...(await iniciarSesion(e, u)), id: u.id };
   };
-  admin = await mk('jur-admin', A, 'ADMINISTRADORA');
-  adminB = await mk('jur-adminb', B, 'ADMINISTRADORA');
+  admin = await mk('jur-admin', A, 'ADMINISTRADOR');
+  adminB = await mk('jur-adminb', B, 'ADMINISTRADOR');
   asesor1 = await mk('jur-asesor1', A, 'ASESOR_JURIDICO');
   asesor2 = await mk('jur-asesor2', A, 'ASESOR_JURIDICO');
   asesorSinFicha = await mk('jur-asesor-sin-ficha', A, 'ASESOR_JURIDICO');
-  contadora = await mk('jur-contadora', A, 'CONTADORA');
+  contador = await mk('jur-contador', A, 'CONTADOR');
   abogado1 = await nuevoAbogado(admin, { nombre: 'Abogada Uno', identificacion: 'ID-001', tipo: 'INTERNO', usuarioId: asesor1.id, tarjetaProfesional: 'TP-1' });
   abogado2 = await nuevoAbogado(admin, { nombre: 'Abogado Dos', identificacion: 'ID-002', tipo: 'EXTERNO', usuarioId: asesor2.id });
   abogadoExterno = await nuevoAbogado(admin, { nombre: 'Abogado Externo', identificacion: 'ID-003', tipo: 'EXTERNO' });
@@ -156,8 +156,8 @@ describe('REQ-008 · expedientes (CA-01)', () => {
   });
 
   it('un perfil sin permiso del área jurídica no entra', async () => {
-    expect((await cliente(contadora, A).get('/juridico/expedientes')).status).toBe(403);
-    expect((await cliente(contadora, A).post('/juridico/expedientes', datos())).status).toBe(403);
+    expect((await cliente(contador, A).get('/juridico/expedientes')).status).toBe(403);
+    expect((await cliente(contador, A).post('/juridico/expedientes', datos())).status).toBe(403);
   });
 });
 
@@ -316,7 +316,7 @@ describe('REQ-008 · documentos (CA-05)', () => {
     const ruta = `/documentos/expedientes/${exp.expedienteDigitalId}/documentos/${subida.body.id}/versiones/${v1}`;
     expect((await cliente(asesor1, A).getBin(ruta)).status).toBe(200);
     expect((await cliente(asesor2, A).getBin(ruta)).status).toBe(403);
-    expect((await cliente(contadora, A).getBin(ruta)).status).toBe(403);
+    expect((await cliente(contador, A).getBin(ruta)).status).toBe(403);
   });
 });
 
@@ -339,7 +339,7 @@ describe('REQ-008 · tablero, reportes y auditoría (CA-07)', () => {
     expect(filas.every((f) => f['Abogado vigente'] === 'Abogado Dos')).toBe(true);
     expect(filas.length).toBe(t2.total);
     void mio;
-    expect((await cliente(contadora, A).getBin('/juridico/reportes/listado')).status).toBe(403);
+    expect((await cliente(contador, A).getBin('/juridico/reportes/listado')).status).toBe(403);
   });
 
   it('registra la bitácora de cada cambio relevante', async () => {

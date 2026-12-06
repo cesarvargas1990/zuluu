@@ -28,7 +28,7 @@ async function entrarComo(page: Page, correo: string, copropiedad: string) {
 
 test.describe.serial('recorridos autenticados de módulos', () => {
   test('completa flujos mínimos de PQRS, contratos, jurídico, reservas y reglamento', async ({ page }) => {
-    await entrarComo(page, 'administradora@demo.test', 'Condominio Demo Las Palmas');
+    await entrarComo(page, 'administrador@demo.test', 'Condominio Demo Las Palmas');
 
     // REQ-009: radicar, asignar, responder y cerrar.
     await page.getByRole('link', { name: 'PQRS', exact: true }).click();
@@ -44,11 +44,11 @@ test.describe.serial('recorridos autenticados de módulos', () => {
     const codigoPqrs = (await page.getByRole('alert').innerText()).match(/PQRS-\d+/)?.[0];
     expect(codigoPqrs).toBeTruthy();
     await page.getByRole('link', { name: codigoPqrs! }).click();
-    await page.getByLabel('Responsable', { exact: true }).selectOption({ label: 'Ana Administradora' });
+    await page.getByLabel('Responsable', { exact: true }).selectOption({ label: 'Ana Gómez' });
     const asignar = page.getByRole('form', { name: 'Asignar responsable' });
     await asignar.getByLabel('Motivo').fill(`Asignación de prueba ${marca}`);
     await asignar.getByRole('button', { name: 'Asignar' }).click();
-    await expect(page.locator('dd').filter({ hasText: 'Ana Administradora' })).toBeVisible();
+    await expect(page.locator('dd').filter({ hasText: 'Ana Gómez' })).toBeVisible();
     const responder = page.getByRole('form', { name: 'Responder solicitud' });
     await responder.getByLabel('Canal de respuesta').selectOption('FISICO');
     await responder.getByRole('textbox', { name: 'Respuesta' }).fill(`Respuesta ficticia de prueba ${marca}.`);
@@ -157,7 +157,7 @@ test.describe.serial('recorridos autenticados de módulos', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'Caso radicado' })).toBeVisible();
   });
 
-  test('la administradora de otra copropiedad no ve los registros del recorrido', async ({ page }) => {
+  test('el administrador de otra copropiedad no ve los registros del recorrido', async ({ page }) => {
     await entrarComo(page, 'admin.lago@demo.test', 'Condominio Demo El Lago');
 
     await page.getByRole('link', { name: 'PQRS', exact: true }).click();

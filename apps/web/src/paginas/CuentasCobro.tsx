@@ -8,6 +8,7 @@ import Table from 'react-bootstrap/Table';
 import { cuentasCobroApi, type CuentaCobro } from '@/api/cuentas-cobro';
 import { propietariosApi } from '@/api/propietarios';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
+import { DialogoConfirmacion } from '@/componentes/Dialogo';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { Alerta, Boton, Etiqueta } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
@@ -21,22 +22,6 @@ const PESTANAS: [Vista, string, string][] = [
   ['previa', 'Vista previa', 'bi-file-earmark-text'],
   ['aprobar', 'Aprobar y emitir', 'bi-patch-check'],
   ['historial', 'Historial y envíos', 'bi-clock-history'],
-];
-const DEMO = [
-  {
-    numero: 'DEMO-2026-001',
-    unidad: 'Villa DEMO-01',
-    estado: 'Emitido',
-    envio: 'Aceptado por el servidor de correo',
-    total: '470000',
-  },
-  {
-    numero: 'DEMO-2026-002',
-    unidad: 'Villa DEMO-02',
-    estado: 'Emitido',
-    envio: 'Pendiente',
-    total: '390000',
-  },
 ];
 const TITULOS: Record<CuentaCobro['estado'], string> = {
   BORRADOR: 'Borrador',
@@ -80,6 +65,8 @@ export function CuentasCobro() {
   const [vencimiento, setVencimiento] = useState(`${periodoActual}-30`);
   const [conceptos, setConceptos] = useState(conceptosDefault.join('\n'));
   const [filtro, setFiltro] = useState('');
+  const [envio, setEnvio] = useState<{ id: string; destinatario: string } | null>(null);
+  const [anulacion, setAnulacion] = useState<{ id: string; motivo: string } | null>(null);
   const permisos = useMemo(() => {
     const a = condominioActivo ? permisosPorDefecto(condominioActivo.rol, '02') : [];
     return {
@@ -249,7 +236,7 @@ export function CuentasCobro() {
       )}
       {datos.isError && (
         <Alerta tono="error" className="mb-3">
-          {errorDe(datos.error)}. La información de demostración sigue disponible abajo.
+          {errorDe(datos.error)}
         </Alerta>
       )}
       <div className="row g-3 mb-4">
@@ -258,7 +245,7 @@ export function CuentasCobro() {
             etiqueta="Borradores"
             valor={
               cuentas.filter((c) => c.estado === 'BORRADOR' || c.estado === 'PENDIENTE_APROBACION')
-                .length || (datos.isError ? '42 demo' : '0')
+                .length
             }
             icono="bi-file-earmark"
             detalle="Pendientes de revisión"
@@ -267,7 +254,7 @@ export function CuentasCobro() {
         <div className="col-6 col-xl-3">
           <KpiCard
             etiqueta="Por revisar"
-            valor={pendientes || (datos.isError ? '3 demo' : '0')}
+            valor={pendientes}
             icono="bi-exclamation-circle"
             detalle="Requieren aprobación"
           />
@@ -275,7 +262,7 @@ export function CuentasCobro() {
         <div className="col-6 col-xl-3">
           <KpiCard
             etiqueta="Emitidos"
-            valor={emitidas || (datos.isError ? '36 demo' : '0')}
+            valor={emitidas}
             icono="bi-file-earmark-check"
             detalle="Consecutivo asignado"
           />
@@ -283,7 +270,7 @@ export function CuentasCobro() {
         <div className="col-6 col-xl-3">
           <KpiCard
             etiqueta="Envíos pendientes"
-            valor={enviosPendientes || (datos.isError ? '6 demo' : '0')}
+            valor={enviosPendientes}
             icono="bi-envelope"
             detalle="Con entrega por registrar"
           />
@@ -320,7 +307,7 @@ export function CuentasCobro() {
                   </div>
                   {permisos.editar && (
                     <Boton onClick={() => setVista('configurar')}>
-                      <i className="bi bi-plus-lg" /> Nuevo periodo
+                      <i className="bi bi-plus-lg" aria-hidden="true" /> Nuevo periodo
                     </Boton>
                   )}
                 </div>
@@ -377,44 +364,7 @@ export function CuentasCobro() {
                     </tbody>
                   </Table>
                 ) : (
-                  <div className="row g-3">
-                    <div className="col-md-6">
-                      <Card className="border">
-                        <Card.Body>
-                          <div className="d-flex justify-content-between">
-                            <div>
-                              <h3 className="h6">Noviembre 2026</h3>
-                              <p className="text-body-secondary mb-2">
-                                42 unidades · Lote ilustrativo
-                              </p>
-                            </div>
-                            <Etiqueta tono="aviso">En revisión</Etiqueta>
-                          </div>
-                          <small className="text-body-secondary">
-                            DEMO · Los registros no corresponden al condominio ni a cartera real.
-                          </small>
-                        </Card.Body>
-                      </Card>
-                    </div>
-                    <div className="col-md-6">
-                      <Card className="border">
-                        <Card.Body>
-                          <div className="d-flex justify-content-between">
-                            <div>
-                              <h3 className="h6">Octubre 2026</h3>
-                              <p className="text-body-secondary mb-2">
-                                42 unidades · Lote ilustrativo
-                              </p>
-                            </div>
-                            <Etiqueta tono="ok">Emitido</Etiqueta>
-                          </div>
-                          <small className="text-body-secondary">
-                            DEMO · Sin PDF ni consecutivo productivo.
-                          </small>
-                        </Card.Body>
-                      </Card>
-                    </div>
-                  </div>
+                  <p className="text-body-secondary mb-0">Aún no hay periodos configurados.</p>
                 )}
               </>
             )}
@@ -433,8 +383,8 @@ export function CuentasCobro() {
                   >
                     <div className="row g-3">
                       <Form.Group className="col-md-4">
-                        <Form.Label>Periodo</Form.Label>
-                        <Form.Control
+                        <Form.Label htmlFor="cc-periodo">Periodo</Form.Label>
+                        <Form.Control id="cc-periodo"
                           type="month"
                           value={periodo}
                           onChange={(e) => setPeriodo(e.target.value)}
@@ -442,8 +392,8 @@ export function CuentasCobro() {
                         />
                       </Form.Group>
                       <Form.Group className="col-md-4">
-                        <Form.Label>Fecha de corte</Form.Label>
-                        <Form.Control
+                        <Form.Label htmlFor="cc-fecha-de-corte">Fecha de corte</Form.Label>
+                        <Form.Control id="cc-fecha-de-corte"
                           type="date"
                           value={corte}
                           onChange={(e) => setCorte(e.target.value)}
@@ -451,8 +401,8 @@ export function CuentasCobro() {
                         />
                       </Form.Group>
                       <Form.Group className="col-md-4">
-                        <Form.Label>Vencimiento</Form.Label>
-                        <Form.Control
+                        <Form.Label htmlFor="cc-vencimiento">Vencimiento</Form.Label>
+                        <Form.Control id="cc-vencimiento"
                           type="date"
                           value={vencimiento}
                           onChange={(e) => setVencimiento(e.target.value)}
@@ -460,8 +410,8 @@ export function CuentasCobro() {
                         />
                       </Form.Group>
                       <Form.Group className="col-12">
-                        <Form.Label>Conceptos autorizados (uno por línea)</Form.Label>
-                        <Form.Control
+                        <Form.Label htmlFor="cc-conceptos-autorizados-uno-por-linea">Conceptos autorizados (uno por línea)</Form.Label>
+                        <Form.Control id="cc-conceptos-autorizados-uno-por-linea"
                           as="textarea"
                           rows={4}
                           value={conceptos}
@@ -562,42 +512,15 @@ export function CuentasCobro() {
                       </small>
                     </article>
                   ) : (
-                    <div className="cuenta-cobro-papel">
-                      <Etiqueta tono="aviso">DEMO · Ficticio</Etiqueta>
-                      <h3 className="h5 mt-3">MAJAGUA · CUENTA DE COBRO · BORRADOR</h3>
-                      <p>
-                        Unidad: Villa DEMO-01 · Periodo: Noviembre 2026
-                        <br />
-                        Corte: 18/11/2026 · Vencimiento: 30/11/2026
-                      </p>
-                      <Table size="sm">
-                        <tbody>
-                          <tr>
-                            <td>Saldo anterior (ejemplo)</td>
-                            <td className="text-end">$ 120.000</td>
-                          </tr>
-                          <tr>
-                            <td>Cuota del periodo (ejemplo)</td>
-                            <td className="text-end">$ 450.000</td>
-                          </tr>
-                          <tr>
-                            <td>Abonos verificados (ejemplo)</td>
-                            <td className="text-end">−$ 100.000</td>
-                          </tr>
-                          <tr className="fw-bold">
-                            <td>Total ilustrativo</td>
-                            <td className="text-end">$ 470.000</td>
-                          </tr>
-                        </tbody>
-                      </Table>
-                      <small>Importes ficticios. No constituye documento emitido.</small>
-                    </div>
+                    <p className="text-body-secondary mb-0">
+                      Genere borradores desde un periodo para previsualizarlos.
+                    </p>
                   )}
                 </div>
                 <div className="col-lg-5">
                   <Form.Group>
-                    <Form.Label>Cuenta real para previsualizar</Form.Label>
-                    <Form.Select
+                    <Form.Label htmlFor="cc-cuenta-real-para-previsualizar">Cuenta real para previsualizar</Form.Label>
+                    <Form.Select id="cc-cuenta-real-para-previsualizar"
                       value={seleccionada?.id ?? ''}
                       onChange={(e) => setCuentaId(e.target.value)}
                     >
@@ -671,7 +594,8 @@ export function CuentasCobro() {
                           <td>
                             {TITULOS_ENVIO[c.envios[0]?.estado ?? ''] ?? 'Pendiente'}
                           </td>
-                          <td className="text-nowrap">
+                          <td>
+                            <div className="d-flex flex-wrap gap-1">
                             <Boton
                               variante="enlace"
                               onClick={() => {
@@ -684,7 +608,7 @@ export function CuentasCobro() {
                             {permisos.aprobar && c.estado === 'PENDIENTE_APROBACION' && (
                               <Boton
                                 variante="secundario"
-                                className="ms-1"
+                                
                                 onClick={() => aprobar.mutate(c.id)}
                                 cargando={aprobar.isPending}
                               >
@@ -693,7 +617,7 @@ export function CuentasCobro() {
                             )}
                             {permisos.aprobar && c.estado === 'APROBADO' && (
                               <Boton
-                                className="ms-1"
+                                
                                 onClick={() => emitir.mutate(c.id)}
                                 cargando={emitir.isPending}
                               >
@@ -704,27 +628,24 @@ export function CuentasCobro() {
                               <>
                                 <Boton
                                   variante="secundario"
-                                  className="ms-1"
+                                  
                                   onClick={() => void descargarPdf(c)}
                                 >
-                                  <i className="bi bi-download" /> PDF
+                                  <i className="bi bi-download" aria-hidden="true" /> PDF
                                 </Boton>
                                 {permisos.editar && (
                                   <Boton
                                     variante="secundario"
-                                    className="ms-1"
-                                    onClick={() => {
-                                      const correo =
-                                        c.snapshot.propietarios.find((p) => p.correo)?.correo ?? '';
-                                      const destinatario = window.prompt(
-                                        'Correo validado del propietario (el registro queda pendiente, no envía el mensaje):',
-                                        correo,
-                                      );
-                                      if (destinatario)
-                                        registrarEnvio.mutate({ id: c.id, destinatario });
-                                    }}
+                                    
+                                    onClick={() =>
+                                      setEnvio({
+                                        id: c.id,
+                                        destinatario:
+                                          c.snapshot.propietarios.find((p) => p.correo)?.correo ?? '',
+                                      })
+                                    }
                                   >
-                                    Registrar envío
+                                    Enviar por correo
                                   </Boton>
                                 )}
                               </>
@@ -732,53 +653,22 @@ export function CuentasCobro() {
                             {permisos.aprobar && c.estado !== 'ANULADO' && (
                               <Boton
                                 variante="peligro"
-                                className="ms-1"
-                                onClick={() => {
-                                  const motivo = window.prompt(
-                                    'Justificación de anulación (mínimo 10 caracteres):',
-                                  );
-                                  if (motivo) anular.mutate({ id: c.id, motivo });
-                                }}
+                                
+                                onClick={() => setAnulacion({ id: c.id, motivo: '' })}
                               >
                                 Anular
                               </Boton>
                             )}
+                          </div>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </Table>
                 ) : (
-                  <>
-                    <Alerta tono="info">Aún no hay cuentas reales en este condominio.</Alerta>
-                    <Table responsive>
-                      <thead>
-                        <tr>
-                          <th>Documento</th>
-                          <th>Unidad</th>
-                          <th>Estado</th>
-                          <th>Envío</th>
-                          <th>Total</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {DEMO.map((d) => (
-                          <tr key={d.numero}>
-                            <td>{d.numero}</td>
-                            <td>{d.unidad}</td>
-                            <td>
-                              <Etiqueta tono="ok">{d.estado}</Etiqueta>
-                            </td>
-                            <td>{d.envio}</td>
-                            <td>{dinero(d.total)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                    <small className="text-body-secondary">
-                      Datos ilustrativos; los documentos DEMO no existen en cartera.
-                    </small>
-                  </>
+                  <p className="text-body-secondary mb-0">
+                    {filtro ? 'Ninguna cuenta coincide con la búsqueda.' : 'Aún no hay cuentas de cobro.'}
+                  </p>
                 )}
               </>
             )}
@@ -802,8 +692,8 @@ export function CuentasCobro() {
             <h2 className="h6">Generar cuentas</h2>
             <div className="row g-3 align-items-end">
               <Form.Group className="col-md-4">
-                <Form.Label>Periodo configurado</Form.Label>
-                <Form.Select value={periodoId} onChange={(e) => setPeriodoId(e.target.value)}>
+                <Form.Label htmlFor="cc-periodo-configurado">Periodo configurado</Form.Label>
+                <Form.Select id="cc-periodo-configurado" value={periodoId} onChange={(e) => setPeriodoId(e.target.value)}>
                   <option value="">Selecciona un periodo</option>
                   {periodos.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -813,8 +703,8 @@ export function CuentasCobro() {
                 </Form.Select>
               </Form.Group>
               <Form.Group className="col-md-4">
-                <Form.Label>Unidad para cuenta individual</Form.Label>
-                <Form.Select value={unidadId} onChange={(e) => setUnidadId(e.target.value)}>
+                <Form.Label htmlFor="cc-unidad-para-cuenta-individual">Unidad para cuenta individual</Form.Label>
+                <Form.Select id="cc-unidad-para-cuenta-individual" value={unidadId} onChange={(e) => setUnidadId(e.target.value)}>
                   <option value="">Selecciona una unidad</option>
                   {(unidades.data ?? []).map((u) => (
                     <option key={u.id} value={u.id}>
@@ -844,6 +734,53 @@ export function CuentasCobro() {
           </Card.Body>
         </Card>
       )}
+      <DialogoConfirmacion
+        abierto={envio !== null}
+        titulo="Enviar cuenta de cobro"
+        textoConfirmar="Enviar correo"
+        cargando={registrarEnvio.isPending}
+        onCerrar={() => setEnvio(null)}
+        onConfirmar={() => {
+          if (!envio?.destinatario.trim()) return;
+          registrarEnvio.mutate({ id: envio.id, destinatario: envio.destinatario.trim() });
+          setEnvio(null);
+        }}
+      >
+        <p>Se enviará un correo con el PDF al propietario. Debe ser su correo validado.</p>
+        <Form.Group controlId="envio-destinatario">
+          <Form.Label>Correo del propietario</Form.Label>
+          <Form.Control
+            type="email"
+            value={envio?.destinatario ?? ''}
+            onChange={(e) => envio && setEnvio({ ...envio, destinatario: e.target.value })}
+          />
+        </Form.Group>
+      </DialogoConfirmacion>
+      <DialogoConfirmacion
+        abierto={anulacion !== null}
+        titulo="Anular cuenta de cobro"
+        textoConfirmar="Anular cuenta"
+        peligro
+        cargando={anular.isPending}
+        onCerrar={() => setAnulacion(null)}
+        onConfirmar={() => {
+          if (!anulacion || anulacion.motivo.trim().length < 10) return;
+          anular.mutate({ id: anulacion.id, motivo: anulacion.motivo.trim() });
+          setAnulacion(null);
+        }}
+      >
+        <p>El consecutivo y la copia histórica se conservan.</p>
+        <Form.Group controlId="anulacion-motivo">
+          <Form.Label>Justificación</Form.Label>
+          <Form.Control
+            as="textarea"
+            rows={3}
+            value={anulacion?.motivo ?? ''}
+            onChange={(e) => anulacion && setAnulacion({ ...anulacion, motivo: e.target.value })}
+          />
+          <Form.Text>Mínimo 10 caracteres.</Form.Text>
+        </Form.Group>
+      </DialogoConfirmacion>
     </>
   );
 }

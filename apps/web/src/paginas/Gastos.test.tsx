@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DetalleSolicitud, FilaSolicitud, Matriz } from '@/api/gastos';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
 
-const yo = (rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'OPERACIONES' | 'CONTADORA') =>
+const yo = (rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'OPERACIONES' | 'CONTADOR') =>
   yoDe({
-    id: 'u1', nombre: 'Ana Administradora', mfa: { requerido: true, configurado: true, verificado: true },
+    id: 'u1', nombre: 'Ana Gómez', mfa: { requerido: true, configurado: true, verificado: true },
     condominios: [{ condominioId: 'c1', razonSocial: 'Las Palmas', rol }],
   });
 
@@ -32,7 +32,7 @@ const detalle = (extra: Partial<DetalleSolicitud> = {}): DetalleSolicitud => ({
   comprometido: '0', pendiente: '0', ejecutado: '0', disponibleRubro: '700000', ...extra,
 });
 
-function servidor(rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'OPERACIONES' | 'CONTADORA' = 'ADMINISTRADORA', det = detalle()) {
+function servidor(rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'OPERACIONES' | 'CONTADOR' = 'ADMINISTRADOR', det = detalle()) {
   return servidorFalso({
     'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
     'GET /auth/yo': () => ({ status: 200, cuerpo: yo(rol) }),
@@ -96,8 +96,8 @@ describe('Gastos y presupuestos', () => {
   });
 
   it('una solicitud aprobada muestra el formulario de ejecución con el pendiente', async () => {
-    servidor('CONTADORA', detalle({ estado: 'APROBADO', pendiente: '3000000', comprometido: '3000000', niveles: [{ orden: 1, rol: null, estado: 'APROBADO' }],
-      movimientos: [{ id: 'm1', tipo: 'COMPROMISO', importe: '3000000', referencia: 'GAS-0001', motivo: null, fecha: '2026-12-06', actor: 'Carla Contadora', reversada: false }] }));
+    servidor('CONTADOR', detalle({ estado: 'APROBADO', pendiente: '3000000', comprometido: '3000000', niveles: [{ orden: 1, rol: null, estado: 'APROBADO' }],
+      movimientos: [{ id: 'm1', tipo: 'COMPROMISO', importe: '3000000', referencia: 'GAS-0001', motivo: null, fecha: '2026-12-06', actor: 'Carla Ruiz', reversada: false }] }));
     renderApp('/gastos/solicitudes/s1');
     expect(await screen.findByRole('form', { name: 'Registrar ejecución' })).toBeInTheDocument();
     expect(screen.getByText('Compromiso')).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe('Gastos y presupuestos', () => {
   });
 
   it('registrar una ejecución envía el importe y la referencia', async () => {
-    const srv = servidor('CONTADORA', detalle({ estado: 'APROBADO', pendiente: '3000000', comprometido: '3000000' }));
+    const srv = servidor('CONTADOR', detalle({ estado: 'APROBADO', pendiente: '3000000', comprometido: '3000000' }));
     srv.manejadores['POST /gastos/solicitudes/s1/ejecuciones'] = ok;
     renderApp('/gastos/solicitudes/s1');
     const form = await screen.findByRole('form', { name: 'Registrar ejecución' });
@@ -171,7 +171,7 @@ describe('Gastos y presupuestos', () => {
   it('la matriz muestra el presupuesto inicial y el historial lista los movimientos', async () => {
     const srv = servidor();
     srv.manejadores['GET /gastos/presupuestos/p1/movimientos'] = () => ({ status: 200, cuerpo: [
-      { id: 'm1', fecha: '2026-12-06', tipo: 'EJECUCION', importe: '1000000.00', rubro: { codigo: '2', nombre: 'Aseo' }, solicitudId: 's1', solicitud: 'GAS-0001', referencia: 'FAC-1', motivo: null, actor: 'Carla Contadora', reversada: false },
+      { id: 'm1', fecha: '2026-12-06', tipo: 'EJECUCION', importe: '1000000.00', rubro: { codigo: '2', nombre: 'Aseo' }, solicitudId: 's1', solicitud: 'GAS-0001', referencia: 'FAC-1', motivo: null, actor: 'Carla Ruiz', reversada: false },
     ] });
     renderApp('/gastos');
     const tabla = await screen.findByRole('table', { name: 'Matriz presupuestal por rubro' });

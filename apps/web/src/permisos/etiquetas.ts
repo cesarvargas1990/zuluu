@@ -1,9 +1,9 @@
 import type { Accion, Rol } from '@zulu/shared';
 
 export const NOMBRE_ROL: Record<Rol, string> = {
-  ADMINISTRADORA: 'Administrador',
+  ADMINISTRADOR: 'Administrador',
   ASISTENTE: 'Asistente administrativo',
-  CONTADORA: 'Contador',
+  CONTADOR: 'Contador',
   ASESOR_JURIDICO: 'Asesor jurídico',
   OPERACIONES: 'Operaciones / mantenimiento',
   CONSEJO: 'Consejo',

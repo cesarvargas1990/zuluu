@@ -25,7 +25,7 @@ async function irAGastos(page: Page) {
 
 test('REQ-011: presupuesto, solicitud con soporte, aprobación, ejecución, traslado e historial', async ({ page }) => {
   test.setTimeout(90_000);
-  await entrar(page, 'administradora@demo.test');
+  await entrar(page, 'administrador@demo.test');
   const lista = page.waitForResponse((r) => r.url().endsWith('/gastos/presupuestos') && r.request().method() === 'GET');
   await irAGastos(page);
   const existentes = (await (await lista).json()) as { vigencia: number }[];
@@ -52,7 +52,7 @@ test('REQ-011: presupuesto, solicitud con soporte, aprobación, ejecución, tras
   const solicitud = page.getByRole('form', { name: 'Nueva solicitud de gasto' });
   await solicitud.getByLabel('Rubro').selectOption({ label: '1 · Mantenimiento' });
   await solicitud.getByLabel('Importe (COP)').fill('3.000.000');
-  await solicitud.getByLabel('Responsable').selectOption({ label: 'Ana Administradora' });
+  await solicitud.getByLabel('Responsable').selectOption({ label: 'Ana Gómez' });
   await solicitud.getByLabel('Concepto').fill(`Reparación de bomba ${marca}`);
   await solicitud.getByRole('button', { name: 'Guardar borrador' }).click();
   await expect(page.getByRole('heading', { name: new RegExp(marca) })).toBeVisible();
@@ -77,7 +77,7 @@ test('REQ-011: presupuesto, solicitud con soporte, aprobación, ejecución, tras
   await salir(page);
 
   // Otra persona aprueba, ejecuta parcialmente y registra un traslado.
-  await entrar(page, 'contadora@demo.test');
+  await entrar(page, 'contador@demo.test');
   await irAGastos(page);
   await page.getByRole('combobox', { name: 'Vigencia' }).selectOption({ label: `Vigencia ${vigencia} · Aprobado` });
   await page.getByRole('tab', { name: 'Solicitudes y aprobación' }).click();

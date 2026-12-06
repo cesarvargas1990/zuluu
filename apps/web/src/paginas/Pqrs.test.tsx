@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DetallePqrs, FilaPqrs } from '@/api/pqrs';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
 
-const yo = (rol: 'ADMINISTRADORA' | 'CONTADORA') =>
+const yo = (rol: 'ADMINISTRADOR' | 'CONTADOR') =>
   yoDe({
-    id: 'u1', nombre: 'Ana Administradora', mfa: { requerido: true, configurado: true, verificado: true },
+    id: 'u1', nombre: 'Ana Gómez', mfa: { requerido: true, configurado: true, verificado: true },
     condominios: [{ condominioId: 'c1', razonSocial: 'Las Palmas', rol }],
   });
 
@@ -17,13 +17,13 @@ const fila: FilaPqrs = {
 const detalle: DetallePqrs = {
   id: 'p1', codigo: 'PQRS-0001', tipo: 'QUEJA', canal: 'WEB', asunto: 'Ruido en la piscina', descripcion: 'Hay ruido después de las 10 pm.', estado: 'EN_GESTION', prioridad: 'MEDIA',
   solicitanteNombre: 'Residente Ficticio', solicitanteCorreo: 'residente@demo.test', solicitanteTelefono: null, unidad: 'Villa 7',
-  fechaRadicacion: '2026-12-01', fechaVencimiento: '2026-12-08', plazoDias: 5, vencimiento: 'PROXIMO', responsableId: 'u1', responsable: 'Ana Administradora',
+  fechaRadicacion: '2026-12-01', fechaVencimiento: '2026-12-08', plazoDias: 5, vencimiento: 'PROXIMO', responsableId: 'u1', responsable: 'Ana Gómez',
   evidenciaCierre: null, fechaCierre: null, expedienteDigitalId: 'd1', asignaciones: [],
   actuaciones: [{ id: 'a1', tipo: 'RADICACION', descripcion: 'Solicitud radicada por canal WEB.', createdAt: '2026-12-01T10:00:00.000Z' }],
   respuestas: [{ id: 'r1', version: 1, canal: 'CORREO', contenido: 'Intento de respuesta', estado: 'FALLIDA', evidencia: null, detalle: 'El servidor de correo no aceptó el mensaje.', createdAt: '2026-12-02T10:00:00.000Z' }],
 };
 
-function servidor(rol: 'ADMINISTRADORA' | 'CONTADORA' = 'ADMINISTRADORA') {
+function servidor(rol: 'ADMINISTRADOR' | 'CONTADOR' = 'ADMINISTRADOR') {
   return servidorFalso({
     'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
     'GET /auth/yo': () => ({ status: 200, cuerpo: yo(rol) }),
@@ -31,7 +31,7 @@ function servidor(rol: 'ADMINISTRADORA' | 'CONTADORA' = 'ADMINISTRADORA') {
     'GET /pqrs/casos': () => ({ status: 200, cuerpo: [fila] }),
     'GET /pqrs/plazos': () => ({ status: 200, cuerpo: [] }),
     'GET /pqrs/festivos': () => ({ status: 200, cuerpo: [] }),
-    'GET /documentos/catalogos': () => ({ status: 200, cuerpo: { propietarios: [], unidades: [], responsables: [{ id: 'u1', nombre: 'Ana Administradora', roles: ['ADMINISTRADORA'] }] } }),
+    'GET /documentos/catalogos': () => ({ status: 200, cuerpo: { propietarios: [], unidades: [], responsables: [{ id: 'u1', nombre: 'Ana Gómez', roles: ['ADMINISTRADOR'] }] } }),
     'GET /pqrs/casos/p1': () => ({ status: 200, cuerpo: detalle }),
   });
 }
@@ -40,7 +40,7 @@ beforeEach(() => localStorage.clear());
 
 describe('PQRS', () => {
   it('quien no tiene el rol ve "No tiene acceso" y no el enlace', async () => {
-    servidor('CONTADORA');
+    servidor('CONTADOR');
     renderApp('/pqrs');
     expect(await screen.findByRole('heading', { name: 'No tiene acceso a esta sección' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'PQRS' })).not.toBeInTheDocument();

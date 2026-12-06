@@ -21,9 +21,9 @@ let e: Entorno;
 let A: string;
 let B: string;
 let asistente: Sesion;
-let contadora: Sesion;
+let contador: Sesion;
 let adminB: Sesion;
-let contadoraId: string;
+let contadorId: string;
 let unidad1: string;
 let unidad2: string;
 let propietario1: string;
@@ -65,17 +65,17 @@ beforeAll(async () => {
   const uAsistente = await crearUsuario(e, 'asistente', {
     roles: [{ condominioId: A, rol: 'ASISTENTE' }],
   });
-  const uContadora = await crearUsuario(e, 'contadora', {
-    roles: [{ condominioId: A, rol: 'CONTADORA' }],
+  const uContador = await crearUsuario(e, 'contador', {
+    roles: [{ condominioId: A, rol: 'CONTADOR' }],
     mfa: true,
   });
   const uAdminB = await crearUsuario(e, 'adminB', {
-    roles: [{ condominioId: B, rol: 'ADMINISTRADORA' }],
+    roles: [{ condominioId: B, rol: 'ADMINISTRADOR' }],
     mfa: true,
   });
-  contadoraId = uContadora.id;
+  contadorId = uContador.id;
   asistente = await iniciarSesion(e, uAsistente);
-  contadora = await iniciarSesion(e, uContadora);
+  contador = await iniciarSesion(e, uContador);
   adminB = await iniciarSesion(e, uAdminB);
   unidad1 = (
     await e.owner.unidadPrivada.create({
@@ -201,18 +201,18 @@ describe('Requisito: pagos por identificar', () => {
   it('CA-03: sin unidad no se verifica; al asignarla sale de la bandeja', async () => {
     const p = await registrar({ referencia: 'TRX-SINUNIDAD', valor: 400000 });
     const bandeja = async () =>
-      (await cliente(contadora, A).get('/recaudos?bandeja=identificar')).body.items.map(
+      (await cliente(contador, A).get('/recaudos?bandeja=identificar')).body.items.map(
         (i: { id: string }) => i.id,
       );
     expect(await bandeja()).toContain(p.id);
 
-    const v = await cliente(contadora, A).post(`/recaudos/${p.id}/verificar`, { imputaciones: [] });
+    const v = await cliente(contador, A).post(`/recaudos/${p.id}/verificar`, { imputaciones: [] });
     expect(v.status).toBe(409);
 
     const negado = await cliente(asistente, A).patch(`/recaudos/${p.id}`, { unidadId: unidad1 });
     expect(negado.status).toBe(403);
 
-    const asignado = await cliente(contadora, A).patch(`/recaudos/${p.id}`, { unidadId: unidad1 });
+    const asignado = await cliente(contador, A).patch(`/recaudos/${p.id}`, { unidadId: unidad1 });
     expect(asignado.status).toBe(200);
     expect(asignado.body.unidadId).toBe(unidad1);
     expect(await bandeja()).not.toContain(p.id);
@@ -223,7 +223,7 @@ describe('Requisito: pagos por identificar', () => {
 describe('Requisito: verificación e imputación', () => {
   it('CA-04: abono parcial deja saldo pendiente', async () => {
     const p = await registrar({ valor: 300000, unidadId: unidad1, referencia: 'TRX-PARCIAL' });
-    const r = await cliente(contadora, A).post(`/recaudos/${p.id}/verificar`, {
+    const r = await cliente(contador, A).post(`/recaudos/${p.id}/verificar`, {
       imputaciones: [
         {
           concepto: 'CUOTA_ADMINISTRACION',
@@ -238,7 +238,7 @@ describe('Requisito: verificación e imputación', () => {
     expect(r.body).toMatchObject({
       estado: 'VERIFICADO',
       saldoAFavor: '0',
-      revisadoPor: contadoraId,
+      revisadoPor: contadorId,
     });
     expect(r.body.imputaciones).toHaveLength(1);
     expect(r.body.imputaciones[0]).toMatchObject({
@@ -252,7 +252,7 @@ describe('Requisito: verificación e imputación', () => {
 
   it('CA-05: el excedente queda como saldo a favor y no se duplica', async () => {
     const p = await registrar({ valor: 700000, unidadId: unidad1, referencia: 'TRX-EXCEDENTE' });
-    const r = await cliente(contadora, A).post(`/recaudos/${p.id}/verificar`, {
+    const r = await cliente(contador, A).post(`/recaudos/${p.id}/verificar`, {
       imputaciones: [
         {
           concepto: 'CUOTA_ADMINISTRACION',
@@ -264,44 +264,44 @@ describe('Requisito: verificación e imputación', () => {
     });
     expect(r.body.saldoAFavor).toBe('120000');
 
-    const otraVez = await cliente(contadora, A).post(`/recaudos/${p.id}/verificar`, {
+    const otraVez = await cliente(contador, A).post(`/recaudos/${p.id}/verificar`, {
       imputaciones: [],
     });
     expect(otraVez.status).toBe(409);
-    const d1 = await cliente(contadora, A).get(`/recaudos/${p.id}`);
-    const d2 = await cliente(contadora, A).get(`/recaudos/${p.id}`);
+    const d1 = await cliente(contador, A).get(`/recaudos/${p.id}`);
+    const d2 = await cliente(contador, A).get(`/recaudos/${p.id}`);
     expect(d1.body.saldoAFavor).toBe('120000');
     expect(d2.body.saldoAFavor).toBe('120000');
     expect(d2.body.imputaciones).toHaveLength(1);
 
-    const lista = await cliente(contadora, A).get(`/recaudos?buscar=TRX-EXCEDENTE`);
+    const lista = await cliente(contador, A).get(`/recaudos?buscar=TRX-EXCEDENTE`);
     expect(lista.body.resumen.saldoAFavor).toBe('120000');
   });
 
   it('rechaza imputar más que el pago y lo deja pendiente', async () => {
     const p = await registrar({ valor: 500000, unidadId: unidad1, referencia: 'TRX-EXCESO' });
-    const r = await cliente(contadora, A).post(`/recaudos/${p.id}/verificar`, {
+    const r = await cliente(contador, A).post(`/recaudos/${p.id}/verificar`, {
       imputaciones: [{ concepto: 'CUOTA_VENCIDA', periodo: '2026-10', valorAplicado: 500001 }],
     });
     expect(r.status).toBe(400);
     expect(r.body.message).toBe('La suma aplicada no puede superar el valor del pago.');
-    const d = await cliente(contadora, A).get(`/recaudos/${p.id}`);
+    const d = await cliente(contador, A).get(`/recaudos/${p.id}`);
     expect(d.body.estado).toBe('PENDIENTE');
     expect(d.body.imputaciones).toHaveLength(0);
   });
 
   it('un pago observado exige observación y puede verificarse después', async () => {
     const p = await registrar({ valor: 587000, unidadId: unidad2, medio: 'EFECTIVO' });
-    const sinTexto = await cliente(contadora, A).post(`/recaudos/${p.id}/observar`, {});
+    const sinTexto = await cliente(contador, A).post(`/recaudos/${p.id}/observar`, {});
     expect(sinTexto.status).toBe(400);
-    const o = await cliente(contadora, A).post(`/recaudos/${p.id}/observar`, {
+    const o = await cliente(contador, A).post(`/recaudos/${p.id}/observar`, {
       observacion: 'El comprobante no es legible',
     });
     expect(o.status).toBe(200);
     expect(o.body.estado).toBe('OBSERVADO');
-    const revision = await cliente(contadora, A).get('/recaudos?bandeja=revision');
+    const revision = await cliente(contador, A).get('/recaudos?bandeja=revision');
     expect(revision.body.items.map((i: { id: string }) => i.id)).toContain(p.id);
-    const v = await cliente(contadora, A).post(`/recaudos/${p.id}/verificar`, { imputaciones: [] });
+    const v = await cliente(contador, A).post(`/recaudos/${p.id}/verificar`, { imputaciones: [] });
     expect(v.status).toBe(200);
     expect(v.body.saldoAFavor).toBe('587000');
   });
@@ -310,22 +310,22 @@ describe('Requisito: verificación e imputación', () => {
 describe('Requisito: anulación sin borrado', () => {
   it('CA-06: exige motivo, conserva historial e imputaciones', async () => {
     const p = await registrar({ valor: 610000, unidadId: unidad1, referencia: 'TRX-ANULAR' });
-    await cliente(contadora, A).post(`/recaudos/${p.id}/verificar`, {
+    await cliente(contador, A).post(`/recaudos/${p.id}/verificar`, {
       imputaciones: [
         { concepto: 'CUOTA_ADMINISTRACION', periodo: '2026-11', valorAplicado: 610000 },
       ],
     });
 
-    const sinMotivo = await cliente(contadora, A).post(`/recaudos/${p.id}/anular`, { motivo: ' ' });
+    const sinMotivo = await cliente(contador, A).post(`/recaudos/${p.id}/anular`, { motivo: ' ' });
     expect(sinMotivo.status).toBe(400);
 
-    const r = await cliente(contadora, A).post(`/recaudos/${p.id}/anular`, {
+    const r = await cliente(contador, A).post(`/recaudos/${p.id}/anular`, {
       motivo: 'Pago registrado dos veces por error',
     });
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({
       estado: 'ANULADO',
-      anuladoPor: contadoraId,
+      anuladoPor: contadorId,
       motivoAnulacion: 'Pago registrado dos veces por error',
     });
     expect(r.body.imputaciones).toHaveLength(1);
@@ -335,9 +335,9 @@ describe('Requisito: anulación sin borrado', () => {
     expect(ev[0]!.despues).toMatchObject({ estado: 'ANULADO' });
 
     for (const intento of [
-      cliente(contadora, A).post(`/recaudos/${p.id}/anular`, { motivo: 'Otra vez anulado' }),
-      cliente(contadora, A).post(`/recaudos/${p.id}/verificar`, { imputaciones: [] }),
-      cliente(contadora, A).patch(`/recaudos/${p.id}`, { pagador: 'Otro' }),
+      cliente(contador, A).post(`/recaudos/${p.id}/anular`, { motivo: 'Otra vez anulado' }),
+      cliente(contador, A).post(`/recaudos/${p.id}/verificar`, { imputaciones: [] }),
+      cliente(contador, A).patch(`/recaudos/${p.id}`, { pagador: 'Otro' }),
     ]) {
       expect((await intento).status).toBe(409);
     }
@@ -346,8 +346,8 @@ describe('Requisito: anulación sin borrado', () => {
 
   it('un pago verificado no se modifica', async () => {
     const p = await registrar({ valor: 620000, unidadId: unidad1 });
-    await cliente(contadora, A).post(`/recaudos/${p.id}/verificar`, { imputaciones: [] });
-    const r = await cliente(contadora, A).patch(`/recaudos/${p.id}`, { valor: 1 });
+    await cliente(contador, A).post(`/recaudos/${p.id}/verificar`, { imputaciones: [] });
+    const r = await cliente(contador, A).patch(`/recaudos/${p.id}`, { valor: 1 });
     expect(r.status).toBe(409);
   });
 
@@ -387,8 +387,8 @@ describe('Requisito: permisos', () => {
     expect((await e.http.get('/api/v1/recaudos')).status).toBe(401);
   });
 
-  it('la contadora exporta y queda auditado', async () => {
-    const r = await cliente(contadora, A).get('/recaudos/exportar?estado=VERIFICADO');
+  it('el contador exporta y queda auditado', async () => {
+    const r = await cliente(contador, A).get('/recaudos/exportar?estado=VERIFICADO');
     expect(r.status).toBe(200);
     expect(r.body.items.length).toBeGreaterThan(0);
     expect(r.body.items.every((i: { estado: string }) => i.estado === 'VERIFICADO')).toBe(true);
@@ -413,12 +413,12 @@ describe('Requisito: consulta y detalle', () => {
       'soporte.pdf',
       'application/pdf',
     );
-    await cliente(contadora, A).post(`/recaudos/${p.id}/verificar`, {
+    await cliente(contador, A).post(`/recaudos/${p.id}/verificar`, {
       imputaciones: [
         { concepto: 'CUOTA_ADMINISTRACION', periodo: '2026-11', valorAplicado: 640000 },
       ],
     });
-    const d = await cliente(contadora, A).get(`/recaudos/${p.id}`);
+    const d = await cliente(contador, A).get(`/recaudos/${p.id}`);
     expect(d.status).toBe(200);
     expect(d.body).toMatchObject({
       estado: 'VERIFICADO',
@@ -443,7 +443,7 @@ describe('Requisito: consulta y detalle', () => {
     const verificado = d.body.historial.find(
       (h: { accion: string }) => h.accion === 'recaudo.verificado',
     );
-    expect(verificado.actor).toBe('contadora');
+    expect(verificado.actor).toBe('contador');
   });
 
   it('filtra por estado, medio, unidad, propietario, fechas y texto', async () => {
@@ -455,7 +455,7 @@ describe('Requisito: consulta y detalle', () => {
       fechaPago: '2026-09-15',
     });
     const ids = async (consulta: string) =>
-      (await cliente(contadora, A).get(`/recaudos?${consulta}`)).body.items.map(
+      (await cliente(contador, A).get(`/recaudos?${consulta}`)).body.items.map(
         (i: { id: string }) => i.id,
       );
 
@@ -469,9 +469,9 @@ describe('Requisito: consulta y detalle', () => {
     const delPropietario = await ids(`propietarioId=${propietario1}`);
     expect(delPropietario.length).toBeGreaterThan(0);
     expect(delPropietario).not.toContain(p.id);
-    expect((await cliente(contadora, A).get('/recaudos?estado=NADA')).status).toBe(400);
+    expect((await cliente(contador, A).get('/recaudos?estado=NADA')).status).toBe(400);
 
-    const r = await cliente(contadora, A).get(
+    const r = await cliente(contador, A).get(
       '/recaudos?medio=CONSIGNACION&desde=2026-09-01&hasta=2026-09-30',
     );
     expect(r.body.resumen).toMatchObject({
@@ -514,12 +514,12 @@ describe('Requisito: soportes', () => {
       'application/pdf',
     );
     expect(s.body.nombre).not.toContain('/');
-    const d = await cliente(contadora, A).get(`/recaudos/${p.id}/soportes/${s.body.id}`);
+    const d = await cliente(contador, A).get(`/recaudos/${p.id}/soportes/${s.body.id}`);
     expect(d.status).toBe(200);
     expect(Buffer.from(d.body.contenido, 'base64').equals(PDF)).toBe(true);
     const ev = await eventos(e, { accion: 'recaudo.soporte_consultado', objetoId: p.id });
     expect(ev).toHaveLength(1);
-    expect(ev[0]!.actorId).toBe(contadoraId);
+    expect(ev[0]!.actorId).toBe(contadorId);
   });
 });
 

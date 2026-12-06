@@ -25,7 +25,7 @@ const leer = () =>
 const abrir = (horas: number) =>
   e.http.post('/api/v1/accesos-excepcionales').set(bearer(sa.token)).send({
     condominioId: A,
-    justificacion: 'Soporte técnico solicitado por la administradora',
+    justificacion: 'Soporte técnico solicitado por el administrador',
     horas,
   });
 

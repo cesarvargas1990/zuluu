@@ -14,7 +14,7 @@ let B: string;
 let admin: S;
 let adminB: S;
 let asistente: S;
-let contadora: S;
+let contador: S;
 let operaciones: S;
 let consejo: S;
 
@@ -61,14 +61,14 @@ beforeAll(async () => {
   e = await crearEntorno();
   A = await crearCondominio(e, 'A');
   B = await crearCondominio(e, 'B');
-  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'CONTADORA' | 'OPERACIONES' | 'CONSEJO'): Promise<S> => {
+  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'CONTADOR' | 'OPERACIONES' | 'CONSEJO'): Promise<S> => {
     const u = await crearUsuario(e, alias, { roles: [{ condominioId, rol }], mfa: true });
     return { ...(await iniciarSesion(e, u)), id: u.id, email: u.email };
   };
-  admin = await mk('in-admin', A, 'ADMINISTRADORA');
-  adminB = await mk('in-adminb', B, 'ADMINISTRADORA');
+  admin = await mk('in-admin', A, 'ADMINISTRADOR');
+  adminB = await mk('in-adminb', B, 'ADMINISTRADOR');
   asistente = await mk('in-asistente', A, 'ASISTENTE');
-  contadora = await mk('in-contadora', A, 'CONTADORA');
+  contador = await mk('in-contador', A, 'CONTADOR');
   operaciones = await mk('in-operaciones', A, 'OPERACIONES');
   consejo = await mk('in-consejo', A, 'CONSEJO');
 });
@@ -127,7 +127,7 @@ describe('REQ-015 · informes administrativos y operativos (CA-01, CA-03)', () =
     const act2 = (await api(admin).post('/mantenimiento/activos', { codigo: 'INF-A2', nombre: 'Portón', categoria: 'EQUIPO' })).body.id as string;
     const orden = (activoId: string, responsableId: string) => api(admin).post('/mantenimiento/ordenes', { activoId, tipo: 'PREVENTIVO', prioridad: 'MEDIA', titulo: 'Revisión', responsableId, plazo: enDias(8), checklist: [] });
     expect((await orden(act, operaciones.id)).status).toBe(201);
-    expect((await orden(act, contadora.id)).status).toBe(201);
+    expect((await orden(act, contador.id)).status).toBe(201);
     expect((await orden(act2, operaciones.id)).status).toBe(201);
     const todos = await detalle((await informe('OPERATIVO', operaciones, { secciones: ['mantenimiento'] })).id);
     expect(Number(ind(todos, 'man_ordenes')?.valor)).toBeGreaterThanOrEqual(3);
@@ -146,7 +146,7 @@ describe('REQ-015 · informe financiero (CA-02)', () => {
     await mk(1, '580000', 'VERIFICADO');
     await mk(2, '420000.50', 'VERIFICADO');
     await mk(3, '999999', 'PENDIENTE');
-    const d = await detalle((await informe('FINANCIERO', contadora, { secciones: ['ingresos', 'cartera'] })).id, contadora);
+    const d = await detalle((await informe('FINANCIERO', contador, { secciones: ['ingresos', 'cartera'] })).id, contador);
     expect(ind(d, 'ing_recaudado')?.valor).toBe('1000000.50');
     expect(ind(d, 'ing_pagos')?.valor).toBe(2);
     expect(ind(d, 'ing_causado')?.valor).toBe('0.00');
@@ -156,7 +156,7 @@ describe('REQ-015 · informe financiero (CA-02)', () => {
     const anio = Number(hoy().slice(0, 4));
     const p = await e.owner.presupuesto.create({ data: { condominioId: A, vigencia: anio, nombre: 'Presupuesto prueba', estado: 'APROBADO', aprobadoPor: admin.id, aprobadoEn: new Date(), creadoPor: admin.id } });
     await e.owner.presupuestoRubro.create({ data: { condominioId: A, presupuestoId: p.id, codigo: 'R1', nombre: 'Rubro en cero', inicial: '0', creadoPor: admin.id } });
-    const d = await detalle((await informe('FINANCIERO', contadora, { secciones: ['presupuesto', 'gastos'] })).id, contadora);
+    const d = await detalle((await informe('FINANCIERO', contador, { secciones: ['presupuesto', 'gastos'] })).id, contador);
     const ejec = ind(d, 'pre_ejecucion') as { valor: unknown; nota?: string };
     expect(ejec.valor).toBeNull();
     expect(ejec.nota).toContain('No aplica');
@@ -165,7 +165,7 @@ describe('REQ-015 · informe financiero (CA-02)', () => {
 
   it('el financiero exige permiso del área 02: la operaria no lo genera ni lo ve', async () => {
     expect((await api(operaciones).post('/informes', { tipo: 'FINANCIERO', titulo: 'No debería', ...periodo })).status).toBe(403);
-    const inf = await informe('FINANCIERO', contadora, { secciones: ['ingresos'] });
+    const inf = await informe('FINANCIERO', contador, { secciones: ['ingresos'] });
     expect((await api(operaciones).get(`/informes/${inf.id}`)).status).toBe(404);
     const lista = (await api(operaciones).get('/informes')).body as { id: string }[];
     expect(lista.some((i) => i.id === inf.id)).toBe(false);
@@ -325,7 +325,7 @@ describe('REQ-015 · seguridad, versiones y auditoría (CA-07)', () => {
       await expect(e.owner.$executeRawUnsafe(`SET ROLE zulu_app; UPDATE ${t} SET condominio_id = condominio_id`)).rejects.toThrow();
       await expect(e.owner.$executeRawUnsafe(`SET ROLE zulu_app; DELETE FROM ${t}`)).rejects.toThrow();
     }
-    await detalle((await informe('FINANCIERO', contadora, { secciones: ['ingresos'] })).id, contadora);
+    await detalle((await informe('FINANCIERO', contador, { secciones: ['ingresos'] })).id, contador);
     expect((await eventos(e, { condominioId: A, accion: 'informe.generado' })).length).toBeGreaterThan(0);
     expect((await eventos(e, { condominioId: A, accion: 'informe.consultado' })).length).toBeGreaterThan(0);
   });

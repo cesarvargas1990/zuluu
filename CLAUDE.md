@@ -71,7 +71,7 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 
 - API `apps/api/src/juridico/`, web `/juridico` y `/juridico/:expedienteId`; área de permisos **04**. Estado: `openspec/changes/archive/2026-12-06-req008-gestion-juridica/` (spec vigente en `openspec/specs/gestion-juridica/`; brechas en `verify-report.md`).
 - Expedientes con consecutivo `JUR-0001` (candado `pg_advisory_xact_lock`), abogados, asignaciones con historial, actuaciones inmutables (sin UPDATE/DELETE), compromisos con agenda y tablero, listado Excel.
-- **Visibilidad**: la administradora ve todo; el resto solo lo asignado a su usuario (`asignacion_abogado.fin IS NULL`). Un asesor solo crea con una ficha de abogado activa vinculada a su usuario.
+- **Visibilidad**: el administrador ve todo; el resto solo lo asignado a su usuario (`asignacion_abogado.fin IS NULL`). Un asesor solo crea con una ficha de abogado activa vinculada a su usuario.
 - **Documentos = REQ-006**: cada expediente crea un `expediente_digital` (área 04, confidencial). Asignar crea el `acceso_documento` del abogado y reasignar lo borra; `DocumentosService.permiso` exige ese acceso al ASESOR_JURIDICO en el área 04.
 - Reglas puras (estados, transiciones, `clasificarVencimiento`) en `packages/shared/src/juridico.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 - Permisos: `leer` consulta · `crear` expedientes, actuaciones y compromisos · `editar` actualizar, estados y confirmar/resolver compromisos · `aprobar` directorio de abogados, asignar/reasignar y reabrir · `exportar` listado Excel.

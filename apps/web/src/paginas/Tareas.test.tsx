@@ -4,33 +4,33 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DetalleTarea, FilaTarea } from '@/api/tareas';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
 
-const yo = (rol: 'ADMINISTRADORA' | 'OPERACIONES' | 'ASISTENTE') =>
+const yo = (rol: 'ADMINISTRADOR' | 'OPERACIONES' | 'ASISTENTE') =>
   yoDe({
-    id: 'u1', nombre: 'Ana Administradora', mfa: { requerido: true, configurado: true, verificado: true },
+    id: 'u1', nombre: 'Ana Gómez', mfa: { requerido: true, configurado: true, verificado: true },
     condominios: [{ condominioId: 'c1', razonSocial: 'Las Palmas', rol }],
   });
 
 const fila = (extra: Partial<FilaTarea> = {}): FilaTarea => ({
   id: 't1', codigo: 'TAR-0001', titulo: 'Renovar póliza de zonas comunes', categoria: 'ADMINISTRATIVA', origen: 'CONTRATOS', referencia: 'CT-9', prioridad: 'ALTA', estado: 'EN_CURSO', avance: 40,
-  inicio: '2026-12-01', vencimiento: '2026-12-09', vencimientoOriginal: '2026-12-05', reprogramada: true, responsableId: 'u1', responsable: 'Ana Administradora', supervisorId: null, supervisor: null,
+  inicio: '2026-12-01', vencimiento: '2026-12-09', vencimientoOriginal: '2026-12-05', reprogramada: true, responsableId: 'u1', responsable: 'Ana Gómez', supervisorId: null, supervisor: null,
   semaforo: 'ROJO', cerradoEn: null, serieId: null, ...extra,
 });
 const detalle = (extra: Partial<DetalleTarea> = {}): DetalleTarea => ({
   ...fila(), descripcion: 'Solicitar tres cotizaciones', requiereEvidencia: true, requiereValidacion: false, evidencias: 0, expedienteDigitalId: 'd1',
   puede: { actualizar: true, cerrar: true, reasignar: true, reabrir: false },
-  eventos: [{ id: 'e1', accion: 'REPROGRAMADA', actor: 'Ana Administradora', anterior: { vencimiento: '2026-12-05' }, nuevo: { vencimiento: '2026-12-09' }, motivo: 'Espera de cotización', fecha: '2026-12-02T10:00:00Z' }],
-  alertas: [{ id: 'a1', tipo: 'ASIGNACION', destinatario: 'Ana Administradora', estado: 'ENVIADA', intentos: 1, detalle: null }], ...extra,
+  eventos: [{ id: 'e1', accion: 'REPROGRAMADA', actor: 'Ana Gómez', anterior: { vencimiento: '2026-12-05' }, nuevo: { vencimiento: '2026-12-09' }, motivo: 'Espera de cotización', fecha: '2026-12-02T10:00:00Z' }],
+  alertas: [{ id: 'a1', tipo: 'ASIGNACION', destinatario: 'Ana Gómez', estado: 'ENVIADA', intentos: 1, detalle: null }], ...extra,
 });
 
-function servidor(rol: 'ADMINISTRADORA' | 'OPERACIONES' | 'ASISTENTE' = 'ADMINISTRADORA', det = detalle()) {
+function servidor(rol: 'ADMINISTRADOR' | 'OPERACIONES' | 'ASISTENTE' = 'ADMINISTRADOR', det = detalle()) {
   return servidorFalso({
     'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
     'GET /auth/yo': () => ({ status: 200, cuerpo: yo(rol) }),
     'GET /tareas/tablero': () => ({ status: 200, cuerpo: { total: 3, semaforos: { ROJO: 1, AMARILLO: 1, VERDE: 1, AZUL: 0, GRIS: 0 }, porEstado: {}, mias: 2, cierreOportuno: 80, finalizadas: 5, config: { umbralSemaforo: 3, diasEscalamiento: 1, requiereValidacion: false, requiereEvidencia: false } } }),
     'GET /tareas': () => ({ status: 200, cuerpo: [fila()] }),
-    'GET /tareas/alertas': () => ({ status: 200, cuerpo: [{ id: 'a1', tipo: 'VENCIDA', tareaId: 't1', codigo: 'TAR-0001', titulo: 'Renovar póliza', vencimiento: '2026-12-09', destinatario: 'Ana Administradora', estado: 'FALLIDA', intentos: 2, detalle: null }] }),
+    'GET /tareas/alertas': () => ({ status: 200, cuerpo: [{ id: 'a1', tipo: 'VENCIDA', tareaId: 't1', codigo: 'TAR-0001', titulo: 'Renovar póliza', vencimiento: '2026-12-09', destinatario: 'Ana Gómez', estado: 'FALLIDA', intentos: 2, detalle: null }] }),
     'GET /tareas/series': () => ({ status: 200, cuerpo: [] }),
-    'GET /documentos/catalogos': () => ({ status: 200, cuerpo: { propietarios: [], unidades: [], responsables: [{ id: 'u1', nombre: 'Ana Administradora', roles: [] }] } }),
+    'GET /documentos/catalogos': () => ({ status: 200, cuerpo: { propietarios: [], unidades: [], responsables: [{ id: 'u1', nombre: 'Ana Gómez', roles: [] }] } }),
     'GET /tareas/t1': () => ({ status: 200, cuerpo: det }),
   });
 }
@@ -77,7 +77,7 @@ describe('Tareas y alertas', () => {
   });
 
   it('una tarea finalizada ofrece reabrir y oculta el registro de avance', async () => {
-    servidor('ADMINISTRADORA', detalle({ estado: 'FINALIZADA', semaforo: 'AZUL', puede: { actualizar: false, cerrar: true, reasignar: false, reabrir: true } }));
+    servidor('ADMINISTRADOR', detalle({ estado: 'FINALIZADA', semaforo: 'AZUL', puede: { actualizar: false, cerrar: true, reasignar: false, reabrir: true } }));
     renderApp('/tareas/t1');
     expect(await screen.findByRole('button', { name: 'Reabrir' })).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'Registrar avance' })).not.toBeInTheDocument();

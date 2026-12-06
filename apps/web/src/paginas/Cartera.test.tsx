@@ -53,7 +53,7 @@ const ajuste = (extra: Partial<Ajuste> = {}): Ajuste => ({
   notaResolucion: null,
   resueltoEn: null,
   createdAt: '2026-11-10T15:00:00Z',
-  solicitadoPorNombre: 'Carla Contadora',
+  solicitadoPorNombre: 'Carla Ruiz',
   resueltoPorNombre: null,
   esPropio: false,
   unidad: { id: 'u1', codigo: '01', tipo: 'VILLA' },
@@ -66,7 +66,7 @@ const ajuste = (extra: Partial<Ajuste> = {}): Ajuste => ({
   ...extra,
 });
 
-function servidor(rol: 'ASISTENTE' | 'CONTADORA' | 'OPERACIONES', ajustes: Ajuste[] = []) {
+function servidor(rol: 'ASISTENTE' | 'CONTADOR' | 'OPERACIONES', ajustes: Ajuste[] = []) {
   const lista = {
     corte: hoy,
     resumen,
@@ -89,7 +89,7 @@ function servidor(rol: 'ASISTENTE' | 'CONTADORA' | 'OPERACIONES', ajustes: Ajust
     'GET /auth/yo': () => ({
       status: 200,
       cuerpo: yoDe({
-        mfa: { requerido: rol === 'CONTADORA', configurado: true, verificado: true },
+        mfa: { requerido: rol === 'CONTADOR', configurado: true, verificado: true },
         condominios: [{ condominioId: 'c1', razonSocial: 'Condominio Demo', rol }],
       }),
     }),
@@ -124,7 +124,7 @@ describe('Gestión de cartera', () => {
   });
 
   it('muestra indicadores, antigüedad y la cartera por unidad con el estado en texto', async () => {
-    servidor('CONTADORA');
+    servidor('CONTADOR');
     renderApp('/cartera');
     const fila = (
       await screen.findByRole('button', { name: 'Ver estado de cuenta de 01' })
@@ -187,7 +187,7 @@ describe('Gestión de cartera', () => {
   });
 
   it('quien solicitó un ajuste no lo puede aprobar; otra persona sí, con nota', async () => {
-    const s = servidor('CONTADORA', [
+    const s = servidor('CONTADOR', [
       ajuste({ id: 'propio', esPropio: true }),
       ajuste({ id: 'ajeno' }),
     ]);

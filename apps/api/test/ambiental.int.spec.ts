@@ -11,7 +11,7 @@ let adminB: S;
 let asistente: S;
 let operaciones: S;
 let consejo: S;
-let contadora: S;
+let contador: S;
 
 const cliente = (s: S, c: string) => {
   const con = (r: ReturnType<Entorno['http']['get']>) => r.set(bearer(s.token)).set('x-condominio-id', c);
@@ -41,16 +41,16 @@ beforeAll(async () => {
   const asegurarNombre = async (id: string, sufijo: string) => e.owner.condominio.update({ where: { id }, data: { razonSocial: `Majagua Ambiental Ficticia ${sufijo} ${e.sufijo}` } });
   await asegurarNombre(A, 'A');
   await asegurarNombre(B, 'B');
-  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'OPERACIONES' | 'CONSEJO' | 'CONTADORA'): Promise<S> => {
+  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'OPERACIONES' | 'CONSEJO' | 'CONTADOR'): Promise<S> => {
     const u = await crearUsuario(e, `amb-${alias}`, { roles: [{ condominioId, rol }], mfa: true });
     return { ...(await iniciarSesion(e, u)), id: u.id, email: u.email };
   };
-  admin = await mk('admin', A, 'ADMINISTRADORA');
-  adminB = await mk('admin-b', B, 'ADMINISTRADORA');
+  admin = await mk('admin', A, 'ADMINISTRADOR');
+  adminB = await mk('admin-b', B, 'ADMINISTRADOR');
   asistente = await mk('asistente', A, 'ASISTENTE');
   operaciones = await mk('operaciones', A, 'OPERACIONES');
   consejo = await mk('consejo', A, 'CONSEJO');
-  contadora = await mk('contadora', A, 'CONTADORA');
+  contador = await mk('contador', A, 'CONTADOR');
 });
 
 afterAll(async () => {
@@ -82,9 +82,9 @@ describe('P-AMB-1 · aislamiento y expedientes base', () => {
 
   it('aplica permisos por rol del área 06 en lectura, creación, edición y aprobación', async () => {
     const p = await proceso(admin, A, 'AG-001');
-    expect((await cliente(contadora, A).get(`/ambiental/${p.id}`)).status).toBe(403);
+    expect((await cliente(contador, A).get(`/ambiental/${p.id}`)).status).toBe(403);
     expect((await cliente(operaciones, A).get(`/ambiental/${p.id}`)).status).toBe(200);
-    const denegada = await cliente(contadora, A).post(`/ambiental/${p.id}/actuaciones`, { asunto: 'Prueba', tipo: 'OTRO', descripcion: 'Dato ficticio', estado: 'RECIBIDO' });
+    const denegada = await cliente(contador, A).post(`/ambiental/${p.id}/actuaciones`, { asunto: 'Prueba', tipo: 'OTRO', descripcion: 'Dato ficticio', estado: 'RECIBIDO' });
     expect(denegada.status, JSON.stringify(denegada.body)).toBe(403);
     expect((await cliente(consejo, A).get(`/ambiental/${p.id}`)).status).toBe(200);
     expect((await cliente(consejo, A).patch(`/ambiental/${p.id}`, { objeto: 'Sin permiso de edición' })).status).toBe(403);

@@ -32,12 +32,12 @@ beforeAll(async () => {
   e = await crearEntorno();
   A = await crearCondominio(e, 'Documentos aislamiento A');
   B = await crearCondominio(e, 'Documentos aislamiento B');
-  const mk = async (alias: string, c: string, rol: 'ADMINISTRADORA' | 'OPERACIONES' | 'CONSEJO' | 'ASESOR_JURIDICO'): Promise<Sesion> => {
+  const mk = async (alias: string, c: string, rol: 'ADMINISTRADOR' | 'OPERACIONES' | 'CONSEJO' | 'ASESOR_JURIDICO'): Promise<Sesion> => {
     const u = await crearUsuario(e, `doc-ais-${alias}`, { roles: [{ condominioId: c, rol }], mfa: true });
     return { ...(await iniciarSesion(e, u)), id: u.id };
   };
-  adminA = await mk('admin-a', A, 'ADMINISTRADORA');
-  adminB = await mk('admin-b', B, 'ADMINISTRADORA');
+  adminA = await mk('admin-a', A, 'ADMINISTRADOR');
+  adminB = await mk('admin-b', B, 'ADMINISTRADOR');
   operaciones = await mk('operaciones', A, 'OPERACIONES');
   consejo = await mk('consejo', A, 'CONSEJO');
   asesor = await mk('asesor', A, 'ASESOR_JURIDICO');

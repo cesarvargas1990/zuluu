@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { configurarMfa, ingresar } from './ayudas';
 
-test('la administradora agrega una persona, concede Jurídica a la asistente y desactiva a la nueva', async ({
+test('el administrador agrega una persona, concede Jurídica a la asistente y desactiva a la nueva', async ({
   page,
 }) => {
   const email = `e2e-${Date.now()}@demo.test`;
-  await ingresar(page, 'administradora@demo.test');
+  await ingresar(page, 'administrador@demo.test');
   await configurarMfa(page);
   await expect(
     page.getByRole('heading', { name: '¿Con qué copropiedad va a trabajar?' }),

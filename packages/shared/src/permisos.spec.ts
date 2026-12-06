@@ -16,8 +16,8 @@ describe('MATRIZ_PERMISOS', () => {
     expect(permisosPorDefecto('ASISTENTE', '04')).toEqual([]);
   });
 
-  it('ADMINISTRADORA tiene todas las acciones en todas las áreas', () => {
-    expect(permisosPorDefecto('ADMINISTRADORA', '06')).toEqual([
+  it('ADMINISTRADOR tiene todas las acciones en todas las áreas', () => {
+    expect(permisosPorDefecto('ADMINISTRADOR', '06')).toEqual([
       'leer',
       'crear',
       'editar',
@@ -27,9 +27,9 @@ describe('MATRIZ_PERMISOS', () => {
     ]);
   });
 
-  it('CONTADORA aprueba en Finanzas y solo lee en Administración', () => {
-    expect(permisosPorDefecto('CONTADORA', '02')).toContain('aprobar');
-    expect(permisosPorDefecto('CONTADORA', '01')).toEqual(['leer']);
+  it('CONTADOR aprueba en Finanzas y solo lee en Administración', () => {
+    expect(permisosPorDefecto('CONTADOR', '02')).toContain('aprobar');
+    expect(permisosPorDefecto('CONTADOR', '01')).toEqual(['leer']);
   });
 
   it('OPERACIONES no accede a Finanzas', () => {
@@ -39,7 +39,7 @@ describe('MATRIZ_PERMISOS', () => {
 
 describe('ROLES_CON_MFA', () => {
   it('incluye perfiles privilegiados y excluye ASISTENTE', () => {
-    expect([...ROLES_CON_MFA].sort()).toEqual(['ADMINISTRADORA', 'ASESOR_JURIDICO', 'CONTADORA']);
+    expect([...ROLES_CON_MFA].sort()).toEqual(['ADMINISTRADOR', 'ASESOR_JURIDICO', 'CONTADOR']);
   });
 });
 

@@ -23,9 +23,9 @@ beforeAll(async () => {
   A = await crearCondominio(e, 'Programador A');
   B = await crearCondominio(e, 'Programador B');
   inactiva = await crearCondominio(e, 'Programador inactiva');
-  const ua = await crearUsuario(e, 'prog-a', { roles: [{ condominioId: A, rol: 'ADMINISTRADORA' }], mfa: true });
-  const ub = await crearUsuario(e, 'prog-b', { roles: [{ condominioId: B, rol: 'ADMINISTRADORA' }], mfa: true });
-  await crearUsuario(e, 'prog-inactiva', { roles: [{ condominioId: inactiva, rol: 'ADMINISTRADORA' }], activo: false });
+  const ua = await crearUsuario(e, 'prog-a', { roles: [{ condominioId: A, rol: 'ADMINISTRADOR' }], mfa: true });
+  const ub = await crearUsuario(e, 'prog-b', { roles: [{ condominioId: B, rol: 'ADMINISTRADOR' }], mfa: true });
+  await crearUsuario(e, 'prog-inactiva', { roles: [{ condominioId: inactiva, rol: 'ADMINISTRADOR' }], activo: false });
   adminA = { ...(await iniciarSesion(e, ua)), id: ua.id };
   adminB = { ...(await iniciarSesion(e, ub)), id: ub.id };
   programador = e.app.get(ProgramadorService);

@@ -37,7 +37,7 @@ beforeAll(async () => {
   A = await crearCondominio(e, 'PQRS contratos RLS A');
   B = await crearCondominio(e, 'PQRS contratos RLS B');
   const mk = async (alias: string, c: string): Promise<Sesion> => {
-    const u = await crearUsuario(e, `pqc-rls-${alias}`, { roles: [{ condominioId: c, rol: 'ADMINISTRADORA' }], mfa: true });
+    const u = await crearUsuario(e, `pqc-rls-${alias}`, { roles: [{ condominioId: c, rol: 'ADMINISTRADOR' }], mfa: true });
     return { ...(await iniciarSesion(e, u)), id: u.id };
   };
   adminA = await mk('admin-a', A);

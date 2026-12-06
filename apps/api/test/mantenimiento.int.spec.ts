@@ -14,7 +14,7 @@ let B: string;
 let admin: S;
 let adminB: S;
 let asistente: S;
-let contadora: S;
+let contador: S;
 let operaciones: S;
 let activoId: string;
 
@@ -40,7 +40,7 @@ const api = (s: S, c = A) => {
 
 let seq = 0;
 const datos = (extra: object = {}) => ({
-  activoId, tipo: 'CORRECTIVO', prioridad: 'MEDIA', titulo: `Reparar bomba ${++seq}`, responsableId: contadora.id, supervisorId: asistente.id, plazo: enDias(10), checklist: ['Aislar', 'Probar'], ...extra,
+  activoId, tipo: 'CORRECTIVO', prioridad: 'MEDIA', titulo: `Reparar bomba ${++seq}`, responsableId: contador.id, supervisorId: asistente.id, plazo: enDias(10), checklist: ['Aislar', 'Probar'], ...extra,
 });
 async function orden(extra: object = {}, quien: S = admin) {
   const r = await api(quien).post('/mantenimiento/ordenes', datos(extra));
@@ -48,13 +48,13 @@ async function orden(extra: object = {}, quien: S = admin) {
   return r.body as { id: string; codigo: string; estado: string; expedienteDigitalId: string; mensaje: string };
 }
 const detalle = async (id: string, s: S = admin) => (await api(s).get(`/mantenimiento/ordenes/${id}`)).body;
-const post = (id: string, ruta: string, d: object = {}, s: S = contadora) => api(s).post(`/mantenimiento/ordenes/${id}/${ruta}`, d);
+const post = (id: string, ruta: string, d: object = {}, s: S = contador) => api(s).post(`/mantenimiento/ordenes/${id}/${ruta}`, d);
 async function evidencia(o: { expedienteDigitalId: string }, categoria: string) {
   const d = await e.owner.documentoDigital.create({ data: { condominioId: A, expedienteId: o.expedienteDigitalId, nombre: `${categoria}.jpg`, categoria, creadoPor: admin.id } });
   await e.owner.versionDocumento.create({ data: { condominioId: A, documentoId: d.id, numero: 1, nombreArchivo: `${categoria}.jpg`, mimeType: 'image/jpeg', tamano: 10, sha256: 'd'.repeat(64), rutaPrivada: 'x/ev.jpg', creadoPor: admin.id } });
 }
 /** Lleva la orden hasta «En revisión» con diagnóstico, trabajo y checklist completos. */
-async function enRevision(extra: object = {}, quien: S = contadora) {
+async function enRevision(extra: object = {}, quien: S = contador) {
   const o = await orden(extra);
   expect((await post(o.id, 'iniciar', {}, quien)).status).toBe(201);
   const av = await post(o.id, 'avance', { diagnostico: 'Sello dañado', trabajoRealizado: 'Cambio de sello', checklist: [{ item: 'Aislar', hecho: true }, { item: 'Probar', hecho: true }] }, quien);
@@ -68,14 +68,14 @@ beforeAll(async () => {
   e = await crearEntorno();
   A = await crearCondominio(e, 'A');
   B = await crearCondominio(e, 'B');
-  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'CONTADORA' | 'OPERACIONES'): Promise<S> => {
+  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'CONTADOR' | 'OPERACIONES'): Promise<S> => {
     const u = await crearUsuario(e, alias, { roles: [{ condominioId, rol }], mfa: true });
     return { ...(await iniciarSesion(e, u)), id: u.id, email: u.email };
   };
-  admin = await mk('mt-admin', A, 'ADMINISTRADORA');
-  adminB = await mk('mt-adminb', B, 'ADMINISTRADORA');
+  admin = await mk('mt-admin', A, 'ADMINISTRADOR');
+  adminB = await mk('mt-adminb', B, 'ADMINISTRADOR');
   asistente = await mk('mt-asistente', A, 'ASISTENTE');
-  contadora = await mk('mt-contadora', A, 'CONTADORA');
+  contador = await mk('mt-contador', A, 'CONTADOR');
   operaciones = await mk('mt-operaciones', A, 'OPERACIONES');
   const a = await api(admin).post('/mantenimiento/activos', { codigo: 'bomba-01', nombre: 'Bomba de agua principal', categoria: 'EQUIPO', ubicacion: 'Cuarto de bombas' });
   activoId = a.body.id;
@@ -113,7 +113,7 @@ describe('REQ-014 · activos, planes y órdenes (CA-01, CA-03)', () => {
     expect(o).toMatchObject({ mensaje: 'Orden creada', estado: 'PROGRAMADA' });
     expect(o.codigo).toMatch(/^OT-\d{4}$/);
     expect(await e.owner.expedienteDigital.findFirstOrThrow({ where: { id: o.expedienteDigitalId } })).toMatchObject({ area: '05', codigo: o.codigo });
-    expect(e.mailer.enviados.slice(antes).filter((m) => m.para === contadora.email && m.asunto.includes(o.codigo))).toHaveLength(1);
+    expect(e.mailer.enviados.slice(antes).filter((m) => m.para === contador.email && m.asunto.includes(o.codigo))).toHaveLength(1);
     expect(await detalle(o.id)).toMatchObject({ plazo: enDias(10), plazoOriginal: enDias(10), semaforo: 'VERDE', costoReal: '0' });
   });
 
@@ -127,7 +127,7 @@ describe('REQ-014 · activos, planes y órdenes (CA-01, CA-03)', () => {
     const c = await api(admin).post('/mantenimiento/ordenes', datos({ costoEstimado: '-5' }));
     expect(c.status).toBe(409);
     expect(JSON.stringify(c.body)).toContain('Costo no válido');
-    expect((await api(contadora).post('/mantenimiento/ordenes', datos())).status).toBe(403);
+    expect((await api(contador).post('/mantenimiento/ordenes', datos())).status).toBe(403);
   });
 
   it('el plan genera una sola orden por fecha aunque se repita la generación', async () => {
@@ -158,7 +158,7 @@ describe('REQ-014 · calendario y reprogramación (CA-02)', () => {
 
   it('el ejecutor no puede reprogramar y el semáforo se vuelve rojo al vencer', async () => {
     const o = await orden({ plazo: enDias(10) });
-    expect((await post(o.id, 'reprogramar', { plazo: enDias(12), motivo: 'Cambio' }, contadora)).status).toBe(403);
+    expect((await post(o.id, 'reprogramar', { plazo: enDias(12), motivo: 'Cambio' }, contador)).status).toBe(403);
     const v = await orden({ inicio: enDias(-8), plazo: enDias(-5) });
     expect((await detalle(v.id)).semaforo).toBe('ROJO');
   });
@@ -225,7 +225,7 @@ describe('REQ-014 · ejecución, costos y evidencias (CA-04, CA-05)', () => {
 
   it('el ejecutor no aprueba su propio trabajo ni lo hace quien no es supervisor', async () => {
     const o = await enRevision();
-    const r = await post(o.id, 'revisar', { decision: 'APROBADA' }, contadora);
+    const r = await post(o.id, 'revisar', { decision: 'APROBADA' }, contador);
     expect(r.status).toBe(403);
     expect(JSON.stringify(r.body)).toContain('No tiene permiso para aprobar');
     expect((await post(o.id, 'revisar', { decision: 'APROBADA' }, operaciones)).status).toBe(403);
@@ -252,7 +252,7 @@ describe('REQ-014 · alertas, reportes y seguridad (CA-06, CA-07)', () => {
     expect(n).toBeGreaterThanOrEqual(2);
     await api(admin).post('/mantenimiento/alertas/procesar');
     expect(await e.owner.mantAlerta.count({ where: { ordenId: o.id } })).toBe(n);
-    expect((await api(contadora).post('/mantenimiento/alertas/procesar')).status).toBe(403);
+    expect((await api(contador).post('/mantenimiento/alertas/procesar')).status).toBe(403);
   });
 
   it('filtra por activo, tipo y estado; el historial del activo y el tablero responden', async () => {
@@ -273,16 +273,16 @@ describe('REQ-014 · alertas, reportes y seguridad (CA-06, CA-07)', () => {
     expect(r.status).toBe(200);
     const libro = XLSX.read(r.body as Buffer);
     expect(libro.SheetNames).toContain('Órdenes');
-    expect((await api(contadora).get('/mantenimiento/reportes/listado')).status).toBe(403);
+    expect((await api(contador).get('/mantenimiento/reportes/listado')).status).toBe(403);
     expect((await eventos(e, { condominioId: A, accion: 'mantenimiento.exportada' })).length).toBeGreaterThan(0);
   });
 
   it('el ejecutor ve solo sus órdenes y otra copropiedad no ve nada', async () => {
     const o = await orden({ responsableId: operaciones.id });
-    const propias = (await api(contadora).get('/mantenimiento/ordenes')).body as { responsableId: string; supervisorId: string }[];
+    const propias = (await api(contador).get('/mantenimiento/ordenes')).body as { responsableId: string; supervisorId: string }[];
     expect(propias.length).toBeGreaterThan(0);
-    expect(propias.every((x) => x.responsableId === contadora.id || x.supervisorId === contadora.id)).toBe(true);
-    expect((await api(contadora).get(`/mantenimiento/ordenes/${o.id}`)).status).toBe(404);
+    expect(propias.every((x) => x.responsableId === contador.id || x.supervisorId === contador.id)).toBe(true);
+    expect((await api(contador).get(`/mantenimiento/ordenes/${o.id}`)).status).toBe(404);
     expect((await api(adminB, B).get(`/mantenimiento/ordenes/${o.id}`)).status).toBe(404);
     expect(((await api(adminB, B).get('/mantenimiento/ordenes')).body as unknown[]).length).toBe(0);
     expect((await api(adminB, B).get(`/mantenimiento/activos/${activoId}/historial`)).status).toBe(404);

@@ -12,7 +12,7 @@ const concesion = (p: Partial<PermisoExplicito>): PermisoExplicito => ({
 describe('evaluarPermiso', () => {
   it('permite lo que da la matriz del rol', () => {
     expect(
-      evaluarPermiso({ roles: ['CONTADORA'], permisos: [], area: '02', accion: 'aprobar' }),
+      evaluarPermiso({ roles: ['CONTADOR'], permisos: [], area: '02', accion: 'aprobar' }),
     ).toEqual({ permitido: true, motivo: 'rol' });
   });
 
@@ -46,7 +46,7 @@ describe('evaluarPermiso', () => {
 
   it('una restricción de área prevalece sobre el rol y las concesiones', () => {
     const r = evaluarPermiso({
-      roles: ['ADMINISTRADORA'],
+      roles: ['ADMINISTRADOR'],
       permisos: [
         concesion({ area: '02', accion: 'exportar' }),
         concesion({ area: '02', accion: 'exportar', efecto: 'RESTRINGIR' }),
@@ -87,7 +87,7 @@ describe('evaluarPermiso', () => {
   it('con varios roles basta con que uno lo permita', () => {
     expect(
       evaluarPermiso({
-        roles: ['OPERACIONES', 'CONTADORA'],
+        roles: ['OPERACIONES', 'CONTADOR'],
         permisos: [],
         area: '02',
         accion: 'leer',

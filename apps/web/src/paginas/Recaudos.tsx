@@ -104,7 +104,12 @@ export function Recaudos() {
   const hayFiltros = Object.values(filtros).some(Boolean);
   const cambiar = (parcial: Partial<typeof FILTROS_VACIOS>) =>
     setFiltros((f) => ({ ...f, ...parcial }));
-  const recargar = () => consulta.invalidateQueries({ queryKey: [...clave, 'lista'] });
+  // Verificar o anular un pago cambia los saldos: cartera no debe mostrar los que tenía en caché.
+  const recargar = () =>
+    Promise.all([
+      consulta.invalidateQueries({ queryKey: [...clave, 'lista'] }),
+      consulta.invalidateQueries({ queryKey: ['req004'] }),
+    ]);
 
   async function exportar() {
     setAviso(null);

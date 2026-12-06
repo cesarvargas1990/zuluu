@@ -65,13 +65,13 @@ beforeEach(() => {
   localStorage.clear();
   global = true;
   usuarios = [
-    usuario('u-ana', 'Ana Administradora', {
+    usuario('u-ana', 'Ana Gómez', {
       roles: [
         {
           membresiaId: 'm1',
           condominioId: 'c1',
           razonSocial: 'Las Palmas',
-          rol: 'ADMINISTRADORA',
+          rol: 'ADMINISTRADOR',
           activo: true,
         },
       ],
@@ -114,7 +114,7 @@ describe('Parámetros generales · 2FA', () => {
       'aria-current',
       'page',
     );
-    const ana = (await screen.findByText('Ana Administradora')).closest('tr')!;
+    const ana = (await screen.findByText('Ana Gómez')).closest('tr')!;
     expect(within(ana).getByText('Se exige')).toBeInTheDocument();
     expect(within(ana).getByText('Lo exige su rol')).toBeInTheDocument();
     const asis = screen.getByText('Andrés Asistente').closest('tr')!;

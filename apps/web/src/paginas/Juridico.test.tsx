@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DetalleJuridico, FilaExpediente } from '@/api/juridico';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
 
-const yo = (rol: 'ADMINISTRADORA' | 'CONTADORA') =>
+const yo = (rol: 'ADMINISTRADOR' | 'CONTADOR') =>
   yoDe({
     id: 'u1',
-    nombre: 'Ana Administradora',
+    nombre: 'Ana Gómez',
     mfa: { requerido: true, configurado: true, verificado: true },
     condominios: [{ condominioId: 'c1', razonSocial: 'Las Palmas', rol }],
   });
@@ -24,12 +24,12 @@ const detalle: DetalleJuridico = {
     expedienteDigitalId: 'd1', unidad: { id: 'u', codigo: 'Villa 12' }, propietario: null, responsable: null,
   },
   asignaciones: [{ id: 's1', inicio: '2026-12-01', fin: null, motivo: 'Asignación inicial', abogado: { id: 'a1', nombre: 'Abogada Uno', tipo: 'INTERNO' } }],
-  actuaciones: [{ id: 'c1', tipo: 'AUDIENCIA', fecha: '2026-12-03', descripcion: 'Audiencia de conciliación', radicado: 'R-9', autorId: 'u1', autor: 'Ana Administradora' }],
+  actuaciones: [{ id: 'c1', tipo: 'AUDIENCIA', fecha: '2026-12-03', descripcion: 'Audiencia de conciliación', radicado: 'R-9', autorId: 'u1', autor: 'Ana Gómez' }],
   obligaciones: [{ id: 'o1', titulo: 'Contestar requerimiento', descripcion: null, responsable: null, fechaLimite: '2026-12-01', confirmada: false, prioridad: 'MEDIA', estado: 'ABIERTA', evidenciaCumplimiento: null, estadoVencimiento: 'VENCIDA' }],
   cartera: { id: 'ob', numeroVisible: 'OBL-00001', concepto: 'CUOTA_ADMINISTRACION', periodo: '2026-09', valor: '550000.00' },
 };
 
-function servidor(rol: 'ADMINISTRADORA' | 'CONTADORA' = 'ADMINISTRADORA') {
+function servidor(rol: 'ADMINISTRADOR' | 'CONTADOR' = 'ADMINISTRADOR') {
   return servidorFalso({
     'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
     'GET /auth/yo': () => ({ status: 200, cuerpo: yo(rol) }),
@@ -46,7 +46,7 @@ beforeEach(() => localStorage.clear());
 
 describe('Gestión jurídica', () => {
   it('quien no tiene el rol no ve el enlace y la URL directa muestra "No tiene acceso"', async () => {
-    servidor('CONTADORA');
+    servidor('CONTADOR');
     renderApp('/juridico');
     expect(await screen.findByRole('heading', { name: 'No tiene acceso a esta sección' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Gestión jurídica' })).not.toBeInTheDocument();
@@ -91,7 +91,7 @@ describe('Gestión jurídica', () => {
     renderApp('/juridico/e1');
     expect(await screen.findByRole('heading', { name: /JUR-0001 · Mora de la Villa 12/ })).toBeInTheDocument();
     const fila = (await screen.findByText('Audiencia de conciliación')).closest('tr')!;
-    expect(within(fila).getByText('Ana Administradora')).toBeInTheDocument();
+    expect(within(fila).getByText('Ana Gómez')).toBeInTheDocument();
     expect(within(fila).getByText('Audiencia')).toBeInTheDocument();
     expect(screen.getByText(/OBL-00001/)).toBeInTheDocument();
   });

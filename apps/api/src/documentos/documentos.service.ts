@@ -38,8 +38,8 @@ export class DocumentosService {
     const resultado = evaluarPermiso({ roles: c.roles ?? [], permisos, area: area as AreaCodigo, accion, expedienteId });
     if (!resultado.permitido) throw new ForbiddenException('No tiene permiso para este expediente.');
     // REQ-008: en el área 04 el asesor jurídico solo accede a los expedientes que se le asignaron (acceso compartido).
-    const asesorSoloAsignado = area === '04' && Boolean(expedienteId) && Boolean(c.roles?.includes('ASESOR_JURIDICO')) && !c.roles?.includes('ADMINISTRADORA');
-    const requiereCompartido = c.roles?.includes('CONSEJO') || asesorSoloAsignado || (confidencial && !['ADMINISTRADORA', 'ASESOR_JURIDICO'].some((rol) => c.roles?.includes(rol as never)));
+    const asesorSoloAsignado = area === '04' && Boolean(expedienteId) && Boolean(c.roles?.includes('ASESOR_JURIDICO')) && !c.roles?.includes('ADMINISTRADOR');
+    const requiereCompartido = c.roles?.includes('CONSEJO') || asesorSoloAsignado || (confidencial && !['ADMINISTRADOR', 'ASESOR_JURIDICO'].some((rol) => c.roles?.includes(rol as never)));
     if (requiereCompartido) {
       const share = await this.prisma.withTenant(this.condominioId, (tx) => tx.accesoDocumento.findFirst({ where: { condominioId: this.condominioId, expedienteId, usuarioId: this.usuarioId } }));
       if (!share) throw new ForbiddenException('No tiene acceso a este expediente confidencial.');
@@ -127,7 +127,7 @@ export class DocumentosService {
 
   async compartir(expedienteId: string, usuarioId: string, puedeDescargar: boolean) {
     await this.getExpediente(expedienteId);
-    if (!contexto.actual().roles?.includes('ADMINISTRADORA')) throw new ForbiddenException('Solo la administradora puede compartir expedientes.');
+    if (!contexto.actual().roles?.includes('ADMINISTRADOR')) throw new ForbiddenException('Solo el administrador puede compartir expedientes.');
     const userExists = await this.prisma.withTenant(this.condominioId, (tx) => tx.membresia.findFirst({ where: { condominioId: this.condominioId, usuarioId, activo: true } }));
     if (!userExists) throw new NotFoundException('El usuario no tiene membresía activa en esta copropiedad.');
     return this.prisma.withTenant(this.condominioId, async (tx) => {
@@ -138,7 +138,7 @@ export class DocumentosService {
 
   async revocarCompartido(expedienteId: string, usuarioId: string) {
     await this.getExpediente(expedienteId);
-    if (!contexto.actual().roles?.includes('ADMINISTRADORA')) throw new ForbiddenException('Solo la administradora puede revocar accesos.');
+    if (!contexto.actual().roles?.includes('ADMINISTRADOR')) throw new ForbiddenException('Solo el administrador puede revocar accesos.');
     return this.prisma.withTenant(this.condominioId, async (tx) => {
       const r = await tx.accesoDocumento.delete({ where: { condominioId_expedienteId_usuarioId: { condominioId: this.condominioId, expedienteId, usuarioId } } });
       await this.auditoria.registrar(tx, { accion: 'documentos.acceso.revocado', objetoTipo: 'acceso_documento', objetoId: r.id, despues: { expedienteId, usuarioId } }); return { ok: true };
@@ -150,7 +150,7 @@ export class DocumentosService {
     await this.auditoria.registrarSuelto({ accion: 'documentos.expediente.consultado', objetoTipo: 'expediente_digital', objetoId: id, condominioId: this.condominioId });
     const detalle = await this.prisma.withTenant(this.condominioId, (tx) => tx.expedienteDigital.findFirst({ where: { condominioId: this.condominioId, id }, include: {
       documentos: { include: { versiones: { orderBy: { numero: 'desc' }, select: { id: true, numero: true, nombreArchivo: true, mimeType: true, tamano: true, sha256: true, createdAt: true } }, relaciones: true }, orderBy: { createdAt: 'desc' } },
-      actuaciones: { orderBy: { fechaActuacion: 'desc' } }, obligaciones: { orderBy: [{ fechaVencimiento: 'asc' }] }, compartidos: { where: contexto.actual().roles?.includes('ADMINISTRADORA') ? {} : { usuarioId: this.usuarioId }, select: { usuarioId: true, puedeDescargar: true } },
+      actuaciones: { orderBy: { fechaActuacion: 'desc' } }, obligaciones: { orderBy: [{ fechaVencimiento: 'asc' }] }, compartidos: { where: contexto.actual().roles?.includes('ADMINISTRADOR') ? {} : { usuarioId: this.usuarioId }, select: { usuarioId: true, puedeDescargar: true } },
     } }));
     return detalle ? { ...detalle, areaNombre: AREAS[detalle.area as AreaCodigo] } : null;
   }

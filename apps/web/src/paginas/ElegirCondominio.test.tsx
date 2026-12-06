@@ -16,7 +16,7 @@ const sesion = {
         {
           condominioId: 'c1',
           razonSocial: 'Torre Norte',
-          rol: 'ADMINISTRADORA',
+          rol: 'ADMINISTRADOR',
           grupoId: 'g1',
           grupoNombre: 'Majagua Villa Campestre',
         },
@@ -30,21 +30,21 @@ const sesion = {
         {
           condominioId: 'c2',
           razonSocial: 'Torre Sur',
-          rol: 'ADMINISTRADORA',
+          rol: 'ADMINISTRADOR',
           grupoId: 'g1',
           grupoNombre: 'Majagua Villa Campestre',
         },
         {
           condominioId: 'c3',
           razonSocial: 'Lago Azul',
-          rol: 'ADMINISTRADORA',
+          rol: 'ADMINISTRADOR',
           grupoId: 'g2',
           grupoNombre: 'Altos del Lago',
         },
         {
           condominioId: 'c4',
           razonSocial: 'Casa Suelta',
-          rol: 'ADMINISTRADORA',
+          rol: 'ADMINISTRADOR',
           grupoId: null,
           grupoNombre: null,
         },

@@ -65,13 +65,13 @@ const detalle = (extra: Partial<RecaudoDetalle> = {}): RecaudoDetalle => ({
   ...extra,
 });
 
-function servidor(rol: 'ASISTENTE' | 'CONTADORA' | 'OPERACIONES', items: RecaudoListado[]) {
+function servidor(rol: 'ASISTENTE' | 'CONTADOR' | 'OPERACIONES', items: RecaudoListado[]) {
   return servidorFalso({
     'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
     'GET /auth/yo': () => ({
       status: 200,
       cuerpo: yoDe({
-        mfa: { requerido: rol === 'CONTADORA', configurado: true, verificado: true },
+        mfa: { requerido: rol === 'CONTADOR', configurado: true, verificado: true },
         condominios: [{ condominioId: 'c1', razonSocial: 'Condominio Demo', rol }],
       }),
     }),
@@ -196,8 +196,8 @@ describe('Pagos y recaudos', () => {
     });
   });
 
-  it('la contadora distribuye y verifica; el excedente se muestra como saldo a favor', async () => {
-    const s = servidor('CONTADORA', [pago({ valor: '700000' })]);
+  it('el contador distribuye y verifica; el excedente se muestra como saldo a favor', async () => {
+    const s = servidor('CONTADOR', [pago({ valor: '700000' })]);
     s.manejadores['GET /recaudos/p1'] = () => ({
       status: 200,
       cuerpo: detalle({ valor: '700000' }),

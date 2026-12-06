@@ -44,10 +44,10 @@ export function guardarPreferencia(clave: string, valor: string) {
   }
 }
 
-/** Las administradoras y quien trabaja en varios condominios eligen al iniciar sesión. */
+/** Los administradores y quien trabaja en varios condominios eligen al iniciar sesión. */
 export const debeElegirCondominio = (yo: Yo): boolean =>
   new Set(yo.condominios.map((c) => c.condominioId)).size > 1 ||
-  yo.condominios.some((c) => c.rol === 'ADMINISTRADORA');
+  yo.condominios.some((c) => c.rol === 'ADMINISTRADOR');
 
 export const estadoPara = (yo: Yo): EstadoSesion =>
   yo.mfa.requerido && !yo.mfa.verificado ? { tipo: 'mfa', yo } : { tipo: 'activa', yo };

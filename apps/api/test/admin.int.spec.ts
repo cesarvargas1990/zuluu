@@ -23,7 +23,7 @@ beforeAll(async () => {
   adminA = await iniciarSesion(
     e,
     await crearUsuario(e, 'admina', {
-      roles: [{ condominioId: A, rol: 'ADMINISTRADORA' }],
+      roles: [{ condominioId: A, rol: 'ADMINISTRADOR' }],
       mfa: true,
     }),
   );
@@ -33,7 +33,7 @@ afterAll(() => e.cerrar());
 const correo = (alias: string) => `${alias}.${e.sufijo}@prueba.test`;
 
 describe('Requisito: acceso exclusivo del superadministrador', () => {
-  it('una ADMINISTRADORA recibe 403 en /admin/*', async () => {
+  it('un ADMINISTRADOR recibe 403 en /admin/*', async () => {
     for (const ruta of ['/api/v1/admin/usuarios', '/api/v1/admin/condominios']) {
       expect((await e.http.get(ruta).set(bearer(adminA.token))).status).toBe(403);
     }
@@ -84,7 +84,7 @@ describe('Requisito: crear usuario con invitación', () => {
     const r = await e.http
       .post('/api/v1/admin/usuarios')
       .set(bearer(sa.token))
-      .send({ nombre: 'Nora Nueva', email, roles: [{ condominioId: A, rol: 'CONTADORA' }] });
+      .send({ nombre: 'Nora Nueva', email, roles: [{ condominioId: A, rol: 'CONTADOR' }] });
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({
       correoEnviado: true,
@@ -95,7 +95,7 @@ describe('Requisito: crear usuario con invitación', () => {
     expect(u.passwordHash).toBeNull();
     const m = await e.owner.membresia.findMany({ where: { usuarioId: u.id } });
     expect(m).toEqual([
-      expect.objectContaining({ condominioId: A, rol: 'CONTADORA', activo: true }),
+      expect.objectContaining({ condominioId: A, rol: 'CONTADOR', activo: true }),
     ]);
 
     const enviado = e.mailer.enviados.at(-1)!;

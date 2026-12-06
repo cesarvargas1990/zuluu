@@ -12,7 +12,7 @@ const yoBase: Yo = {
   mfa: { requerido: false, configurado: false, verificado: false },
   condominios: [
     { condominioId: 'c1', razonSocial: 'Las Palmas', rol: 'ASISTENTE' },
-    { condominioId: 'c2', razonSocial: 'El Lago', rol: 'CONTADORA' },
+    { condominioId: 'c2', razonSocial: 'El Lago', rol: 'CONTADOR' },
   ],
 };
 
@@ -125,13 +125,13 @@ describe('SesionProvider', () => {
       expect(screen.getByTestId('condo')).toHaveTextContent('El Lago');
     });
 
-    it('una administradora debe elegir aunque tenga un solo condominio', async () => {
+    it('un administrador debe elegir aunque tenga un solo condominio', async () => {
       anonimo();
       montar();
       await waitFor(() => expect(screen.getByTestId('estado')).toHaveTextContent('anonimo'));
       const yo = {
         ...yoBase,
-        condominios: [{ condominioId: 'c1', razonSocial: 'Las Palmas', rol: 'ADMINISTRADORA' }],
+        condominios: [{ condominioId: 'c1', razonSocial: 'Las Palmas', rol: 'ADMINISTRADOR' }],
       };
       fetchMock.mockResolvedValueOnce(json(200, yo));
       await act(async () => screen.getByText('ingresar').click());

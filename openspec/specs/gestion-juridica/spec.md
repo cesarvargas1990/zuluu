@@ -6,7 +6,7 @@
 El sistema DEBE crear expedientes con tipo, asunto, descripción, prioridad y fecha de apertura obligatorios y asignarles un código único por copropiedad (`JUR-0001`, consecutivo sin saltos concurrentes). Unidad, propietario, partes, origen, autoridad, radicado y responsable DEBEN ser opcionales; unidad, propietario y responsable DEBEN pertenecer a la copropiedad. El listado DEBE filtrarse por texto, estado, tipo, prioridad y abogado.
 
 #### Escenario: crear y listar
-- DADO una administradora con los datos obligatorios
+- DADO un administrador con los datos obligatorios
 - CUANDO crea el expediente
 - ENTONCES recibe un código `JUR-0001`, el estado es `ABIERTO` y aparece en el listado y en la búsqueda por su asunto
 - Y una segunda creación recibe `JUR-0002`
@@ -21,7 +21,7 @@ El sistema DEBE mantener un directorio de abogados (nombre, identificación úni
 
 #### Escenario: reasignación
 - DADO un expediente asignado al abogado A (con usuario)
-- CUANDO la administradora lo reasigna al abogado B con motivo
+- CUANDO el administrador lo reasigna al abogado B con motivo
 - ENTONCES el historial muestra ambas asignaciones, la de A con fecha de fin, A pierde acceso y B (si tiene usuario) lo obtiene
 
 #### Escenario: abogado inactivo
@@ -45,7 +45,7 @@ Cada expediente DEBE tener un expediente digital REQ-006 (área 04, confidencial
 Un expediente PUEDE referenciar una obligación de cartera de su copropiedad; el detalle DEBE mostrar la referencia (número, concepto, periodo, valor) de solo lectura y NO DEBE crear movimientos ni alterar saldos.
 
 ### Requisito: Permisos y visibilidad
-Las rutas DEBEN exigir permiso del área 04 (`leer`, `crear`, `editar`, `aprobar`, `exportar`). El rol ASESOR_JURIDICO DEBE ver únicamente expedientes con asignación vigente a su usuario; la ADMINISTRADORA ve todos. Un expediente fuera de la visibilidad NO DEBE revelar su existencia (404 en detalle, ausente en listados, agenda, tablero y reportes).
+Las rutas DEBEN exigir permiso del área 04 (`leer`, `crear`, `editar`, `aprobar`, `exportar`). El rol ASESOR_JURIDICO DEBE ver únicamente expedientes con asignación vigente a su usuario; el ADMINISTRADOR ve todos. Un expediente fuera de la visibilidad NO DEBE revelar su existencia (404 en detalle, ausente en listados, agenda, tablero y reportes).
 
 ### Requisito: Aislamiento de condominio
 Toda tabla nueva DEBE llevar `condominio_id` con RLS. Un ID válido de otra copropiedad NO DEBE permitir consulta ni cambio y el usuario de otra copropiedad NO DEBE verlo en listados.

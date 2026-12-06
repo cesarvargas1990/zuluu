@@ -15,7 +15,7 @@ let B: string;
 let admin: S;
 let adminB: S;
 let asistente: S;
-let contadora: S;
+let contador: S;
 let unidadA: string;
 
 const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
@@ -50,14 +50,14 @@ beforeAll(async () => {
   e = await crearEntorno();
   A = await crearCondominio(e, 'A');
   B = await crearCondominio(e, 'B');
-  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'CONTADORA'): Promise<S> => {
+  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'CONTADOR'): Promise<S> => {
     const u = await crearUsuario(e, alias, { roles: [{ condominioId, rol }], mfa: true });
     return { ...(await iniciarSesion(e, u)), id: u.id };
   };
-  admin = await mk('pq-admin', A, 'ADMINISTRADORA');
-  adminB = await mk('pq-adminb', B, 'ADMINISTRADORA');
+  admin = await mk('pq-admin', A, 'ADMINISTRADOR');
+  adminB = await mk('pq-adminb', B, 'ADMINISTRADOR');
   asistente = await mk('pq-asistente', A, 'ASISTENTE');
-  contadora = await mk('pq-contadora', A, 'CONTADORA');
+  contador = await mk('pq-contador', A, 'CONTADOR');
   unidadA = (await e.owner.unidadPrivada.create({ data: { condominioId: A, codigo: 'Villa 7', tipo: 'VILLA' } })).id;
 });
 
@@ -116,9 +116,9 @@ describe('REQ-009 · radicación (CA-01, CA-02)', () => {
     expect(new Set(r.map((x) => x.numero)).size).toBe(5);
   });
 
-  it('permite radicar a quien tiene crear, y no a la contadora', async () => {
-    expect((await cliente(contadora, A).post('/pqrs/casos', datos())).status).toBe(403);
-    expect((await cliente(contadora, A).get('/pqrs/casos')).status).toBe(403);
+  it('permite radicar a quien tiene crear, y no al contador', async () => {
+    expect((await cliente(contador, A).post('/pqrs/casos', datos())).status).toBe(403);
+    expect((await cliente(contador, A).get('/pqrs/casos')).status).toBe(403);
   });
 });
 
@@ -158,7 +158,7 @@ describe('REQ-009 · asignación (CA-04)', () => {
     const antes = (await detalle(admin, c.id)).body.fechaVencimiento;
     expect(antes).toBeTruthy();
     expect((await cliente(asistente, A).post(`/pqrs/casos/${c.id}/asignar`, { responsableId: asistente.id, motivo: 'Le corresponde' })).status).toBe(403);
-    expect((await cliente(admin, A).post(`/pqrs/casos/${c.id}/asignar`, { responsableId: contadora.id, motivo: 'Le corresponde' })).status).toBe(201);
+    expect((await cliente(admin, A).post(`/pqrs/casos/${c.id}/asignar`, { responsableId: contador.id, motivo: 'Le corresponde' })).status).toBe(201);
     const r = await cliente(admin, A).post(`/pqrs/casos/${c.id}/asignar`, { responsableId: asistente.id, motivo: 'Reasignación por carga' });
     expect(r.status).toBe(201);
     const d = (await detalle(admin, c.id)).body;

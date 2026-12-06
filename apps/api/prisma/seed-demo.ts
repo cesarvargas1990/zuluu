@@ -65,14 +65,14 @@ async function poblarCondominio(
   condominioId: string,
   sufijo: string,
   nUnidades: number,
-  usuarios: { admin: string; asistente: string; contadora: string },
+  usuarios: { admin: string; asistente: string; contador: string },
 ) {
   const prisma = db;
   if (await prisma.unidadPrivada.findFirst({ where: { condominioId, codigo: 'V-01' } })) {
     console.log(`  · ${sufijo}: ya tiene datos de prueba, se omite`);
     return;
   }
-  const { admin, asistente, contadora } = usuarios;
+  const { admin, asistente, contador } = usuarios;
 
   // Propietarios
   const propietarios = [];
@@ -171,7 +171,7 @@ async function poblarCondominio(
           fechaVencimiento: fecha(`${periodo}-10`),
           valor: D(cuota),
           origen: 'GENERACION',
-          creadoPor: contadora,
+          creadoPor: contador,
         },
       });
       await prisma.movimientoCartera.create({
@@ -183,7 +183,7 @@ async function poblarCondominio(
           valor: D(cuota),
           fecha: emision,
           descripcion: obl.descripcion,
-          creadoPor: contadora,
+          creadoPor: contador,
         },
       });
 
@@ -210,7 +210,7 @@ async function poblarCondominio(
           banco: ['Bancolombia', 'Davivienda', 'Banco de Bogotá'][(i + p) % 3]!,
           estado: 'VERIFICADO',
           saldoAFavor: D(extra),
-          revisadoPor: contadora,
+          revisadoPor: contador,
           revisadoEn: new Date(fechaPago.getTime() + 86_400_000),
           creadoPor: asistente,
         },
@@ -237,7 +237,7 @@ async function poblarCondominio(
           recaudoId: rec.id,
           imputacionId: imp.id,
           descripcion: `Pago RC-${String(rec.numero).padStart(4, '0')}`,
-          creadoPor: contadora,
+          creadoPor: contador,
         },
       });
       if (pagaParcial)
@@ -299,7 +299,7 @@ async function poblarCondominio(
       banco: 'Banco de Bogotá',
       estado: 'OBSERVADO',
       observacionVerificacion: 'El valor no coincide con el comprobante.',
-      revisadoPor: contadora,
+      revisadoPor: contador,
       revisadoEn: fecha('2026-11-13'),
       creadoPor: asistente,
     }),
@@ -319,7 +319,7 @@ async function poblarCondominio(
         referencia: dupRef,
         estado,
         posibleDuplicado: estado === 'PENDIENTE',
-        revisadoPor: estado === 'VERIFICADO' ? contadora : null,
+        revisadoPor: estado === 'VERIFICADO' ? contador : null,
         revisadoEn: estado === 'VERIFICADO' ? fecha('2026-11-17') : null,
         saldoAFavor: estado === 'VERIFICADO' ? D(80000) : D(0),
         creadoPor: asistente,
@@ -362,7 +362,7 @@ async function poblarCondominio(
       referencia: `REF-ANU-${sufijo}-1`,
       banco: 'Bancolombia',
       estado: 'ANULADO',
-      revisadoPor: contadora,
+      revisadoPor: contador,
       revisadoEn: fecha('2026-11-07'),
       anuladoPor: admin,
       anuladoEn: fecha('2026-11-10'),
@@ -396,7 +396,7 @@ async function poblarCondominio(
         recaudoId: recAnul.id,
         imputacionId: impAnul.id,
         descripcion: tipo === 'PAGO' ? 'Pago verificado' : 'Reverso por anulación',
-        creadoPor: contadora,
+        creadoPor: contador,
       },
     });
   }
@@ -528,7 +528,7 @@ async function main() {
   const opciones = { timeout: 120_000, maxWait: 20_000 };
 
   // Modo un solo condominio (p. ej. la copropiedad de prueba de producción):
-  // DEMO_NIT=... DEMO_ADMIN=correo DEMO_ASISTENTE=correo DEMO_CONTADORA=correo
+  // DEMO_NIT=... DEMO_ADMIN=correo DEMO_ASISTENTE=correo DEMO_CONTADOR=correo
   if (process.env.DEMO_NIT) {
     const condominio = await prisma.condominio.findUniqueOrThrow({
       where: { nit: process.env.DEMO_NIT },
@@ -536,7 +536,7 @@ async function main() {
     const usuarios = {
       admin: await usr(process.env.DEMO_ADMIN!),
       asistente: await usr(process.env.DEMO_ASISTENTE!),
-      contadora: await usr(process.env.DEMO_CONTADORA!),
+      contador: await usr(process.env.DEMO_CONTADOR!),
     };
     console.log(`Datos de prueba en ${condominio.razonSocial}:`);
     await prisma.$transaction(
@@ -546,10 +546,10 @@ async function main() {
     return;
   }
 
-  const [admin, asistente, contadora, adminLago] = await Promise.all([
-    usr('administradora@demo.test'),
+  const [admin, asistente, contador, adminLago] = await Promise.all([
+    usr('administrador@demo.test'),
     usr('asistente@demo.test'),
-    usr('contadora@demo.test'),
+    usr('contador@demo.test'),
     usr('admin.lago@demo.test'),
   ]);
   const palmas = await prisma.condominio.findUniqueOrThrow({ where: { nit: '900000001-1' } });
@@ -557,11 +557,11 @@ async function main() {
 
   console.log('Datos de prueba:');
   await prisma.$transaction(
-    (tx) => poblarCondominio(tx, palmas.id, 'palmas', 14, { admin, asistente, contadora }),
+    (tx) => poblarCondominio(tx, palmas.id, 'palmas', 14, { admin, asistente, contador }),
     opciones,
   );
   await prisma.$transaction(
-    (tx) => poblarCondominio(tx, lago.id, 'lago', 6, { admin: adminLago, asistente, contadora }),
+    (tx) => poblarCondominio(tx, lago.id, 'lago', 6, { admin: adminLago, asistente, contador }),
     opciones,
   );
   await agrupar('Majagua Villa Campestre (demo)', [palmas.id, lago.id]);

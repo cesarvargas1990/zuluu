@@ -34,7 +34,7 @@ Si el API indica `mfaRequerido`, la app MUST NOT mostrar contenido protegido has
 
 #### Escenario: MFA configurado
 
-- DADO una contadora con MFA activo
+- DADO un contador con MFA activo
 - CUANDO inicia sesión
 - ENTONCES ve la pantalla de código; con un código válido llega al inicio
 
@@ -46,7 +46,7 @@ Si el API indica `mfaRequerido`, la app MUST NOT mostrar contenido protegido has
 
 #### Escenario: MFA sin configurar
 
-- DADO una administradora sin MFA
+- DADO un administrador sin MFA
 - CUANDO inicia sesión
 - ENTONCES ve un QR y la clave en texto, confirma con un código y ve sus 10 códigos de respaldo una sola vez con opción de copiarlos o descargarlos antes de continuar
 

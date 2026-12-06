@@ -26,9 +26,9 @@ describe('estado tras ejecutar', () => {
 
 describe('niveles de autorización requeridos', () => {
   const niveles = [
-    { id: 'n2', orden: 2, montoDesde: 5_000_000, rubroId: null, rol: 'ADMINISTRADORA' },
-    { id: 'n1', orden: 1, montoDesde: 0, rubroId: null, rol: 'CONTADORA' },
-    { id: 'n3', orden: 3, montoDesde: 1_000, rubroId: 'otro', rol: 'ADMINISTRADORA' },
+    { id: 'n2', orden: 2, montoDesde: 5_000_000, rubroId: null, rol: 'ADMINISTRADOR' },
+    { id: 'n1', orden: 1, montoDesde: 0, rubroId: null, rol: 'CONTADOR' },
+    { id: 'n3', orden: 3, montoDesde: 1_000, rubroId: 'otro', rol: 'ADMINISTRADOR' },
   ];
   it('acumula los niveles cuyo monto mínimo se alcanza, en orden, y respeta el rubro', () => {
     expect(nivelesRequeridos(niveles, 1_000_000, 'r1').map((n) => n.id)).toEqual(['n1']);

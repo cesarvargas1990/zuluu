@@ -14,7 +14,7 @@ let B: string;
 let admin: S;
 let adminB: S;
 let asistente: S;
-let contadora: S;
+let contador: S;
 let operaciones: S;
 let provA: string;
 let provB: string;
@@ -67,14 +67,14 @@ beforeAll(async () => {
   e = await crearEntorno();
   A = await crearCondominio(e, 'A');
   B = await crearCondominio(e, 'B');
-  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'CONTADORA' | 'OPERACIONES'): Promise<S> => {
+  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'CONTADOR' | 'OPERACIONES'): Promise<S> => {
     const u = await crearUsuario(e, alias, { roles: [{ condominioId, rol }], mfa: true });
     return { ...(await iniciarSesion(e, u)), id: u.id, email: u.email };
   };
-  admin = await mk('ct-admin', A, 'ADMINISTRADORA');
-  adminB = await mk('ct-adminb', B, 'ADMINISTRADORA');
+  admin = await mk('ct-admin', A, 'ADMINISTRADOR');
+  adminB = await mk('ct-adminb', B, 'ADMINISTRADOR');
   asistente = await mk('ct-asistente', A, 'ASISTENTE');
-  contadora = await mk('ct-contadora', A, 'CONTADORA');
+  contador = await mk('ct-contador', A, 'CONTADOR');
   operaciones = await mk('ct-operaciones', A, 'OPERACIONES');
   provA = (await cliente(admin, A).post('/contratos/proveedores', { nombre: 'Seguridad Demo SAS', nit: `900${e.sufijo}-1`, correo: 'proveedor@demo.test' })).body.id;
   provB = (await cliente(adminB, B).post('/contratos/proveedores', { nombre: 'Proveedor B', nit: `900${e.sufijo}-1` })).body.id;
@@ -136,9 +136,9 @@ describe('REQ-010 · proveedores y registro (CA-01)', () => {
     expect(provB).toBeTruthy();
   });
 
-  it('permisos: la contadora consulta pero no crea; operaciones no entra', async () => {
-    expect((await cliente(contadora, A).get('/contratos')).status).toBe(200);
-    expect((await cliente(contadora, A).post('/contratos', datos())).status).toBe(403);
+  it('permisos: el contador consulta pero no crea; operaciones no entra', async () => {
+    expect((await cliente(contador, A).get('/contratos')).status).toBe(200);
+    expect((await cliente(contador, A).post('/contratos', datos())).status).toBe(403);
     expect((await cliente(operaciones, A).get('/contratos')).status).toBe(403);
     expect((await cliente(asistente, A).post('/contratos', datos())).status).toBe(201);
   });

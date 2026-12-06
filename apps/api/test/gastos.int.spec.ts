@@ -14,7 +14,7 @@ let B: string;
 let admin: S;
 let adminB: S;
 let asistente: S;
-let contadora: S;
+let contador: S;
 let operaciones: S;
 let vig = 2040;
 
@@ -64,7 +64,7 @@ async function pendiente(p: Presup, codigo: string, monto: string | number, quie
   if (env.status !== 201) throw new Error(`enviar ${env.status}: ${JSON.stringify(env.body)}`);
   return r.body.id as string;
 }
-const aprobar = (id: string, quien: S = contadora) => api(quien).post(`/gastos/solicitudes/${id}/decision`, { decision: 'APROBADO' });
+const aprobar = (id: string, quien: S = contador) => api(quien).post(`/gastos/solicitudes/${id}/decision`, { decision: 'APROBADO' });
 async function aprobada(p: Presup, codigo: string, monto: string | number) {
   const id = await pendiente(p, codigo, monto);
   const r = await aprobar(id);
@@ -81,14 +81,14 @@ beforeAll(async () => {
   e = await crearEntorno();
   A = await crearCondominio(e, 'A');
   B = await crearCondominio(e, 'B');
-  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADORA' | 'ASISTENTE' | 'CONTADORA' | 'OPERACIONES'): Promise<S> => {
+  const mk = async (alias: string, condominioId: string, rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'CONTADOR' | 'OPERACIONES'): Promise<S> => {
     const u = await crearUsuario(e, alias, { roles: [{ condominioId, rol }], mfa: true });
     return { ...(await iniciarSesion(e, u)), id: u.id, email: u.email };
   };
-  admin = await mk('gs-admin', A, 'ADMINISTRADORA');
-  adminB = await mk('gs-adminb', B, 'ADMINISTRADORA');
+  admin = await mk('gs-admin', A, 'ADMINISTRADOR');
+  adminB = await mk('gs-adminb', B, 'ADMINISTRADOR');
   asistente = await mk('gs-asistente', A, 'ASISTENTE');
-  contadora = await mk('gs-contadora', A, 'CONTADORA');
+  contador = await mk('gs-contador', A, 'CONTADOR');
   operaciones = await mk('gs-operaciones', A, 'OPERACIONES');
 });
 
@@ -194,12 +194,12 @@ describe('REQ-011 · autorización y reserva de saldo (CA-03)', () => {
     expect(auto.status).toBe(403);
     expect(JSON.stringify(auto.body)).toContain('No puede aprobar su propia solicitud');
     expect((await api(asistente).post(`/gastos/solicitudes/${id}/decision`, { decision: 'APROBADO' })).status).toBe(403); // sin permiso aprobar
-    expect((await api(contadora).post(`/gastos/solicitudes/${id}/decision`, { decision: 'RECHAZADO' })).status).toBe(400);
-    expect((await aprobar(id, contadora)).body.estado).toBe('APROBADO');
+    expect((await api(contador).post(`/gastos/solicitudes/${id}/decision`, { decision: 'RECHAZADO' })).status).toBe(400);
+    expect((await aprobar(id, contador)).body.estado).toBe('APROBADO');
     expect((await matriz(p)).por.R1!).toMatchObject({ pendiente: '3000000.00', disponible: '7000000.00' });
-    expect((await aprobar(id, contadora)).status).toBe(409);
+    expect((await aprobar(id, contador)).status).toBe(409);
     const otra = await pendiente(p, 'R1', '1.000.000');
-    const rechazo = await api(contadora).post(`/gastos/solicitudes/${otra}/decision`, { decision: 'RECHAZADO', motivo: 'No hay justificación' });
+    const rechazo = await api(contador).post(`/gastos/solicitudes/${otra}/decision`, { decision: 'RECHAZADO', motivo: 'No hay justificación' });
     expect(rechazo.body.estado).toBe('RECHAZADO');
     expect((await matriz(p)).por.R1!.disponible).toBe('7000000.00');
   });
@@ -218,7 +218,7 @@ describe('REQ-011 · autorización y reserva de saldo (CA-03)', () => {
     const p = await presup({ R3: '10.000.000' });
     const a = await pendiente(p, 'R3', '6.000.000');
     const b = await pendiente(p, 'R3', '6.000.000');
-    const [x, y] = await Promise.all([aprobar(a, contadora), aprobar(b, admin)]);
+    const [x, y] = await Promise.all([aprobar(a, contador), aprobar(b, admin)]);
     expect([x.status, y.status].sort()).toEqual([201, 409]);
     const m = await matriz(p);
     expect(m.por.R3!).toMatchObject({ pendiente: '6000000.00', disponible: '4000000.00' });
@@ -227,21 +227,21 @@ describe('REQ-011 · autorización y reserva de saldo (CA-03)', () => {
 
   it('con matriz de niveles aprueban en orden quienes tienen el rol, personas distintas', async () => {
     const p = await presup({ N1: '100.000.000' });
-    expect((await api(contadora).post('/gastos/niveles', { orden: 1, montoDesde: 0, rol: 'CONTADORA' })).status).toBe(201);
-    const alto = await api(admin).post('/gastos/niveles', { orden: 2, montoDesde: '5.000.000', rol: 'ADMINISTRADORA' });
+    expect((await api(contador).post('/gastos/niveles', { orden: 1, montoDesde: 0, rol: 'CONTADOR' })).status).toBe(201);
+    const alto = await api(admin).post('/gastos/niveles', { orden: 2, montoDesde: '5.000.000', rol: 'ADMINISTRADOR' });
     expect(alto.status).toBe(201);
     expect((await api(asistente).post('/gastos/niveles', { orden: 3, montoDesde: 0, rol: 'CONSEJO' })).status).toBe(403);
     const chico = await pendiente(p, 'N1', '1.000.000');
-    expect((await aprobar(chico, admin)).status).toBe(403); // el nivel 1 es de la contadora
-    expect((await aprobar(chico, contadora)).body.estado).toBe('APROBADO');
+    expect((await aprobar(chico, admin)).status).toBe(403); // el nivel 1 corresponde al contador
+    expect((await aprobar(chico, contador)).body.estado).toBe('APROBADO');
     const grande = await pendiente(p, 'N1', '8.000.000');
-    const n1 = await aprobar(grande, contadora);
+    const n1 = await aprobar(grande, contador);
     expect(n1.body).toMatchObject({ estado: 'PENDIENTE', nivelesAprobados: 1, nivelesTotales: 2 });
     expect((await matriz(p)).por.N1!.pendiente).toBe('1000000.00'); // aún no reserva
-    expect((await aprobar(grande, contadora)).status).toBe(403);
+    expect((await aprobar(grande, contador)).status).toBe(403);
     expect((await aprobar(grande, admin)).body.estado).toBe('APROBADO');
     const det = (await api(admin).get(`/gastos/solicitudes/${grande}`)).body;
-    expect(det.autorizaciones.map((a: { rol: string }) => a.rol)).toEqual(['CONTADORA', 'ADMINISTRADORA']);
+    expect(det.autorizaciones.map((a: { rol: string }) => a.rol)).toEqual(['CONTADOR', 'ADMINISTRADOR']);
     for (const n of (await api(admin).get('/gastos/niveles')).body as { id: string }[]) await api(admin).patch(`/gastos/niveles/${n.id}/desactivar`);
   });
 });
@@ -252,16 +252,16 @@ describe('REQ-011 · ejecución, cancelación y reversos (CA-04)', () => {
     const id = await aprobada(p, 'E1', '3.000.000');
     const sinPermiso = await api(asistente).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '1.000.000' });
     expect(sinPermiso.status).toBe(403);
-    const r = await api(contadora).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '1.000.000', referencia: 'FAC-001' });
+    const r = await api(contador).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '1.000.000', referencia: 'FAC-001' });
     expect(r.body).toMatchObject({ estado: 'PARCIALMENTE_EJECUTADO', pendiente: '2000000.00', ejecutado: '1000000.00' });
     expect((await matriz(p)).por.E1!).toMatchObject({ pendiente: '2000000.00', ejecutado: '1000000.00', disponible: '7000000.00' });
-    const sobra = await api(contadora).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '2.500.000' });
+    const sobra = await api(contador).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '2.500.000' });
     expect(sobra.status).toBe(409);
     expect(JSON.stringify(sobra.body)).toContain('El importe supera el compromiso pendiente');
-    expect((await api(contadora).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '100', referencia: 'FAC-001' })).status).toBe(409); // misma referencia
-    const fin = await api(contadora).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '2.000.000', referencia: 'FAC-002' });
+    expect((await api(contador).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '100', referencia: 'FAC-001' })).status).toBe(409); // misma referencia
+    const fin = await api(contador).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '2.000.000', referencia: 'FAC-002' });
     expect(fin.body.estado).toBe('EJECUTADO');
-    expect((await api(contadora).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '1' })).status).toBe(409);
+    expect((await api(contador).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '1' })).status).toBe(409);
     expect((await matriz(p)).por.E1!).toMatchObject({ pendiente: '0.00', ejecutado: '3000000.00', disponible: '7000000.00' });
   });
 
@@ -269,8 +269,8 @@ describe('REQ-011 · ejecución, cancelación y reversos (CA-04)', () => {
     const p = await presup({ E2: '5.000.000' });
     const id = await aprobada(p, 'E2', '2.000.000');
     const clave = `ejec-${e.sufijo}-0001`;
-    const a = await api(contadora).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '500.000', claveIdempotencia: clave });
-    const b = await api(contadora).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '500.000', claveIdempotencia: clave });
+    const a = await api(contador).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '500.000', claveIdempotencia: clave });
+    const b = await api(contador).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '500.000', claveIdempotencia: clave });
     expect(a.status).toBe(201);
     expect(b.body).toMatchObject({ repetida: true, movimientoId: a.body.movimientoId });
     expect((await matriz(p)).por.E2!.ejecutado).toBe('500000.00');
@@ -279,25 +279,25 @@ describe('REQ-011 · ejecución, cancelación y reversos (CA-04)', () => {
   it('cancelar libera solo lo no ejecutado y conserva lo ejecutado', async () => {
     const p = await presup({ E3: '10.000.000' });
     const id = await aprobada(p, 'E3', '4.000.000');
-    await api(contadora).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '1.000.000' });
-    expect((await api(contadora).post(`/gastos/solicitudes/${id}/cancelar`, { motivo: 'x' })).status).toBe(400);
-    const c = await api(contadora).post(`/gastos/solicitudes/${id}/cancelar`, { motivo: 'Cambio de proveedor' });
+    await api(contador).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '1.000.000' });
+    expect((await api(contador).post(`/gastos/solicitudes/${id}/cancelar`, { motivo: 'x' })).status).toBe(400);
+    const c = await api(contador).post(`/gastos/solicitudes/${id}/cancelar`, { motivo: 'Cambio de proveedor' });
     expect(c.body).toMatchObject({ estado: 'CANCELADO', liberado: '3000000.00', ejecutado: '1000000.00' });
     expect((await matriz(p)).por.E3!).toMatchObject({ pendiente: '0.00', ejecutado: '1000000.00', disponible: '9000000.00' });
-    expect((await api(contadora).post(`/gastos/solicitudes/${id}/cancelar`, { motivo: 'otra vez' })).status).toBe(409);
+    expect((await api(contador).post(`/gastos/solicitudes/${id}/cancelar`, { motivo: 'otra vez' })).status).toBe(409);
   });
 
   it('el reverso exige motivo y permiso, conserva el historial y no se repite', async () => {
     const p = await presup({ E4: '10.000.000' });
     const id = await aprobada(p, 'E4', '3.000.000');
-    const ej = await api(contadora).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '3.000.000' });
+    const ej = await api(contador).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '3.000.000' });
     expect(ej.body.estado).toBe('EJECUTADO');
     const mov = ej.body.movimientoId as string;
     expect((await api(asistente).post(`/gastos/movimientos/${mov}/reversar`, { motivo: 'Error de digitación' })).status).toBe(403);
-    expect((await api(contadora).post(`/gastos/movimientos/${mov}/reversar`, {})).status).toBe(400);
-    const r = await api(contadora).post(`/gastos/movimientos/${mov}/reversar`, { motivo: 'Error de digitación' });
+    expect((await api(contador).post(`/gastos/movimientos/${mov}/reversar`, {})).status).toBe(400);
+    const r = await api(contador).post(`/gastos/movimientos/${mov}/reversar`, { motivo: 'Error de digitación' });
     expect(r.body.estado).toBe('APROBADO');
-    expect((await api(contadora).post(`/gastos/movimientos/${mov}/reversar`, { motivo: 'Otra vez' })).status).toBe(409);
+    expect((await api(contador).post(`/gastos/movimientos/${mov}/reversar`, { motivo: 'Otra vez' })).status).toBe(409);
     expect((await matriz(p)).por.E4!).toMatchObject({ pendiente: '3000000.00', ejecutado: '0.00', disponible: '7000000.00' });
     const det = (await api(admin).get(`/gastos/solicitudes/${id}`)).body;
     expect(det.movimientos.map((m: { tipo: string }) => m.tipo)).toEqual(['COMPROMISO', 'EJECUCION', 'REVERSO_EJECUCION']);
@@ -321,7 +321,7 @@ describe('REQ-011 · modificaciones presupuestales (CA-05)', () => {
     const sol = await api(admin).post(`/gastos/presupuestos/${p.id}/modificaciones`, { tipo: 'TRASLADO', rubroOrigenId: p.rubros.M1, rubroDestinoId: p.rubros.M2, importe: '2.000.000', motivo: 'Mayor consumo de aseo' });
     expect(sol.status).toBe(201);
     expect((await api(admin).post(`/gastos/modificaciones/${sol.body.id}/decision`, { decision: 'APROBADO' })).status).toBe(403);
-    expect((await api(contadora).post(`/gastos/modificaciones/${sol.body.id}/decision`, { decision: 'APROBADO' })).body.estado).toBe('APROBADA');
+    expect((await api(contador).post(`/gastos/modificaciones/${sol.body.id}/decision`, { decision: 'APROBADO' })).body.estado).toBe('APROBADA');
     const m = await matriz(p);
     expect(m.por.M1!.vigente).toBe('8000000.00');
     expect(m.por.M2!.vigente).toBe('7000000.00');
@@ -329,15 +329,15 @@ describe('REQ-011 · modificaciones presupuestales (CA-05)', () => {
     const hist = (await api(admin).get(`/gastos/presupuestos/${p.id}/modificaciones`)).body;
     expect(hist).toHaveLength(1);
     expect(hist[0]).toMatchObject({ tipo: 'TRASLADO', estado: 'APROBADA' });
-    expect((await api(contadora).post(`/gastos/modificaciones/${sol.body.id}/decision`, { decision: 'APROBADO' })).status).toBe(409);
+    expect((await api(contador).post(`/gastos/modificaciones/${sol.body.id}/decision`, { decision: 'APROBADO' })).status).toBe(409);
   });
 
   it('adiciones suben el vigente; no se reduce por debajo de compromisos y ejecución', async () => {
     const p = await presup({ M3: '10.000.000' });
     const id = await aprobada(p, 'M3', '6.000.000');
-    await api(contadora).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '1.000.000' });
+    await api(contador).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '1.000.000' });
     const alta = await api(admin).post(`/gastos/presupuestos/${p.id}/modificaciones`, { tipo: 'ADICION', rubroDestinoId: p.rubros.M3, importe: '2.000.000', motivo: 'Adición por asamblea' });
-    await api(contadora).post(`/gastos/modificaciones/${alta.body.id}/decision`, { decision: 'APROBADO' });
+    await api(contador).post(`/gastos/modificaciones/${alta.body.id}/decision`, { decision: 'APROBADO' });
     expect((await matriz(p)).por.M3!).toMatchObject({ vigente: '12000000.00', disponible: '6000000.00' });
     const mucho = await api(admin).post(`/gastos/presupuestos/${p.id}/modificaciones`, { tipo: 'REDUCCION', rubroOrigenId: p.rubros.M3, importe: '7.000.000', motivo: 'Recorte excesivo' });
     expect(mucho.status).toBe(409);
@@ -347,10 +347,10 @@ describe('REQ-011 · modificaciones presupuestales (CA-05)', () => {
     // un compromiso nuevo entre la solicitud y la aprobación hace fallar la aprobación (validación en servidor)
     const otro = await aprobada(p, 'M3', '1.000.000');
     expect(otro).toBeTruthy();
-    const dec = await api(contadora).post(`/gastos/modificaciones/${ok.body.id}/decision`, { decision: 'APROBADO' });
+    const dec = await api(contador).post(`/gastos/modificaciones/${ok.body.id}/decision`, { decision: 'APROBADO' });
     expect(dec.status).toBe(409);
-    expect((await api(contadora).post(`/gastos/modificaciones/${ok.body.id}/decision`, { decision: 'RECHAZADO' })).status).toBe(400);
-    expect((await api(contadora).post(`/gastos/modificaciones/${ok.body.id}/decision`, { decision: 'RECHAZADO', motivo: 'Ya no hay saldo' })).body.estado).toBe('RECHAZADA');
+    expect((await api(contador).post(`/gastos/modificaciones/${ok.body.id}/decision`, { decision: 'RECHAZADO' })).status).toBe(400);
+    expect((await api(contador).post(`/gastos/modificaciones/${ok.body.id}/decision`, { decision: 'RECHAZADO', motivo: 'Ya no hay saldo' })).body.estado).toBe('RECHAZADA');
   });
 
   it('valida los datos de cada tipo', async () => {
@@ -367,19 +367,19 @@ describe('REQ-011 · tablero, conciliación, reportes y cierre (CA-06, CA-07)', 
     const p = await presup({ T1: '10.000.000', T2: '10.000.000' });
     await aprobada(p, 'T1', '8.500.000');
     await aprobada(p, 'T2', '9.700.000');
-    const t = (await api(contadora).get(`/gastos/tablero?presupuestoId=${p.id}`)).body;
+    const t = (await api(contador).get(`/gastos/tablero?presupuestoId=${p.id}`)).body;
     expect(t.total).toMatchObject({ vigente: '20000000.00', pendiente: '18200000.00', disponible: '1800000.00' });
     expect(t.solicitudesPorEstado.APROBADO).toBe(2);
     const niveles = Object.fromEntries(t.alertas.map((a: { codigo: string; alerta: string }) => [a.codigo, a.alerta]));
     expect(niveles).toEqual({ T1: 'ALERTA', T2: 'CRITICO' });
-    const c = (await api(contadora).get(`/gastos/presupuestos/${p.id}/conciliacion`)).body;
+    const c = (await api(contador).get(`/gastos/presupuestos/${p.id}/conciliacion`)).body;
     expect(c).toMatchObject({ cuadra: true, totalVigente: '20000000.00' });
   });
 
   it('exporta la matriz a Excel con permiso y la exportación queda auditada', async () => {
     const p = await presup({ X1: '1.000.000' });
     expect((await api(asistente).getBin(`/gastos/presupuestos/${p.id}/matriz.xlsx`)).status).toBe(403);
-    const r = await api(contadora).getBin(`/gastos/presupuestos/${p.id}/matriz.xlsx`);
+    const r = await api(contador).getBin(`/gastos/presupuestos/${p.id}/matriz.xlsx`);
     expect(r.status).toBe(200);
     const filas = XLSX.utils.sheet_to_json<Record<string, string>>(XLSX.read(r.body, { type: 'buffer' }).Sheets[XLSX.read(r.body, { type: 'buffer' }).SheetNames[0]!]!);
     expect(filas.at(-1)).toMatchObject({ Rubro: 'TOTAL' });
@@ -389,15 +389,15 @@ describe('REQ-011 · tablero, conciliación, reportes y cierre (CA-06, CA-07)', 
   it('el historial de movimientos concilia con la matriz, va en el Excel y respeta la copropiedad', async () => {
     const p = await presup({ H1: '10.000.000' });
     const id = await aprobada(p, 'H1', '3.000.000');
-    await api(contadora).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '1.000.000', referencia: 'FAC-H1' });
-    const r = await api(contadora).get(`/gastos/presupuestos/${p.id}/movimientos`);
+    await api(contador).post(`/gastos/solicitudes/${id}/ejecuciones`, { importe: '1.000.000', referencia: 'FAC-H1' });
+    const r = await api(contador).get(`/gastos/presupuestos/${p.id}/movimientos`);
     expect(r.status).toBe(200);
     expect(r.body.map((m: { tipo: string }) => m.tipo)).toEqual(['EJECUCION', 'COMPROMISO']);
     expect(r.body[0]).toMatchObject({ importe: '1000000.00', referencia: 'FAC-H1', rubro: { codigo: 'H1' }, solicitudId: id, reversada: false });
     expect(r.body[0].solicitud).toMatch(/^GAS-/);
     expect((await api(operaciones).get(`/gastos/presupuestos/${p.id}/movimientos`)).status).toBe(403);
     expect((await api(adminB, B).get(`/gastos/presupuestos/${p.id}/movimientos`)).status).toBe(404);
-    const x = await api(contadora).getBin(`/gastos/presupuestos/${p.id}/matriz.xlsx`);
+    const x = await api(contador).getBin(`/gastos/presupuestos/${p.id}/matriz.xlsx`);
     const libro = XLSX.read(x.body, { type: 'buffer' });
     expect(libro.SheetNames).toContain('Movimientos');
     expect(XLSX.utils.sheet_to_json(libro.Sheets.Movimientos!)).toHaveLength(2);
@@ -406,26 +406,26 @@ describe('REQ-011 · tablero, conciliación, reportes y cierre (CA-06, CA-07)', 
   it('el cierre exige resolver pendientes y el tratamiento de compromisos; luego «Vigencia cerrada» bloquea', async () => {
     const p = await presup({ C1: '10.000.000' });
     const abierta = await aprobada(p, 'C1', '3.000.000');
-    await api(contadora).post(`/gastos/solicitudes/${abierta}/ejecuciones`, { importe: '1.000.000' });
+    await api(contador).post(`/gastos/solicitudes/${abierta}/ejecuciones`, { importe: '1.000.000' });
     const enEspera = await pendiente(p, 'C1', '500.000');
     const url = `/gastos/presupuestos/${p.id}/cerrar`;
-    expect((await api(contadora).post(url, {})).status).toBe(400); // falta confirmar la conciliación
+    expect((await api(contador).post(url, {})).status).toBe(400); // falta confirmar la conciliación
     expect((await api(asistente).post(url, { conciliado: true })).status).toBe(403);
-    const pend = await api(contadora).post(url, { conciliado: true, tratamientoCompromisos: 'LIBERAR' });
+    const pend = await api(contador).post(url, { conciliado: true, tratamientoCompromisos: 'LIBERAR' });
     expect(pend.status).toBe(409); // hay una solicitud pendiente de decisión
-    await api(contadora).post(`/gastos/solicitudes/${enEspera}/decision`, { decision: 'RECHAZADO', motivo: 'Se difiere' });
-    const sin = await api(contadora).post(url, { conciliado: true });
+    await api(contador).post(`/gastos/solicitudes/${enEspera}/decision`, { decision: 'RECHAZADO', motivo: 'Se difiere' });
+    const sin = await api(contador).post(url, { conciliado: true });
     expect(sin.status).toBe(409); // compromiso abierto sin tratamiento
-    const ok = await api(contadora).post(url, { conciliado: true, tratamientoCompromisos: 'LIBERAR' });
+    const ok = await api(contador).post(url, { conciliado: true, tratamientoCompromisos: 'LIBERAR' });
     expect(ok.body).toMatchObject({ estado: 'CERRADO', compromisosLiberados: 1 });
     expect((await matriz(p)).por.C1!).toMatchObject({ pendiente: '0.00', ejecutado: '1000000.00', disponible: '9000000.00' });
     expect((await api(admin).get(`/gastos/solicitudes/${abierta}`)).body.estado).toBe('EJECUTADO');
     const bloqueo = await api(asistente).post('/gastos/solicitudes', { presupuestoId: p.id, rubroId: p.rubros.C1, concepto: 'Gasto tardío', monto: 100, responsableId: asistente.id });
     expect(bloqueo.status).toBe(409);
     expect(JSON.stringify(bloqueo.body)).toContain('Vigencia cerrada');
-    expect((await api(contadora).post(`/gastos/solicitudes/${abierta}/ejecuciones`, { importe: 1 })).status).toBe(409);
+    expect((await api(contador).post(`/gastos/solicitudes/${abierta}/ejecuciones`, { importe: 1 })).status).toBe(409);
     expect((await api(admin).post(`/gastos/presupuestos/${p.id}/modificaciones`, { tipo: 'ADICION', rubroDestinoId: p.rubros.C1, importe: 1, motivo: 'tardía' })).status).toBe(409);
-    expect((await api(contadora).post(url, { conciliado: true })).status).toBe(409);
+    expect((await api(contador).post(url, { conciliado: true })).status).toBe(409);
   });
 
   it('integra proveedor y contrato (REQ-010): contrato vigente y proveedor consistente', async () => {

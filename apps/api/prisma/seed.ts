@@ -14,9 +14,9 @@ const condominios = [
 ];
 
 const usuarios: { email: string; nombre: string; rol: Rol }[] = [
-  { email: 'administradora@demo.test', nombre: 'Ana Administradora', rol: 'ADMINISTRADORA' },
+  { email: 'administrador@demo.test', nombre: 'Ana Gómez', rol: 'ADMINISTRADOR' },
   { email: 'asistente@demo.test', nombre: 'Andrés Asistente', rol: 'ASISTENTE' },
-  { email: 'contadora@demo.test', nombre: 'Carla Contadora', rol: 'CONTADORA' },
+  { email: 'contador@demo.test', nombre: 'Carla Ruiz', rol: 'CONTADOR' },
   { email: 'juridico@demo.test', nombre: 'Julio Jurídico', rol: 'ASESOR_JURIDICO' },
   { email: 'operaciones@demo.test', nombre: 'Óscar Operaciones', rol: 'OPERACIONES' },
   { email: 'consejo@demo.test', nombre: 'Clara Consejo', rol: 'CONSEJO' },
@@ -42,6 +42,16 @@ async function main() {
       esSuperadmin: true,
     },
   });
+
+  // Bases locales sembradas antes del renombrado de roles: se conserva el usuario y se le cambia el correo.
+  for (const [anterior, correo] of [
+    ['administradora@demo.test', 'administrador@demo.test'],
+    ['contadora@demo.test', 'contador@demo.test'],
+  ] as const) {
+    if (await prisma.usuario.findUnique({ where: { email: correo } })) continue;
+    const { nombre } = usuarios.find((u) => u.email === correo)!;
+    await prisma.usuario.updateMany({ where: { email: anterior }, data: { email: correo, nombre } });
+  }
 
   for (const u of usuarios) {
     const usuario = await prisma.usuario.upsert({
@@ -73,11 +83,11 @@ async function main() {
       condominioId_usuarioId_rol: {
         condominioId: otro!.id,
         usuarioId: otroAdmin.id,
-        rol: 'ADMINISTRADORA',
+        rol: 'ADMINISTRADOR',
       },
     },
     update: {},
-    create: { condominioId: otro!.id, usuarioId: otroAdmin.id, rol: 'ADMINISTRADORA' },
+    create: { condominioId: otro!.id, usuarioId: otroAdmin.id, rol: 'ADMINISTRADOR' },
   });
 
   console.log(

@@ -19,7 +19,7 @@ let A: string;
 let sa: { id: string; token: string };
 let admin: { token: string };
 let asistente: { id: string; email: string };
-let contadora: { id: string; email: string };
+let contador: { id: string; email: string };
 
 const api = (token: string) => ({
   get: (p: string) => e.http.get(`/api/v1${p}`).set(bearer(token)),
@@ -44,15 +44,15 @@ beforeAll(async () => {
   admin = await iniciarSesion(
     e,
     await crearUsuario(e, 'param-admin', {
-      roles: [{ condominioId: A, rol: 'ADMINISTRADORA' }],
+      roles: [{ condominioId: A, rol: 'ADMINISTRADOR' }],
       mfa: true,
     }),
   );
   asistente = await crearUsuario(e, 'param-asistente', {
     roles: [{ condominioId: A, rol: 'ASISTENTE' }],
   });
-  contadora = await crearUsuario(e, 'param-contadora', {
-    roles: [{ condominioId: A, rol: 'CONTADORA' }],
+  contador = await crearUsuario(e, 'param-contador', {
+    roles: [{ condominioId: A, rol: 'CONTADOR' }],
   });
 });
 afterAll(async () => {
@@ -102,7 +102,7 @@ describe('Parámetros generales: acceso', () => {
 describe('Regla por usuario con el control global encendido', () => {
   it('sin ajuste individual se conserva la regla por rol', async () => {
     expect((await login(asistente.email)).body.mfaRequerido).toBe(false);
-    expect((await login(contadora.email)).body.mfaRequerido).toBe(true);
+    expect((await login(contador.email)).body.mfaRequerido).toBe(true);
   });
 
   it('"Obligatorio" exige 2FA a un rol que no lo exige y obliga a registrarlo', async () => {
@@ -120,12 +120,12 @@ describe('Regla por usuario con el control global encendido', () => {
   });
 
   it('"No exigir" libera a un rol que sí lo exige', async () => {
-    expect((await fijarUsuario(contadora.id, 'NO_REQUERIDO')).status).toBe(200);
-    const r = await login(contadora.email);
+    expect((await fijarUsuario(contador.id, 'NO_REQUERIDO')).status).toBe(200);
+    const r = await login(contador.email);
     expect(r.body.mfaRequerido).toBe(false);
     const sesion = await e.http.get('/api/v1/auth/yo').set(bearer(r.body.accessToken));
     expect(sesion.body.mfa).toMatchObject({ requerido: false, verificado: false });
-    expect(await fila(contadora.id)).toMatchObject({
+    expect(await fila(contador.id)).toMatchObject({
       mfaPolitica: 'NO_REQUERIDO',
       mfaRequerido: false,
       mfaMotivo: 'USUARIO_EXENTO',
@@ -134,9 +134,9 @@ describe('Regla por usuario con el control global encendido', () => {
 
   it('volver a "Según su rol" restaura la regla de siempre', async () => {
     await fijarUsuario(asistente.id, 'HEREDAR');
-    await fijarUsuario(contadora.id, 'HEREDAR');
+    await fijarUsuario(contador.id, 'HEREDAR');
     expect((await login(asistente.email)).body.mfaRequerido).toBe(false);
-    expect((await login(contadora.email)).body.mfaRequerido).toBe(true);
+    expect((await login(contador.email)).body.mfaRequerido).toBe(true);
   });
 });
 
@@ -149,7 +149,7 @@ describe('La regla global prima', () => {
 
     const a = await login(asistente.email);
     expect(a.body.mfaRequerido).toBe(false);
-    const privilegiado = await login(contadora.email); // rol que normalmente lo exige
+    const privilegiado = await login(contador.email); // rol que normalmente lo exige
     expect(privilegiado.body.mfaRequerido).toBe(false);
     expect((await finanzas(privilegiado.body.accessToken)).status).toBe(200);
     expect((await finanzas(a.body.accessToken)).status).toBe(200);
@@ -163,17 +163,17 @@ describe('La regla global prima', () => {
   });
 
   it('apagado: el ajuste individual se puede guardar pero no se aplica', async () => {
-    expect((await fijarUsuario(contadora.id, 'OBLIGATORIO')).status).toBe(200);
-    expect((await login(contadora.email)).body.mfaRequerido).toBe(false);
+    expect((await fijarUsuario(contador.id, 'OBLIGATORIO')).status).toBe(200);
+    expect((await login(contador.email)).body.mfaRequerido).toBe(false);
   });
 
   it('encendido de nuevo: vuelve a regir lo individual', async () => {
-    await fijarUsuario(contadora.id, 'NO_REQUERIDO');
+    await fijarUsuario(contador.id, 'NO_REQUERIDO');
     expect((await fijarGlobal(true)).body).toMatchObject({ global: true });
     expect((await login(asistente.email)).body.mfaRequerido).toBe(true); // obligatorio individual
-    expect((await login(contadora.email)).body.mfaRequerido).toBe(false); // exento individual
+    expect((await login(contador.email)).body.mfaRequerido).toBe(false); // exento individual
     await fijarUsuario(asistente.id, 'HEREDAR');
-    await fijarUsuario(contadora.id, 'HEREDAR');
+    await fijarUsuario(contador.id, 'HEREDAR');
   });
 
   it('renovar la sesión aplica el cambio sin volver a iniciar sesión', async () => {

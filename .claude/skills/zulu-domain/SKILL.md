@@ -22,7 +22,7 @@ Fuente de verdad: `docs/requirements/especificaciones.md` (resumen) y el PDF en 
 
 ## Roles y permisos
 
-Roles: `SUPERADMIN_ZULU, ADMINISTRADORA, ASISTENTE, CONTADORA, ASESOR_JURIDICO, OPERACIONES, CONSEJO` (enum Prisma `Rol` + `packages/shared/src/roles.ts`, mantener sincronizados).
+Roles: `SUPERADMIN_ZULU, ADMINISTRADOR, ASISTENTE, CONTADOR, ASESOR_JURIDICO, OPERACIONES, CONSEJO` (enum Prisma `Rol` + `packages/shared/src/roles.ts`, mantener sincronizados).
 Permiso = (condominio, área, acción, expediente?) con acciones `leer|crear|editar|aprobar|exportar|eliminar`. Denegar por defecto. Superadmin accede de forma excepcional **y auditada**.
 
 ## Glosario

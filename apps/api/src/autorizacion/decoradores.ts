@@ -10,7 +10,7 @@ export interface MetaPermiso {
 }
 
 export interface MetaCondominio {
-  /** Gestión de membresías/permisos: solo ADMINISTRADORA del condominio o superadmin. */
+  /** Gestión de membresías/permisos: solo ADMINISTRADOR del condominio o superadmin. */
   gestion?: boolean;
 }
 

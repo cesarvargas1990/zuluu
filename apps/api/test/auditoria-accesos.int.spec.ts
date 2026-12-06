@@ -49,7 +49,7 @@ describe('Requisito: eventos auditados', () => {
 
   it('revocar una concesión registra antes y después', async () => {
     const admin = await crearUsuario(e, 'aud-admin', {
-      roles: [{ condominioId: A, rol: 'ADMINISTRADORA' }],
+      roles: [{ condominioId: A, rol: 'ADMINISTRADOR' }],
       mfa: true,
     });
     const asis = await crearUsuario(e, 'aud-asis', {
@@ -73,7 +73,7 @@ describe('Requisito: eventos auditados', () => {
 
   it('cambio y auditoría son atómicos: si la auditoría falla, el cambio no se aplica', async () => {
     const admin = await crearUsuario(e, 'aud-atom', {
-      roles: [{ condominioId: A, rol: 'ADMINISTRADORA' }],
+      roles: [{ condominioId: A, rol: 'ADMINISTRADOR' }],
       mfa: true,
     });
     const asis = await crearUsuario(e, 'aud-atom2', {

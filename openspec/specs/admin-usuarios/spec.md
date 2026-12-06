@@ -6,9 +6,9 @@
 
 Los endpoints y pantallas de administración MUST estar disponibles solo para superadmin con MFA verificado.
 
-#### Escenario: Administradora de condominio
+#### Escenario: Administrador de condominio
 
-- DADO una ADMINISTRADORA sin bandera de superadmin
+- DADO un ADMINISTRADOR sin bandera de superadmin
 - CUANDO llama a cualquier endpoint `/admin/*`
 - ENTONCES responde 403 y no ve la sección en el menú
 
@@ -29,8 +29,8 @@ Al crear un usuario (nombre, email, roles opcionales por condominio) el sistema 
 #### Escenario: Usuario nuevo con rol
 
 - DADO el condominio A
-- CUANDO el superadmin crea "Nora" con rol CONTADORA en A
-- ENTONCES Nora existe, tiene membresía CONTADORA en A, recibe un correo con el enlace y los pasos (definir contraseña, ingresar, configurar verificación en dos pasos) y la respuesta indica `correoEnviado: true`
+- CUANDO el superadmin crea "Nora" con rol CONTADOR en A
+- ENTONCES Nora existe, tiene membresía CONTADOR en A, recibe un correo con el enlace y los pasos (definir contraseña, ingresar, configurar verificación en dos pasos) y la respuesta indica `correoEnviado: true`
 
 #### Escenario: Email ya registrado
 
@@ -51,7 +51,7 @@ El superadmin MUST poder asignar un rol en cualquier condominio, cambiarlo y des
 #### Escenario: Asignar rol
 
 - DADO un usuario sin roles
-- CUANDO se le asigna ADMINISTRADORA en A
+- CUANDO se le asigna ADMINISTRADOR en A
 - ENTONCES su próximo ingreso muestra A y exige MFA
 
 ### Requisito: Estado del usuario

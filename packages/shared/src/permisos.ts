@@ -21,7 +21,7 @@ const todasLasAreas = (acciones: readonly Accion[]): MatrizRol =>
  * Las concesiones y restricciones explícitas por membresía se aplican encima.
  */
 export const MATRIZ_PERMISOS: Readonly<Record<Rol, MatrizRol>> = {
-  ADMINISTRADORA: todasLasAreas(TODAS),
+  ADMINISTRADOR: todasLasAreas(TODAS),
   ASISTENTE: {
     '01': LCE,
     '03': LCE,
@@ -34,7 +34,7 @@ export const MATRIZ_PERMISOS: Readonly<Record<Rol, MatrizRol>> = {
     // Registra pagos y consulta su estado; no verifica ni anula (REQ-003).
     '02': LC,
   },
-  CONTADORA: {
+  CONTADOR: {
     '02': ['leer', 'crear', 'editar', 'aprobar', 'exportar'],
     '01': L,
     '03': L,
@@ -47,8 +47,8 @@ export const MATRIZ_PERMISOS: Readonly<Record<Rol, MatrizRol>> = {
 
 /** Roles que exigen MFA (además del superadministrador ZULU). */
 export const ROLES_CON_MFA: ReadonlySet<Rol> = new Set<Rol>([
-  'ADMINISTRADORA',
-  'CONTADORA',
+  'ADMINISTRADOR',
+  'CONTADOR',
   'ASESOR_JURIDICO',
 ]);
 

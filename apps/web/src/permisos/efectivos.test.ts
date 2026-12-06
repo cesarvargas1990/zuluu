@@ -10,7 +10,7 @@ const p = (
 
 describe('permisosEfectivos', () => {
   it('sin explícitos devuelve la matriz del rol con origen "rol"', () => {
-    expect(permisosEfectivos('CONTADORA', '01', [])).toEqual([{ accion: 'leer', origen: 'rol' }]);
+    expect(permisosEfectivos('CONTADOR', '01', [])).toEqual([{ accion: 'leer', origen: 'rol' }]);
   });
 
   it('una concesión agrega la acción con origen "concedido"', () => {
@@ -20,7 +20,7 @@ describe('permisosEfectivos', () => {
   });
 
   it('una restricción quita la acción aunque el rol la tenga', () => {
-    const r = permisosEfectivos('ADMINISTRADORA', '04', [p('eliminar', 'RESTRINGIR')]);
+    const r = permisosEfectivos('ADMINISTRADOR', '04', [p('eliminar', 'RESTRINGIR')]);
     expect(r.map((x) => x.accion)).not.toContain('eliminar');
     expect(r).toHaveLength(5);
   });

@@ -145,7 +145,7 @@ export function AdminParametros() {
           <p className="text-body-secondary mb-0">
             {global === false
               ? 'El control general está apagado: los ajustes se guardan pero no se aplican hasta encenderlo.'
-              : '«Según su rol» conserva la regla de siempre: administradoras, contadoras, asesores jurídicos y el superadministrador la usan; el resto no. Cambie el ajuste para exigirla u omitirla a una persona.'}
+              : '«Según su rol» conserva la regla de siempre: administradores, contadores, asesores jurídicos y el superadministrador la usan; el resto no. Cambie el ajuste para exigirla u omitirla a una persona.'}
           </p>
         </Card.Header>
         {global === false && (

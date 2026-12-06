@@ -6,9 +6,9 @@ import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
 
 const yoAdmin = yoDe({
   id: 'admin',
-  nombre: 'Ana Administradora',
+  nombre: 'Ana Gómez',
   mfa: { requerido: true, configurado: true, verificado: true },
-  condominios: [{ condominioId: 'c1', razonSocial: 'Las Palmas', rol: 'ADMINISTRADORA' }],
+  condominios: [{ condominioId: 'c1', razonSocial: 'Las Palmas', rol: 'ADMINISTRADOR' }],
 });
 
 const membresia = (
@@ -39,8 +39,8 @@ function servidorAdmin() {
 beforeEach(() => {
   localStorage.clear();
   lista = [
-    membresia('m-admin', 'Ana Administradora', 'ADMINISTRADORA', {
-      usuario: { id: 'admin', email: 'ana@demo.test', nombre: 'Ana Administradora', activo: true },
+    membresia('m-admin', 'Ana Gómez', 'ADMINISTRADOR', {
+      usuario: { id: 'admin', email: 'ana@demo.test', nombre: 'Ana Gómez', activo: true },
     }),
     membresia('m-asis', 'Andrés Asistente', 'ASISTENTE'),
   ];
@@ -84,14 +84,14 @@ describe('Personas y permisos', () => {
     await u.click(await screen.findByRole('button', { name: 'Agregar persona' }));
     await u.type(screen.getByLabelText('Nombre completo'), 'Nora Nueva');
     await u.type(screen.getByLabelText('Email'), 'nora@demo.test');
-    await u.selectOptions(screen.getByLabelText('Rol'), 'CONTADORA');
+    await u.selectOptions(screen.getByLabelText('Rol'), 'CONTADOR');
     await u.click(screen.getByRole('button', { name: 'Guardar persona' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Nora Nueva recibirá un correo');
     expect(await screen.findByText('Nora Nueva')).toBeInTheDocument();
     expect(s.llamadas.find((l) => l.clave === 'POST /membresias')?.cuerpo).toEqual({
       nombre: 'Nora Nueva',
       email: 'nora@demo.test',
-      rol: 'CONTADORA',
+      rol: 'CONTADOR',
     });
   });
 

@@ -19,7 +19,7 @@ describe('decidirMfa: la regla global prima sobre la individual', () => {
     expect(
       decidirMfa({ ...base, global: false, esSuperadmin: true, politica: 'OBLIGATORIO' }).requerido,
     ).toBe(false);
-    expect(decidirMfa({ ...base, global: false, roles: ['ADMINISTRADORA'] }).requerido).toBe(false);
+    expect(decidirMfa({ ...base, global: false, roles: ['ADMINISTRADOR'] }).requerido).toBe(false);
   });
 
   it('global encendido: lo individual decide', () => {
@@ -27,7 +27,7 @@ describe('decidirMfa: la regla global prima sobre la individual', () => {
       requerido: true,
       motivo: 'USUARIO_OBLIGATORIO',
     });
-    expect(decidirMfa({ ...base, politica: 'NO_REQUERIDO', roles: ['ADMINISTRADORA'] })).toEqual({
+    expect(decidirMfa({ ...base, politica: 'NO_REQUERIDO', roles: ['ADMINISTRADOR'] })).toEqual({
       requerido: false,
       motivo: 'USUARIO_EXENTO',
     });
@@ -38,7 +38,7 @@ describe('decidirMfa: la regla global prima sobre la individual', () => {
 
   it('global encendido sin ajuste individual: se conserva la regla por rol de siempre', () => {
     expect(decidirMfa({ ...base, esSuperadmin: true })).toEqual({ requerido: true, motivo: 'ROL' });
-    for (const rol of ['ADMINISTRADORA', 'CONTADORA', 'ASESOR_JURIDICO'] as const) {
+    for (const rol of ['ADMINISTRADOR', 'CONTADOR', 'ASESOR_JURIDICO'] as const) {
       expect(decidirMfa({ ...base, roles: [rol] })).toEqual({ requerido: true, motivo: 'ROL' });
     }
     for (const rol of ['ASISTENTE', 'OPERACIONES', 'CONSEJO'] as const) {
@@ -47,6 +47,6 @@ describe('decidirMfa: la regla global prima sobre la individual', () => {
         motivo: 'NINGUNO',
       });
     }
-    expect(decidirMfa({ ...base, roles: ['ASISTENTE', 'CONTADORA'] }).requerido).toBe(true);
+    expect(decidirMfa({ ...base, roles: ['ASISTENTE', 'CONTADOR'] }).requerido).toBe(true);
   });
 });

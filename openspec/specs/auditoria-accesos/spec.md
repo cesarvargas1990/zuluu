@@ -29,7 +29,7 @@ El sistema MUST registrar en la bitácora, con actor, fecha, acción, objeto, IP
 
 #### Escenario: Cambio de permisos con antes/después
 
-- DADO una ADMINISTRADORA que revoca una concesión
+- DADO un ADMINISTRADOR que revoca una concesión
 - CUANDO la operación termina
 - ENTONCES el registro contiene el estado anterior y el nuevo
 
@@ -56,7 +56,7 @@ Los eventos de un condominio MUST ser visibles solo en su contexto; los eventos 
 #### Escenario: Consulta desde otro condominio
 
 - DADO eventos del condominio A
-- CUANDO una ADMINISTRADORA de B consulta la bitácora
+- CUANDO un ADMINISTRADOR de B consulta la bitácora
 - ENTONCES no ve eventos de A
 
 ### Requisito: Datos sensibles fuera de la bitácora
