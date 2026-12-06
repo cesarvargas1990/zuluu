@@ -1,0 +1,105 @@
+# ZULU ADMIN · Pendientes generales por módulo
+
+Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendiente (tachar con fecha) o cuando un cambio nuevo deja brechas. Cada ítem tiene un código estable (`P-…`) para citarlo en tareas de TodoTask.
+
+**Cómo leerlo:** *Implementado* = código y pruebas locales completos. *Desplegado* = en https://cesarvargas.tech/zulu. *Aceptado* = validado por ZULU / piloto Majagua (ningún módulo está aceptado todavía). Los cambios archivados están en `openspec/changes/archive/` y sus especificaciones vigentes en `openspec/specs/`.
+
+## 0. Estado de un vistazo
+
+| Módulo | TodoTask | Implementado | Desplegado | Aceptado | SDD |
+|---|---|---|---|---|---|
+| Acceso, roles, permisos, usuarios, membresías, 2FA | — | Sí | Sí | Parcial (matriz en borrador) | Archivado (parametros-mfa sin archivar) |
+| REQ-003 Recaudos | — | Sí | Sí | No | Activo (falta verify/archivo) |
+| REQ-004 Cartera | — | Sí | Sí | No | Activo (4.3, 4.4 abiertas) |
+| REQ-005 Cuentas de cobro | TT-27 En proceso | Sí (sin pruebas automáticas) | Sí | No | Activo |
+| REQ-006 Gestión documental | TT-28 Finalizada* | Sí | Sí | No | Activo (3.1–3.5 abiertas) |
+| REQ-007 Ambiental y aguas | — | Sí (sin pruebas de integración) | Sí | No | Activo (3.2–3.5 abiertas) |
+| REQ-008 Jurídica | TT-35 En proceso | Sí | Sí (2026-12-05) | No | **Archivado 2026-12-06** |
+| REQ-009 PQRS | TT-37 Finalizada* | Sí | Sí (2026-12-05) | No | **Archivado 2026-12-06** |
+| REQ-010 Contratos de proveedores | TT-38 Finalizada* | Sí | Sí (2026-12-06) | No | **Archivado 2026-12-06** |
+| REQ-011 Gastos y presupuestos | TT-39 En proceso | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
+
+\* «Finalizada» en TodoTask se marcó por decisión del usuario sin aceptación de ZULU en producción.
+
+## 1. Transversales (afectan a varios módulos)
+
+| Código | Pendiente | Detalle / acción |
+|---|---|---|
+| P-GEN-1 | Matriz de permisos en borrador | `packages/shared/src/permisos.ts` debe validarse con ZULU, en particular: Consejo sin áreas 03/04/08 (solo 06), asesor jurídico solo 03/04 (+02 lectura), rol Auditor inexistente (REQ-008/010 lo mencionan), ASISTENTE sin `aprobar`. |
+| P-GEN-2 | Rama sin integrar | `cesarvargas1990/tareas` está 8 commits por delante de `main` y subida a origin; no hay PR ni fusión. Producción se despliega por rsync desde esta rama. Decidir PR/merge. |
+| P-GEN-3 | Recorridos autenticados en producción | Producción tiene un solo condominio de prueba con 3 administradores; el superadmin no ve módulos de negocio. Hacer el recorrido real (alta, flujo, cierre) de REQ-006, 007, 008, 009 y 010 entrando como administradora, idealmente con un segundo condominio para verificar aislamiento. |
+| P-GEN-4 | Pruebas E2E (Playwright) | Sin E2E de cartera, jurídico, PQRS ni contratos. Solo existen administradora/asistente/mfa/superadmin. |
+| P-GEN-5 | Alertas sin ejecución programada | No hay scheduler. Jurídico: solo agenda/tablero. Contratos: botón «Procesar alertas». PQRS: solo semáforo. Falta decidir un cron/cola y notificaciones por correo/WhatsApp. |
+| P-GEN-6 | Política de retención documental | Sin definir (REQ-006 §11, REQ-008 §11, REQ-010 §11). |
+| P-GEN-7 | Despliegue manual | `.github/` (workflow) sin seguimiento en git y sin secretos en Actions (`ZULU_HOST`, `ZULU_SSH_USER`, `ZULU_SSH_KEY`, `ZULU_KNOWN_HOSTS`). El despliegue es rsync + compose a mano. |
+| P-GEN-8 | Auditoría con hueco | Un cambio de clave hecho directo en BD (2026-11-19) no dejó evento de auditoría; esa persona debería cambiarla con «Olvidé mi contraseña». |
+| P-GEN-9 | Archivos solo en el servidor | Documentos en almacenamiento local del servidor (decisión del usuario). Sin copia externa ni prueba de restauración (ver P-DOC-3). |
+| P-GEN-10 | 4 avisos de lint | `react-refresh/only-export-components` (p. ej. `SesionProvider.tsx`). No bloquean. |
+| P-GEN-11 | Integración finanzas↔módulos | Contratos no se vinculan a pagos/cuentas por pagar/presupuesto (no existe ese vínculo en finanzas); jurídico solo referencia cartera en lectura. |
+| P-GEN-12 | Reglas de dominio a confirmar con ZULU | Plazos legales de PQRS, anticipaciones de alerta de contratos (60/30/15/7), categorías documentales, reglas de renovación y liquidación, garantías exigibles. **Ningún término legal está precargado a propósito.** |
+
+## 2. Por módulo
+
+### Acceso, usuarios y 2FA
+- **P-ACC-1** `parametros-mfa` quedó con solo `specs/` (sin proposal/design/tasks): completar artefactos y archivar.
+- **P-ACC-2** REQ-002 propietarios: importación real de propietarios y `POST /unidades` tras el arreglo del 500 (`Prisma.Decimal` en auditoría) no se reverificaron en producción.
+
+### REQ-003 Recaudos
+- **P-REC-1** Sin `verify-report.md` ni archivo; correr `/sdd-verify` y `/sdd-archive`.
+- **P-REC-2** Validación de ZULU (flujo de verificación/anulación, importación Excel).
+
+### REQ-004 Cartera (`docs/requerimientos/REQ-004-estado-implementacion.md`)
+- **P-CAR-1** Tarea 4.3: pruebas E2E de Playwright (no se ejecutaron).
+- **P-CAR-2** Tarea 4.4: validar con ZULU los 6 supuestos: aprobación de ajustes por otra persona, **intereses de mora no calculados** (RN-11), orden de imputación, **saldo a favor no aplicable a una obligación** (hoy por ajuste crédito), conceptos/periodicidad, corte histórico.
+
+### REQ-005 Cuentas de cobro (TT-27, sigue «En proceso»)
+- **P-COB-1** Sin pruebas automáticas (incumple `strict-tdd-mode`): faltan aislamiento entre copropiedades, consecutivo concurrente, duplicados y anulación.
+- **P-COB-2** `ENVIADO` se muestra cuando SMTP acepta; debería decir «Aceptado por el servidor de correo» (`cuentas-cobro.service.ts` ~552).
+- **P-COB-3** Filtros de historial solo en el navegador (el API `listar()` no filtra); «Aprobar y emitir» e «Historial» muestran la misma tabla.
+- **P-COB-4** `BORRADORES_GENERADOS` se ve crudo en el selector; la tabla tapa el botón Anular en pantallas anchas; no hay aprobar/emitir en lote.
+- **P-COB-5** Sin verificar: PDF y aprobar/emitir/anular reales (crean consecutivos que no se borran: probar en local con datos demo, no en producción).
+
+### REQ-006 Gestión documental (`openspec/changes/req006-gestion-documental/tasks.md`)
+- **P-DOC-1** 3.1 aceptación funcional/permisos/RLS en entorno desplegado; 3.5 comprobación autenticada.
+- **P-DOC-2** 3.2 verificar aislamiento entre dos condominios y perfiles restringidos.
+- **P-DOC-3** 3.3 probar restauración completa de metadatos + binarios en entorno aislado.
+- **P-DOC-4** 3.4 validación de Gerencia ZULU y aceptación del piloto Majagua.
+- **P-DOC-5** Diferidos: OCR y búsqueda avanzada. La comparación de versiones (HU-05) solo muestra metadatos y conteo de líneas del texto extraído, sin diff de contenido.
+- **P-DOC-6** Combos de Responsable/Propietario/Unidad desplegados sin confirmar con sesión autenticada que listan las opciones de la copropiedad.
+
+### REQ-007 Ambiental y aguas
+- **P-AMB-1** 3.2 No hay pruebas de integración propias (RLS, roles, adjuntos, plazos, separación de seis expedientes): es la brecha técnica más importante del módulo.
+- **P-AMB-2** 3.3 demostrar flujos de aceptación en entorno de prueba; 3.5 verificar flujo autenticado y archivos en producción.
+- **P-AMB-3** 3.4 aprobación de Gerencia ZULU y validación de antecedentes por administración/asesoría (referencias del piloto marcadas «por verificar»).
+
+### REQ-008 Gestión jurídica — *archivado* (`archive/2026-12-06-req008-gestion-juridica`)
+- **P-JUR-1** Recorrido autenticado en producción (interfaz solo probada con servidor falso) y E2E apertura–cierre.
+- **P-JUR-2** Validación de ZULU: roles/Consejo, alertas, cierre; aceptación del piloto → cerrar TT-35.
+- **P-JUR-3** Brechas del verify-report: RLS sin caso directo con `zulu_app`; el asesor con `leer` ve el directorio de abogados (con identificación); alertas solo en app, anticipación fija de 7 días; Consejo sin área 04; sin rol Auditor; retención sin definir.
+
+### REQ-009 PQRS — *archivado* (`archive/2026-12-06-req009-pqrs`)
+- **P-PQRS-1** Recorrido autenticado en producción (radicar, asignar, responder con correo real, cerrar, consulta pública).
+- **P-PQRS-2** ZULU debe aprobar plazos por tipo y festivos (no hay valores precargados), la matriz (asignar/plazos/festivos/anular solo con `aprobar`) y la redacción de mensajes.
+- **P-PQRS-3** Sin formulario público de radicación, sin adjuntos propios (solo enlace al expediente digital área 08), sin aviso automático de vencimientos por correo, código de seguimiento no recuperable (solo hash).
+
+### REQ-010 Contratos de proveedores — *archivado* (`archive/2026-12-06-req010-contratos-proveedores`)
+- **P-CON-1** Recorrido autenticado en producción: crear proveedor y contrato, subir «Contrato firmado» en `/documentos`, activar, obligaciones recurrentes, otrosí, terminar con excepción.
+- **P-CON-2** Validación de ZULU: anticipaciones, categorías, aprobaciones, reglas de renovación/liquidación, garantías exigibles.
+- **P-CON-3** Brechas: alertas por botón (sin cron ni escalamiento); sin vínculo contrato↔pagos (CA-06 solo cubre valores y cumplimiento del contrato); Consejo/Auditor sin acceso al área 03; directorio de proveedores mínimo (sin categorías, documentos fiscales ni evaluación de proveedores); sin retención; subir la póliza/garantía como archivo se hace aparte en documentos.
+
+### REQ-011 Gastos y presupuestos — *implementado, sin desplegar* (`openspec/changes/req011-gastos-presupuestos/verify-report.md`)
+- **P-GAS-1** ZULU debe definir la matriz de niveles (montos, rubros, aprobadores). Sin ella basta una aprobación con `aprobar`; el Consejo no tiene área 02 y no puede aprobar en el sistema.
+- **P-GAS-2** Base contable de ejecución (causación vs. pago) sin definir; sin vínculo a pagos/cuentas por pagar; fondos restringidos, impuestos y anticipos no modelados.
+- **P-GAS-3** Alertas 80 %/95 % solo en el tablero (sin correo/cron; ver P-GEN-5).
+- **P-GAS-4** Modificaciones presupuestales sin documento de soporte versionado propio.
+- **P-GAS-5** Cierre solo con tratamiento «liberar»; sin arrastre a la siguiente vigencia ni versiones de presupuesto.
+- **P-GAS-6** Sin rol Auditor, sin recorrido autenticado en producción ni E2E; desplegar y cerrar TT-39 tras aprobación del usuario.
+
+## 3. Orden sugerido para cerrar deuda
+
+1. **P-GEN-3** recorridos autenticados + segundo condominio (desbloquea 5 aceptaciones).
+2. **P-AMB-1** y **P-COB-1**: pruebas faltantes de los dos módulos sin cobertura.
+3. Reunión de validación con ZULU con una sola lista: P-GEN-1, P-GEN-12, P-CAR-2, P-JUR-2, P-PQRS-2, P-CON-2, P-AMB-3, P-DOC-4.
+4. **P-GEN-5** scheduler de alertas (una sola solución para jurídico, contratos y PQRS).
+5. **P-GEN-2** PR a `main`; **P-GEN-7** CI/CD.
+6. Archivar (`/sdd-archive`) REQ-003/004/005/006/007 y `parametros-mfa` cuando cierren sus tareas abiertas.

@@ -67,9 +67,9 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Permisos del área 02: `leer` consulta · `crear` pagos, gestiones y compromisos · `editar` obligaciones y solicitud de ajustes · `aprobar` verificar/anular pagos, resolver ajustes, aprobar importaciones · `exportar` reportes.
 - El API usa `packages/shared` compilado: tras cambiar la matriz de permisos, `pnpm --filter @zulu/shared build` y reiniciar el API.
 
-## Gestión jurídica (REQ-008, implementado localmente; pendiente de despliegue)
+## Gestión jurídica (REQ-008, implementado y desplegado el 2026-12-05)
 
-- API `apps/api/src/juridico/`, web `/juridico` y `/juridico/:expedienteId`; área de permisos **04**. Estado: `openspec/changes/req008-gestion-juridica/` (`verify-report.md` con brechas).
+- API `apps/api/src/juridico/`, web `/juridico` y `/juridico/:expedienteId`; área de permisos **04**. Estado: `openspec/changes/archive/2026-12-06-req008-gestion-juridica/` (spec vigente en `openspec/specs/gestion-juridica/`; brechas en `verify-report.md`).
 - Expedientes con consecutivo `JUR-0001` (candado `pg_advisory_xact_lock`), abogados, asignaciones con historial, actuaciones inmutables (sin UPDATE/DELETE), compromisos con agenda y tablero, listado Excel.
 - **Visibilidad**: la administradora ve todo; el resto solo lo asignado a su usuario (`asignacion_abogado.fin IS NULL`). Un asesor solo crea con una ficha de abogado activa vinculada a su usuario.
 - **Documentos = REQ-006**: cada expediente crea un `expediente_digital` (área 04, confidencial). Asignar crea el `acceso_documento` del abogado y reasignar lo borra; `DocumentosService.permiso` exige ese acceso al ASESOR_JURIDICO en el área 04.
@@ -79,21 +79,31 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 
 ## PQRS (REQ-009, implementado y desplegado el 2026-12-05)
 
-- API `apps/api/src/pqrs/`, web `/pqrs` y `/pqrs/:casoId`; área de permisos **08**. Estado: `openspec/changes/req009-pqrs/` (`verify-report.md` con brechas).
+- API `apps/api/src/pqrs/`, web `/pqrs` y `/pqrs/:casoId`; área de permisos **08**. Estado: `openspec/changes/archive/2026-12-06-req009-pqrs/` (spec vigente en `openspec/specs/pqrs/`; brechas en `verify-report.md`).
 - Casos con consecutivo `PQRS-0001` (candado `pg_advisory_xact_lock`), `claveIdempotencia` única (reintentos no duplican), código de seguimiento de 10 caracteres del que solo se guarda el hash SHA-256 (se muestra una vez al radicar).
 - **Plazos solo desde configuración aprobada** (`pqrs_plazo_config`, `aprobar`); sin ella el caso queda "Sin plazo definido". Días hábiles con festivos (`pqrs_festivo`). Reglas puras en `packages/shared/src/pqrs.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 - Reasignar no reinicia el plazo. Actuaciones, asignaciones y respuestas son de solo inserción. Respuesta por CORREO fallida queda `FALLIDA` y no pasa el caso a `RESPONDIDA`. Cierre exige responsable, respuesta ENVIADA/REGISTRADA y evidencia.
 - Consulta pública sin sesión: `GET /publico/pqrs/:condominioId/:radicado?codigo=` (`@Throttle`, 404 genérico, sin datos personales).
 - Documentos = REQ-006 (`expediente_digital` área 08). Permisos: `leer` consulta · `crear` radica · `editar` actuaciones, responder, cerrar · `aprobar` asignar, plazos, festivos, anular · `exportar` Excel.
 
-## Contratos de proveedores (REQ-010, implementado localmente; pendiente de despliegue)
+## Contratos de proveedores (REQ-010, implementado y desplegado el 2026-12-06)
 
-- API `apps/api/src/contratos/`, web `/contratos` y `/contratos/:contratoId`; área de permisos **03**. Estado: `openspec/changes/req010-contratos-proveedores/` (`verify-report.md` con brechas).
+- API `apps/api/src/contratos/`, web `/contratos` y `/contratos/:contratoId`; área de permisos **03**. Estado: `openspec/changes/archive/2026-12-06-req010-contratos-proveedores/` (spec vigente en `openspec/specs/contratos/`; brechas en `verify-report.md`).
 - Directorio mínimo de **proveedores** (`proveedor`, NIT único por copropiedad). Contrato con número manual único, valor `Decimal`, estados persistidos BORRADOR→VIGENTE→SUSPENDIDO→TERMINADO→ARCHIVADO; «vencido» se deriva con `estadoEfectivoContrato` (nunca se guarda).
 - Activar exige un documento «Contrato firmado» con versión en el expediente digital (REQ-006, área 03) y supervisor; ahí se congela la versión 1. **Otrosí** propuesto (PENDIENTE) → aprobado crea versión n+1 (`contrato_version`, solo inserción) y regenera ocurrencias; nunca sobrescribe el histórico.
 - Obligaciones recurrentes generan `contrato_ocurrencia` únicas por (obligación, fecha); registrar evidencia (`editar`) y aprobar cumplimiento (`aprobar`) son acciones separadas. Terminar con pendientes exige `excepcion` motivada.
 - Alertas: `POST /contratos/alertas/procesar` (no hay cron); idempotentes por (contrato, tipo, referencia, anticipación), fallidas se reintentan, nunca renuevan. El contrato no genera pagos (finanzas es la fuente).
 - Reglas puras en `packages/shared/src/contratos.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
+
+## Gastos y presupuestos (REQ-011, implementado y probado en local el 2026-12-06; sin desplegar)
+
+- API `apps/api/src/gastos/` (`/api/v1/gastos`), web `/gastos` y `/gastos/solicitudes/:solicitudId`; área de permisos **02**. Estado: `openspec/changes/archive/2026-12-06-req011-gastos-presupuestos/` (brechas en `verify-report.md`, códigos `P-GAS-*`).
+- Presupuesto por vigencia (único por copropiedad) con rubros jerárquicos (solo hojas reciben movimientos; padres consolidan). El inicial aprobado es inmutable; cambios por modificaciones (adición/reducción/traslado) aprobadas por otra persona.
+- **Los saldos nunca se guardan**: vigente/pendiente/ejecutado/disponible se calculan (`gastos.reglas.ts`, `Decimal`) del libro `gasto_movimiento` (COMPROMISO, EJECUCION, REVERSO_EJECUCION, LIBERACION; solo inserción) y de las modificaciones aprobadas. `disponible = vigente − pendiente − ejecutado`.
+- Solicitudes `GAS-0001` (candado `pg_advisory_xact_lock`, `claveIdempotencia`); enviar exige ≥1 soporte (REQ-006, expediente área 02). Aprobar: rol del nivel (snapshot en `niveles`), nunca el solicitante ni dos niveles la misma persona; la aprobación final reserva saldo bajo `SELECT … FOR UPDATE` del rubro. Sin niveles configurados basta una aprobación con `aprobar`.
+- Ejecución parcial/total, cancelación (libera solo lo no ejecutado), reverso único con motivo, cierre de vigencia (exige conciliación cuadrada, sin pendientes y tratamiento `LIBERAR`). Mensajes: «Saldo presupuestal insuficiente», «No puede aprobar su propia solicitud», «Adjunte soporte», «El importe supera el compromiso pendiente», «Vigencia cerrada».
+- Permisos: `leer` consulta · `crear` radica y envía · `editar` formula presupuesto, solicita modificaciones, ejecuta y cancela · `aprobar` aprueba presupuesto/solicitudes/modificaciones, niveles, reversos y cierre · `exportar` Excel.
+- Reglas puras en `packages/shared/src/gastos.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 
 ## Producción
 
@@ -109,6 +119,8 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Áreas en orden: usar `AREA_CODIGOS` de `@zulu/shared`, nunca `Object.keys(AREAS)`.
 
 ## Flujo de trabajo: Spec-Driven Development
+
+**Pendientes de todos los módulos: `docs/PENDIENTES-GENERAL.md`** (códigos `P-…`; actualizar al cerrar uno o al dejar brechas).
 
 Cambios no triviales siguen SDD con persistencia **openspec** (`openspec/`):
 `/sdd-explore` → `/sdd-propose` → `/sdd-spec` → `/sdd-design` → `/sdd-tasks` → `/sdd-apply` → `/sdd-verify` → `/sdd-archive`.

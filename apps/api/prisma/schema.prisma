@@ -99,44 +99,51 @@ model Condominio {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  membresias            Membresia[]
-  auditoria             Auditoria[]
-  permisos              Permiso[]
-  accesosExcepcionales  AccesoExcepcional[]
-  propietarios          Propietario[]
-  unidades              UnidadPrivada[]
-  titularidades         Titularidad[]
-  importaciones         ImportacionPropietarios[]
-  recaudos              Recaudo[]
-  importacionesRecaudos ImportacionRecaudos[]
-  obligaciones          Obligacion[]
-  periodosCobro         PeriodoCobro[]
-  conceptosCobro        ConceptoCobro[]
-  cuentasCobro          CuentaCobro[]
-  enviosCuentaCobro     EnvioCuentaCobro[]
-  procesosAmbientales   ProcesoAmbiental[]
-  expedientesDigitales  ExpedienteDigital[]
-  abogados              Abogado[]
-  expedientesJuridicos  ExpedienteJuridico[]
-  pqrsCasos             PqrsCaso[]
-  proveedores           Proveedor[]
-  contratos             Contrato[]
-  contratoVersiones     ContratoVersion[]
-  contratoObligaciones  ContratoObligacion[]
-  contratoOcurrencias   ContratoOcurrencia[]
-  contratoGarantias     ContratoGarantia[]
-  contratoNovedades     ContratoNovedad[]
-  contratoAlertas       ContratoAlerta[]
-  pqrsAsignaciones      PqrsAsignacion[]
-  pqrsActuaciones       PqrsActuacion[]
-  pqrsRespuestas        PqrsRespuesta[]
-  pqrsPlazos            PqrsPlazoConfig[]
-  pqrsFestivos          PqrsFestivo[]
-  asignacionesAbogado   AsignacionAbogado[]
-  actuacionesJuridicas  ActuacionJuridica[]
-  obligacionesJuridicas ObligacionJuridica[]
-  documentosDigitales   DocumentoDigital[]
-  grupo                 GrupoCondominio?          @relation(fields: [grupoId], references: [id])
+  membresias                Membresia[]
+  auditoria                 Auditoria[]
+  permisos                  Permiso[]
+  accesosExcepcionales      AccesoExcepcional[]
+  propietarios              Propietario[]
+  unidades                  UnidadPrivada[]
+  titularidades             Titularidad[]
+  importaciones             ImportacionPropietarios[]
+  recaudos                  Recaudo[]
+  importacionesRecaudos     ImportacionRecaudos[]
+  obligaciones              Obligacion[]
+  periodosCobro             PeriodoCobro[]
+  conceptosCobro            ConceptoCobro[]
+  cuentasCobro              CuentaCobro[]
+  enviosCuentaCobro         EnvioCuentaCobro[]
+  procesosAmbientales       ProcesoAmbiental[]
+  expedientesDigitales      ExpedienteDigital[]
+  abogados                  Abogado[]
+  expedientesJuridicos      ExpedienteJuridico[]
+  pqrsCasos                 PqrsCaso[]
+  proveedores               Proveedor[]
+  contratos                 Contrato[]
+  contratoVersiones         ContratoVersion[]
+  contratoObligaciones      ContratoObligacion[]
+  contratoOcurrencias       ContratoOcurrencia[]
+  contratoGarantias         ContratoGarantia[]
+  contratoNovedades         ContratoNovedad[]
+  contratoAlertas           ContratoAlerta[]
+  presupuestos              Presupuesto[]
+  presupuestoRubros         PresupuestoRubro[]
+  presupuestoModificaciones PresupuestoModificacion[]
+  gastoNiveles              GastoNivel[]
+  gastoSolicitudes          GastoSolicitud[]
+  gastoAutorizaciones       GastoAutorizacion[]
+  gastoMovimientos          GastoMovimiento[]
+  pqrsAsignaciones          PqrsAsignacion[]
+  pqrsActuaciones           PqrsActuacion[]
+  pqrsRespuestas            PqrsRespuesta[]
+  pqrsPlazos                PqrsPlazoConfig[]
+  pqrsFestivos              PqrsFestivo[]
+  asignacionesAbogado       AsignacionAbogado[]
+  actuacionesJuridicas      ActuacionJuridica[]
+  obligacionesJuridicas     ObligacionJuridica[]
+  documentosDigitales       DocumentoDigital[]
+  grupo                     GrupoCondominio?          @relation(fields: [grupoId], references: [id])
 
   @@index([grupoId])
   @@map("condominio")
@@ -1086,6 +1093,7 @@ model ExpedienteDigital {
   juridico              ExpedienteJuridico?
   pqrs                  PqrsCaso?
   contrato              Contrato?
+  gastoSolicitud        GastoSolicitud?
 
   @@unique([condominioId, id])
   @@unique([condominioId, codigo])
@@ -1571,8 +1579,9 @@ model Proveedor {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  condominio Condominio @relation(fields: [condominioId], references: [id])
+  condominio Condominio       @relation(fields: [condominioId], references: [id])
   contratos  Contrato[]
+  gastos     GastoSolicitud[]
 
   @@unique([condominioId, id])
   @@unique([condominioId, nit])
@@ -1615,6 +1624,7 @@ model Contrato {
   garantias    ContratoGarantia[]
   novedades    ContratoNovedad[]
   alertas      ContratoAlerta[]
+  gastos       GastoSolicitud[]
 
   @@unique([condominioId, id])
   @@unique([condominioId, numero])
@@ -1756,4 +1766,229 @@ model ContratoAlerta {
   @@unique([condominioId, contratoId, tipo, referenciaId, diasAntes])
   @@index([condominioId, estado])
   @@map("contrato_alerta")
+}
+
+// ───────────── REQ-011 · Gastos y presupuestos ─────────────
+
+enum EstadoPresupuesto {
+  BORRADOR
+  APROBADO
+  CERRADO
+}
+
+enum EstadoSolicitudGasto {
+  BORRADOR
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+  PARCIALMENTE_EJECUTADO
+  EJECUTADO
+  CANCELADO
+}
+
+enum TipoModificacionPresupuesto {
+  ADICION
+  REDUCCION
+  TRASLADO
+}
+
+enum EstadoModificacionPresupuesto {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+}
+
+enum TipoMovimientoGasto {
+  COMPROMISO
+  EJECUCION
+  REVERSO_EJECUCION
+  LIBERACION
+}
+
+enum DecisionGasto {
+  APROBADO
+  RECHAZADO
+}
+
+model Presupuesto {
+  id                String            @id @default(uuid()) @db.Uuid
+  condominioId      String            @map("condominio_id") @db.Uuid
+  vigencia          Int
+  nombre            String            @db.VarChar(160)
+  estado            EstadoPresupuesto @default(BORRADOR)
+  aprobadoPor       String?           @map("aprobado_por") @db.Uuid
+  aprobadoEn        DateTime?         @map("aprobado_en") @db.Timestamptz(3)
+  cerradoPor        String?           @map("cerrado_por") @db.Uuid
+  cerradoEn         DateTime?         @map("cerrado_en") @db.Timestamptz(3)
+  tratamientoCierre String?           @map("tratamiento_cierre") @db.VarChar(30)
+  creadoPor         String            @map("creado_por") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio     Condominio                @relation(fields: [condominioId], references: [id])
+  rubros         PresupuestoRubro[]
+  modificaciones PresupuestoModificacion[]
+  solicitudes    GastoSolicitud[]
+  movimientos    GastoMovimiento[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, vigencia])
+  @@map("presupuesto")
+}
+
+model PresupuestoRubro {
+  id            String   @id @default(uuid()) @db.Uuid
+  condominioId  String   @map("condominio_id") @db.Uuid
+  presupuestoId String   @map("presupuesto_id") @db.Uuid
+  codigo        String   @db.VarChar(30)
+  nombre        String   @db.VarChar(160)
+  padreId       String?  @map("padre_id") @db.Uuid
+  inicial       Decimal  @default(0) @db.Decimal(18, 2)
+  creadoPor     String   @map("creado_por") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio  Condominio                @relation(fields: [condominioId], references: [id])
+  presupuesto Presupuesto               @relation(fields: [condominioId, presupuestoId], references: [condominioId, id])
+  padre       PresupuestoRubro?         @relation("RubroJerarquia", fields: [condominioId, padreId], references: [condominioId, id])
+  hijos       PresupuestoRubro[]        @relation("RubroJerarquia")
+  solicitudes GastoSolicitud[]
+  movimientos GastoMovimiento[]
+  origenes    PresupuestoModificacion[] @relation("ModOrigen")
+  destinos    PresupuestoModificacion[] @relation("ModDestino")
+  niveles     GastoNivel[]
+
+  @@unique([condominioId, id])
+  @@unique([presupuestoId, codigo])
+  @@index([condominioId, presupuestoId])
+  @@map("presupuesto_rubro")
+}
+
+model PresupuestoModificacion {
+  id             String                        @id @default(uuid()) @db.Uuid
+  condominioId   String                        @map("condominio_id") @db.Uuid
+  presupuestoId  String                        @map("presupuesto_id") @db.Uuid
+  tipo           TipoModificacionPresupuesto
+  rubroOrigenId  String?                       @map("rubro_origen_id") @db.Uuid
+  rubroDestinoId String?                       @map("rubro_destino_id") @db.Uuid
+  importe        Decimal                       @db.Decimal(18, 2)
+  motivo         String                        @db.VarChar(1000)
+  estado         EstadoModificacionPresupuesto @default(PENDIENTE)
+  solicitadoPor  String                        @map("solicitado_por") @db.Uuid
+  decididoPor    String?                       @map("decidido_por") @db.Uuid
+  decididoEn     DateTime?                     @map("decidido_en") @db.Timestamptz(3)
+  motivoDecision String?                       @map("motivo_decision") @db.VarChar(1000)
+  createdAt      DateTime                      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio  Condominio        @relation(fields: [condominioId], references: [id])
+  presupuesto Presupuesto       @relation(fields: [condominioId, presupuestoId], references: [condominioId, id])
+  origen      PresupuestoRubro? @relation("ModOrigen", fields: [condominioId, rubroOrigenId], references: [condominioId, id])
+  destino     PresupuestoRubro? @relation("ModDestino", fields: [condominioId, rubroDestinoId], references: [condominioId, id])
+
+  @@unique([condominioId, id])
+  @@index([condominioId, presupuestoId, estado])
+  @@map("presupuesto_modificacion")
+}
+
+model GastoNivel {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  orden        Int
+  montoDesde   Decimal  @map("monto_desde") @db.Decimal(18, 2)
+  rubroId      String?  @map("rubro_id") @db.Uuid
+  rol          String   @db.VarChar(40)
+  activo       Boolean  @default(true)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio        @relation(fields: [condominioId], references: [id])
+  rubro      PresupuestoRubro? @relation(fields: [condominioId, rubroId], references: [condominioId, id])
+
+  @@unique([condominioId, id])
+  @@index([condominioId, activo])
+  @@map("gasto_nivel")
+}
+
+model GastoSolicitud {
+  id                  String               @id @default(uuid()) @db.Uuid
+  condominioId        String               @map("condominio_id") @db.Uuid
+  consecutivo         Int
+  codigo              String               @db.VarChar(20)
+  presupuestoId       String               @map("presupuesto_id") @db.Uuid
+  rubroId             String               @map("rubro_id") @db.Uuid
+  concepto            String               @db.VarChar(500)
+  monto               Decimal              @db.Decimal(18, 2)
+  fecha               DateTime             @db.Date
+  estado              EstadoSolicitudGasto @default(BORRADOR)
+  proveedorId         String?              @map("proveedor_id") @db.Uuid
+  contratoId          String?              @map("contrato_id") @db.Uuid
+  solicitanteId       String               @map("solicitante_id") @db.Uuid
+  responsableId       String               @map("responsable_id") @db.Uuid
+  niveles             Json?
+  motivoDecision      String?              @map("motivo_decision") @db.VarChar(1000)
+  expedienteDigitalId String               @map("expediente_digital_id") @db.Uuid
+  claveIdempotencia   String?              @map("clave_idempotencia") @db.VarChar(80)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio     Condominio          @relation(fields: [condominioId], references: [id])
+  presupuesto    Presupuesto         @relation(fields: [condominioId, presupuestoId], references: [condominioId, id])
+  rubro          PresupuestoRubro    @relation(fields: [condominioId, rubroId], references: [condominioId, id])
+  proveedor      Proveedor?          @relation(fields: [condominioId, proveedorId], references: [condominioId, id])
+  contrato       Contrato?           @relation(fields: [condominioId, contratoId], references: [condominioId, id])
+  digital        ExpedienteDigital   @relation(fields: [condominioId, expedienteDigitalId], references: [condominioId, id])
+  autorizaciones GastoAutorizacion[]
+  movimientos    GastoMovimiento[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, codigo])
+  @@unique([condominioId, claveIdempotencia])
+  @@unique([condominioId, expedienteDigitalId])
+  @@index([condominioId, presupuestoId, estado])
+  @@map("gasto_solicitud")
+}
+
+model GastoAutorizacion {
+  id           String        @id @default(uuid()) @db.Uuid
+  condominioId String        @map("condominio_id") @db.Uuid
+  solicitudId  String        @map("solicitud_id") @db.Uuid
+  nivelOrden   Int           @map("nivel_orden")
+  rolRequerido String?       @map("rol_requerido") @db.VarChar(40)
+  actorId      String        @map("actor_id") @db.Uuid
+  decision     DecisionGasto
+  motivo       String?       @db.VarChar(1000)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio     @relation(fields: [condominioId], references: [id])
+  solicitud  GastoSolicitud @relation(fields: [condominioId, solicitudId], references: [condominioId, id])
+
+  @@index([condominioId, solicitudId])
+  @@map("gasto_autorizacion")
+}
+
+model GastoMovimiento {
+  id                String              @id @default(uuid()) @db.Uuid
+  condominioId      String              @map("condominio_id") @db.Uuid
+  presupuestoId     String              @map("presupuesto_id") @db.Uuid
+  rubroId           String              @map("rubro_id") @db.Uuid
+  solicitudId       String              @map("solicitud_id") @db.Uuid
+  tipo              TipoMovimientoGasto
+  importe           Decimal             @db.Decimal(18, 2)
+  fecha             DateTime            @db.Date
+  referencia        String?             @db.VarChar(120)
+  motivo            String?             @db.VarChar(1000)
+  reversaDeId       String?             @unique @map("reversa_de_id") @db.Uuid
+  claveIdempotencia String?             @map("clave_idempotencia") @db.VarChar(80)
+  creadoPor         String              @map("creado_por") @db.Uuid
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio  Condominio       @relation(fields: [condominioId], references: [id])
+  presupuesto Presupuesto      @relation(fields: [condominioId, presupuestoId], references: [condominioId, id])
+  rubro       PresupuestoRubro @relation(fields: [condominioId, rubroId], references: [condominioId, id])
+  solicitud   GastoSolicitud   @relation(fields: [condominioId, solicitudId], references: [condominioId, id])
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, claveIdempotencia])
+  @@index([condominioId, rubroId])
+  @@index([condominioId, solicitudId])
+  @@map("gasto_movimiento")
 }

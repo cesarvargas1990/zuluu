@@ -30,5 +30,5 @@
 ## 5. Verificación y entrega
 - [x] 5.1 Typecheck, lint, unit e integración completos.
 - [x] 5.2 `verify-report.md` contra la spec.
-- [ ] 5.3 Despliegue a producción (requiere autorización) y comprobación autenticada.
-- [ ] 5.4 Validación de ZULU (roles/Consejo, alertas, cierre) y aceptación del piloto.
+- [x] 5.3 Despliegue a producción (2026-12-05, respaldo 20261205T222136Z); la comprobación autenticada quedó como pendiente P-JUR-1 en `docs/PENDIENTES-GENERAL.md`.
+- [ ] 5.4 Validación de ZULU (roles/Consejo, alertas, cierre) y aceptación del piloto → traspasada a `docs/PENDIENTES-GENERAL.md` (P-JUR-2).
