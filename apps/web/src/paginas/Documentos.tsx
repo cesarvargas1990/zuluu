@@ -12,7 +12,7 @@ import { documentosApi, type ComparacionVersiones, type DetalleDocumento } from 
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
 import { permisosPorDefecto } from '@zulu/shared';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 
 const mensajeError = (e: unknown) => e instanceof Error ? e.message : 'No fue posible completar la operación.';
 const guardar = (blob: Blob, nombre: string) => { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = nombre; a.click(); URL.revokeObjectURL(url); };

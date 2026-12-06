@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Offcanvas from 'react-bootstrap/Offcanvas';
 import { Outlet } from 'react-router';
 import { NOMBRE_ROL } from '@/permisos/etiquetas';
-import { useSesion, useYo } from '@/sesion/SesionProvider';
+import { useSesion, useYo } from '@/sesion/useSesion';
 import { Boton } from '../ui';
 import { Sidebar } from './Sidebar';
 

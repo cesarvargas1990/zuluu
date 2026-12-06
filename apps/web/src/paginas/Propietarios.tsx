@@ -23,7 +23,7 @@ import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { Alerta, Boton, Etiqueta } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 
 type Vista = 'propietarios' | 'unidades' | 'titularidades';
 type VistaImportacion = { id: string; estado: string; creadaEn: string; filas: FilaImportacion[]; resumen: { total: number; conAlertas: number; sinAlertas: number } };
@@ -148,8 +148,8 @@ export function Propietarios() {
   const unidadDetalleQuery = useQuery({ queryKey: [...claveBase, 'unidad-detalle', unidadDetalleId], queryFn: () => propietariosApi.detalleUnidad(unidadDetalleId!), enabled: !!unidadDetalleId });
   const unidadHistorialQuery = useQuery({ queryKey: [...claveBase, 'unidad-historial', unidadDetalleId], queryFn: () => propietariosApi.historialUnidad(unidadDetalleId!), enabled: !!unidadDetalleId });
   const importacionesQuery = useQuery({ queryKey: [...claveBase, 'importaciones-pendientes'], queryFn: () => propietariosApi.listarImportacionesPendientes() });
-  const personas = personasQuery.data ?? [];
-  const unidades = unidadesQuery.data ?? [];
+  const personas = useMemo(() => personasQuery.data ?? [], [personasQuery.data]);
+  const unidades = useMemo(() => unidadesQuery.data ?? [], [unidadesQuery.data]);
   const titularidades = titularidadesQuery.data ?? [];
   const errorConsulta = personasQuery.error ?? unidadesQuery.error ?? titularidadesQuery.error;
 

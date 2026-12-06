@@ -17,7 +17,7 @@ import { juridicoApi, type DetalleJuridico, type ObligacionJuridica } from '@/ap
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 import { datosDeFormulario, ETIQUETA_ACTUACION, ETIQUETA_ESTADO, ETIQUETA_OBLIGACION, ETIQUETA_PRIORIDAD, ETIQUETA_TIPO, guardarArchivo, mensajeError } from './juridicoEtiquetas';
 import { EstadoExpediente, Vencimiento } from './juridicoUi';
 

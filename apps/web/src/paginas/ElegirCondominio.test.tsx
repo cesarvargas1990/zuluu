@@ -53,7 +53,7 @@ const sesion = {
   },
   confirmarCondominio,
 };
-vi.mock('@/sesion/SesionProvider', () => ({ useSesion: () => sesion }));
+vi.mock('@/sesion/useSesion', () => ({ useSesion: () => sesion }));
 
 const montar = () =>
   render(

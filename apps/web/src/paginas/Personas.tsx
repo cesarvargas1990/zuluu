@@ -29,7 +29,7 @@ import { Alerta, Boton, Campo, Etiqueta, Selector, Tarjeta } from '@/componentes
 import { useTitulo } from '@/componentes/useTitulo';
 import { permisosEfectivos } from '@/permisos/efectivos';
 import { NOMBRE_ACCION, NOMBRE_ROL } from '@/permisos/etiquetas';
-import { useSesion, useYo } from '@/sesion/SesionProvider';
+import { useSesion, useYo } from '@/sesion/useSesion';
 
 const AREAS_ORDEN = AREA_CODIGOS;
 const mensajeDe = (e: unknown) =>

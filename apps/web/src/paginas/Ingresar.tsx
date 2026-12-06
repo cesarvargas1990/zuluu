@@ -5,7 +5,7 @@ import { ErrorApi } from '@/api/cliente';
 import { MarcoAcceso } from '@/componentes/layout/MarcoAcceso';
 import { Alerta, Boton, Campo } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 
 export function Ingresar() {
   useTitulo('Ingresar');

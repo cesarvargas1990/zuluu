@@ -14,7 +14,7 @@ import { tareasApi } from '@/api/tareas';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 import { datosDeFormulario, mensajeError } from './juridicoEtiquetas';
 import { ETIQUETA_ALERTA_TAREA, ETIQUETA_EVENTO_TAREA, ETIQUETA_ORIGEN_TAREA, ETIQUETA_PRIORIDAD_TAREA } from './tareasEtiquetas';
 import { EstadoTareaBadge, SemaforoTarea } from './tareasUi';

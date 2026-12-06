@@ -19,7 +19,7 @@ import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 import { datosDeFormulario, guardarArchivo, mensajeError } from './juridicoEtiquetas';
 import {
   ETIQUETA_ALERTA_TAREA, ETIQUETA_CATEGORIA_TAREA, ETIQUETA_ESTADO_TAREA, ETIQUETA_FRECUENCIA_SERIE, ETIQUETA_ORIGEN_TAREA, ETIQUETA_PRIORIDAD_TAREA,

@@ -1,65 +1,18 @@
-import {
-  createContext,
-  use,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import { authApi, type CondominioDeUsuario, type RespuestaLogin, type Yo } from '@/api/auth';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { authApi, type Yo } from '@/api/auth';
 import { configurarCliente } from '@/api/cliente';
 import { renovarSesion, token } from './token';
-
-export type EstadoSesion =
-  | { tipo: 'cargando' }
-  | { tipo: 'anonimo'; aviso?: string }
-  | { tipo: 'mfa'; yo: Yo }
-  | { tipo: 'activa'; yo: Yo };
-
-interface ValorSesion {
-  estado: EstadoSesion;
-  condominioActivo: CondominioDeUsuario | null;
-  elegirCondominio: (condominioId: string) => void;
-  /** Tras iniciar sesión hay que escoger el condominio de trabajo (pantalla `/elegir-condominio`). */
-  eleccionPendiente: boolean;
-  /** Fija el condominio de trabajo y da por resuelta la elección del inicio de sesión. */
-  confirmarCondominio: (condominioId: string) => void;
-  /** Tras un login exitoso. */
-  iniciar: (r: RespuestaLogin) => Promise<void>;
-  /** Tras completar MFA: token con sesión elevada. */
-  actualizarToken: (accessToken: string) => Promise<void>;
-  salir: () => Promise<void>;
-}
-
-const Contexto = createContext<ValorSesion | null>(null);
-
-export const SESION_TERMINADA = 'Su sesión terminó. Ingrese de nuevo.';
-const claveCondominio = (usuarioId: string) => `zulu:condominio:${usuarioId}`;
-
-function leerPreferencia(clave: string): string | null {
-  try {
-    return localStorage.getItem(clave);
-  } catch {
-    return null;
-  }
-}
-function guardarPreferencia(clave: string, valor: string) {
-  try {
-    localStorage.setItem(clave, valor);
-  } catch {
-    /* almacenamiento no disponible: solo se pierde la preferencia */
-  }
-}
-
-/** Las administradoras y quien trabaja en varios condominios eligen al iniciar sesión. */
-const debeElegirCondominio = (yo: Yo): boolean =>
-  new Set(yo.condominios.map((c) => c.condominioId)).size > 1 ||
-  yo.condominios.some((c) => c.rol === 'ADMINISTRADORA');
-
-const estadoPara = (yo: Yo): EstadoSesion =>
-  yo.mfa.requerido && !yo.mfa.verificado ? { tipo: 'mfa', yo } : { tipo: 'activa', yo };
+import {
+  ContextoSesion,
+  SESION_TERMINADA,
+  claveCondominio,
+  debeElegirCondominio,
+  estadoPara,
+  guardarPreferencia,
+  leerPreferencia,
+  type EstadoSesion,
+  type ValorSesion,
+} from './sesion-contexto';
 
 export function SesionProvider({
   children,
@@ -119,7 +72,7 @@ export function SesionProvider({
     };
   }, [cargarYo]);
 
-  const yo = estado.tipo === 'activa' || estado.tipo === 'mfa' ? estado.yo : null;
+  const yo: Yo | null = estado.tipo === 'activa' || estado.tipo === 'mfa' ? estado.yo : null;
   const condominioActivo = yo?.condominios.find((c) => c.condominioId === elegido) ?? null;
   condominioRef.current = condominioActivo?.condominioId ?? null;
 
@@ -160,18 +113,5 @@ export function SesionProvider({
     [estado, condominioActivo, eleccionPendiente, yo, cargarYo, terminar],
   );
 
-  return <Contexto value={valor}>{children}</Contexto>;
-}
-
-export function useSesion(): ValorSesion {
-  const v = use(Contexto);
-  if (!v) throw new Error('useSesion debe usarse dentro de <SesionProvider>');
-  return v;
-}
-
-/** Yo de una sesión activa (lanza si no hay sesión: usar dentro de rutas protegidas). */
-export function useYo(): Yo {
-  const { estado } = useSesion();
-  if (estado.tipo !== 'activa' && estado.tipo !== 'mfa') throw new Error('Sin sesión');
-  return estado.yo;
+  return <ContextoSesion value={valor}>{children}</ContextoSesion>;
 }

@@ -23,6 +23,7 @@ import { JuridicoModule } from './juridico/juridico.module';
 import { PqrsModule } from './pqrs/pqrs.module';
 import { ContratosModule } from './contratos/contratos.module';
 import { GastosModule } from './gastos/gastos.module';
+import { ReservasModule } from './reservas/reservas.module';
 import { InformesModule } from './informes/informes.module';
 import { MantenimientoModule } from './mantenimiento/mantenimiento.module';
 import { TareasModule } from './tareas/tareas.module';
@@ -50,6 +51,7 @@ import { TareasModule } from './tareas/tareas.module';
     TareasModule,
     MantenimientoModule,
     InformesModule,
+    ReservasModule,
   ],
   providers: [
     // Orden de ejecución: límite → identidad → MFA → condominio → permiso. Denegar por defecto.

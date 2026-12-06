@@ -17,7 +17,7 @@ import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 import { datosDeFormulario, guardarArchivo, mensajeError } from './juridicoEtiquetas';
 import { ETIQUETA_CANAL, ETIQUETA_ESTADO_PQRS, ETIQUETA_PRIORIDAD_PQRS, ETIQUETA_TIPO_PQRS } from './pqrsEtiquetas';
 import { EstadoPqrsBadge, VencimientoPqrsEtiqueta } from './pqrsUi';

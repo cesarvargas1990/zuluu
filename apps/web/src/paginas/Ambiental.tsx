@@ -14,7 +14,7 @@ import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { Semaforo } from '@/componentes/dashboard/Semaforo';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 import { dinero, fecha } from './recaudos/formato';
 
 type Pestaña = 'resumen' | 'actuaciones' | 'obligaciones' | 'documentos' | 'finanzas' | 'relaciones' | 'ficha';

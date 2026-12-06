@@ -10,7 +10,7 @@ import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
 import { NOMBRE_ACCION, NOMBRE_ROL } from '@/permisos/etiquetas';
-import { useSesion, useYo } from '@/sesion/SesionProvider';
+import { useSesion, useYo } from '@/sesion/useSesion';
 
 export function Inicio() {
   useTitulo('Inicio');

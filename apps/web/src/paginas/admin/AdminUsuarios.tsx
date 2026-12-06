@@ -15,7 +15,7 @@ import { DialogoConfirmacion } from '@/componentes/Dialogo';
 import { Alerta, Boton, Campo, Etiqueta, Selector, Tarjeta } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
 import { NOMBRE_ROL } from '@/permisos/etiquetas';
-import { useYo } from '@/sesion/SesionProvider';
+import { useYo } from '@/sesion/useSesion';
 
 const CLAVE = ['admin', 'usuarios'];
 const mensajeDe = (e: unknown) =>

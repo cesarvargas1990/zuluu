@@ -20,6 +20,7 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 | REQ-012 Tareas y alertas | TT-41 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
 | REQ-014 Mantenimiento | TT-42 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
 | REQ-015 Informes | TT-43 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
+| REQ-016 Reservas | TT-44 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
 | REQ-011 Gastos y presupuestos | TT-39 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
 
 \* «Finalizada» en TodoTask se marcó por decisión del usuario sin aceptación de ZULU en producción.
@@ -37,7 +38,7 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 | P-GEN-7 | Despliegue manual | `.github/` (workflow) sin seguimiento en git y sin secretos en Actions (`ZULU_HOST`, `ZULU_SSH_USER`, `ZULU_SSH_KEY`, `ZULU_KNOWN_HOSTS`). El despliegue es rsync + compose a mano. |
 | P-GEN-8 | Auditoría con hueco | Un cambio de clave hecho directo en BD (2026-11-19) no dejó evento de auditoría; esa persona debería cambiarla con «Olvidé mi contraseña». |
 | P-GEN-9 | Archivos solo en el servidor | Documentos en almacenamiento local del servidor (decisión del usuario). Sin copia externa ni prueba de restauración (ver P-DOC-3). |
-| P-GEN-10 | 4 avisos de lint | `react-refresh/only-export-components` (p. ej. `SesionProvider.tsx`). No bloquean. |
+| ~~**P-GEN-10**~~ | *(cerrado 2026-12-06)* | Hooks de sesión en `sesion/useSesion.ts`; `SesionProvider.tsx` solo exporta el componente. |
 | P-GEN-11 | Integración finanzas↔módulos | Contratos no se vinculan a pagos/cuentas por pagar/presupuesto (no existe ese vínculo en finanzas); jurídico solo referencia cartera en lectura. |
 | P-GEN-12 | Reglas de dominio a confirmar con ZULU | Plazos legales de PQRS, anticipaciones de alerta de contratos (60/30/15/7), categorías documentales, reglas de renovación y liquidación, garantías exigibles. **Ningún término legal está precargado a propósito.** |
 
@@ -117,6 +118,13 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-INF-3** Programación solo por botón «Ejecutar programaciones» (sin cron; ver P-GEN-5); los informes programados quedan en borrador. Sin gráficos (indicadores en tablas), PDF sin identidad institucional, sin comparativo en vista de Excel por sección.
 - **P-INF-4** Las secciones cubren cartera, recaudo, causación, gastos, presupuesto, PQRS, contratos, jurídico (solo agregados), tareas, documentos y mantenimiento; no incluyen contabilidad general, novedades ni seguridad. Ejecución presupuestal global (sin desglose por rubro).
 - **P-INF-5** Sin recorrido autenticado en producción ni E2E; el informe es una instantánea: no se recalcula al cambiar los módulos de origen (se crea una nueva versión).
+
+### REQ-016 Reserva de zonas comunes (`openspec/changes/archive/2026-12-06-req016-reservas/verify-report.md`)
+- **P-RES-1** ZULU debe confirmar zonas reservables, horarios, aforos, tarifas, depósitos, anticipación, reglas de cancelación, restricciones, responsables, canales de notificación y retención (§12). Los valores de las pruebas son ficticios; ninguna zona viene precargada.
+- **P-RES-2** No hay portal de residentes ni rol Portería: la administración radica en nombre de la unidad o el propietario y todo el área 01 se consulta con `leer` (la disponibilidad solo muestra franjas y códigos). Falta restringir por inmueble y un rol de portería con la lista de reservas autorizadas del día.
+- **P-RES-3** Pagos y depósitos son referencias: no generan cobro en cartera ni conciliación con recaudos; no se restringe por mora (RN-06 exige política validada). Soportes como texto/referencia, sin carga de archivo propia (usar el expediente digital de la reserva, área 01).
+- **P-RES-4** Recordatorios por botón (sin cron; ver P-GEN-5); solo correo. Reprogramar es una propuesta que confirma quien tiene `aprobar`; los bloqueos no desplazan reservas autorizadas (se cancelan o reprograman antes). Sin reservas recurrentes ni lista de espera.
+- **P-RES-5** Sin rol Auditor, sin recorrido autenticado en producción ni E2E; el vínculo bloqueo↔orden de mantenimiento es una referencia (no bloquea automáticamente al programar mantenimiento).
 
 ## 3. Orden sugerido para cerrar deuda
 

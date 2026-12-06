@@ -13,7 +13,7 @@ import { documentosApi } from '@/api/documentos';
 import { pqrsApi } from '@/api/pqrs';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 import { datosDeFormulario, mensajeError } from './juridicoEtiquetas';
 import { ETIQUETA_CANAL, ETIQUETA_CANAL_RESPUESTA, ETIQUETA_PRIORIDAD_PQRS, ETIQUETA_TIPO_PQRS } from './pqrsEtiquetas';
 import { EstadoPqrsBadge, VencimientoPqrsEtiqueta } from './pqrsUi';

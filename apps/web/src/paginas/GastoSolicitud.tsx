@@ -14,7 +14,7 @@ import { gastosApi } from '@/api/gastos';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 import { ETIQUETA_MOVIMIENTO, ETIQUETA_ROL, pesos } from './gastosEtiquetas';
 import { EstadoSolicitudBadge } from './gastosUi';
 import { datosDeFormulario, mensajeError } from './juridicoEtiquetas';

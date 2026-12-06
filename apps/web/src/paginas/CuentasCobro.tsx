@@ -11,7 +11,7 @@ import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { Alerta, Boton, Etiqueta } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 import { dinero, fecha, hoy } from './recaudos/formato';
 
 type Vista = 'resumen' | 'configurar' | 'previa' | 'aprobar' | 'historial';

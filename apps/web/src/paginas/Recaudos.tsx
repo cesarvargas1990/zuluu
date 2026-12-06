@@ -19,7 +19,7 @@ import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { Alerta, Boton, Etiqueta } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 import { DetallePago, type PermisosRecaudos } from './recaudos/DetallePago';
 import { FormularioPago } from './recaudos/FormularioPago';
 import { ImportarPagos } from './recaudos/ImportarPagos';

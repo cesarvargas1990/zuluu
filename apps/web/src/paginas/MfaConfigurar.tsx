@@ -6,7 +6,7 @@ import { ErrorApi } from '@/api/cliente';
 import { MarcoAcceso } from '@/componentes/layout/MarcoAcceso';
 import { Alerta, Boton, Campo } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion, useYo } from '@/sesion/SesionProvider';
+import { useSesion, useYo } from '@/sesion/useSesion';
 
 interface Registro {
   secreto: string;

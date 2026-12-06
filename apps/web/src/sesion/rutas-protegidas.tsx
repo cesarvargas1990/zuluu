@@ -1,7 +1,7 @@
 import type { Rol } from '@zulu/shared';
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { useSesion } from './SesionProvider';
+import { useSesion } from './useSesion';
 
 function Cargando() {
   return (

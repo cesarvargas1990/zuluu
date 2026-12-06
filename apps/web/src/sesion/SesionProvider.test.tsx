@@ -1,7 +1,8 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Yo } from '@/api/auth';
-import { SesionProvider, useSesion } from './SesionProvider';
+import { SesionProvider } from './SesionProvider';
+import { useSesion } from './useSesion';
 
 const yoBase: Yo = {
   id: 'u1',

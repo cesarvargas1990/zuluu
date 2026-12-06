@@ -15,7 +15,7 @@ import { Link, useParams } from 'react-router';
 import { contratosApi } from '@/api/contratos';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 import { ETIQUETA_APROBACION, ETIQUETA_FRECUENCIA, ETIQUETA_NOVEDAD, ETIQUETA_OCURRENCIA, ETIQUETA_PARTE, pesos } from './contratosEtiquetas';
 import { EstadoContratoBadge, VencimientoContratoEtiqueta } from './contratosUi';
 import { datosDeFormulario, mensajeError } from './juridicoEtiquetas';

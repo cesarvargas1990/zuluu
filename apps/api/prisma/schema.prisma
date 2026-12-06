@@ -162,6 +162,13 @@ model Condominio {
   informeRevisions          InformeRevision[]
   informeExportacions       InformeExportacion[]
   informeEventos            InformeEvento[]
+  resZonas                  ResZona[]
+  resReservas               ResReserva[]
+  resBloqueos               ResBloqueo[]
+  resPagos                  ResPago[]
+  resEventos                ResEvento[]
+  resNovedads               ResNovedad[]
+  resNotificacions          ResNotificacion[]
 
   @@index([grupoId])
   @@map("condominio")
@@ -376,6 +383,7 @@ model Propietario {
   expedientesJuridicos ExpedienteJuridico[]
   pqrsCasos            PqrsCaso[]
   recaudos             Recaudo[]
+  resReservas          ResReserva[]
 
   @@unique([condominioId, id])
   @@index([condominioId, activo, nombre])
@@ -443,6 +451,7 @@ model UnidadPrivada {
   expedientesDigitales ExpedienteDigital[]
   expedientesJuridicos ExpedienteJuridico[]
   pqrsCasos            PqrsCaso[]
+  resReservas          ResReserva[]
 
   @@unique([condominioId, codigo])
   @@unique([condominioId, id])
@@ -1114,6 +1123,7 @@ model ExpedienteDigital {
   gastoSolicitud        GastoSolicitud?
   tarea                 Tarea?
   mantOrden             MantOrden?
+  resReserva            ResReserva?
 
   @@unique([condominioId, id])
   @@unique([condominioId, codigo])
@@ -2246,17 +2256,18 @@ model MantOrden {
   createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  condominio Condominio        @relation(fields: [condominioId], references: [id])
-  activoRef  MantActivo        @relation(fields: [condominioId, activoId], references: [condominioId, id])
-  plan       MantPlan?         @relation(fields: [condominioId, planId], references: [condominioId, id])
-  proveedor  Proveedor?        @relation(fields: [condominioId, proveedorId], references: [condominioId, id])
-  contrato   Contrato?         @relation(fields: [condominioId, contratoId], references: [condominioId, id])
-  gasto      GastoSolicitud?   @relation(fields: [condominioId, gastoSolicitudId], references: [condominioId, id])
-  digital    ExpedienteDigital @relation(fields: [condominioId, expedienteDigitalId], references: [condominioId, id])
-  costos     MantCosto[]
-  eventos    MantEvento[]
-  revisiones MantRevision[]
-  alertas    MantAlerta[]
+  condominio  Condominio        @relation(fields: [condominioId], references: [id])
+  activoRef   MantActivo        @relation(fields: [condominioId, activoId], references: [condominioId, id])
+  plan        MantPlan?         @relation(fields: [condominioId, planId], references: [condominioId, id])
+  proveedor   Proveedor?        @relation(fields: [condominioId, proveedorId], references: [condominioId, id])
+  contrato    Contrato?         @relation(fields: [condominioId, contratoId], references: [condominioId, id])
+  gasto       GastoSolicitud?   @relation(fields: [condominioId, gastoSolicitudId], references: [condominioId, id])
+  digital     ExpedienteDigital @relation(fields: [condominioId, expedienteDigitalId], references: [condominioId, id])
+  costos      MantCosto[]
+  eventos     MantEvento[]
+  revisiones  MantRevision[]
+  alertas     MantAlerta[]
+  resBloqueos ResBloqueo[]
 
   @@unique([condominioId, id])
   @@unique([condominioId, codigo])
@@ -2461,4 +2472,179 @@ model InformeEvento {
 
   @@index([condominioId, informeId])
   @@map("informe_evento")
+}
+
+// ───────────── REQ-016 · Reserva de zonas comunes ─────────────
+
+model ResZona {
+  id                  String   @id @default(uuid()) @db.Uuid
+  condominioId        String   @map("condominio_id") @db.Uuid
+  nombre              String   @db.VarChar(120)
+  descripcion         String?  @db.VarChar(1000)
+  capacidad           Int
+  horaApertura        String   @map("hora_apertura") @db.VarChar(5)
+  horaCierre          String   @map("hora_cierre") @db.VarChar(5)
+  duracionMinMin      Int      @map("duracion_min_min")
+  duracionMaxMin      Int      @map("duracion_max_min")
+  anticipacionMinDias Int      @map("anticipacion_min_dias")
+  anticipacionMaxDias Int      @map("anticipacion_max_dias")
+  tarifa              Decimal  @default(0) @db.Decimal(18, 2)
+  deposito            Decimal  @default(0) @db.Decimal(18, 2)
+  reglas              String?  @db.VarChar(4000)
+  activa              Boolean  @default(true)
+  creadoPor           String   @map("creado_por") @db.Uuid
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio   @relation(fields: [condominioId], references: [id])
+  reservas   ResReserva[]
+  bloqueos   ResBloqueo[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, nombre])
+  @@map("res_zona")
+}
+
+model ResReserva {
+  id                  String    @id @default(uuid()) @db.Uuid
+  condominioId        String    @map("condominio_id") @db.Uuid
+  consecutivo         Int
+  codigo              String    @db.VarChar(20)
+  zonaId              String    @map("zona_id") @db.Uuid
+  unidadId            String?   @map("unidad_id") @db.Uuid
+  propietarioId       String?   @map("propietario_id") @db.Uuid
+  solicitante         String    @db.VarChar(180)
+  solicitanteCorreo   String?   @map("solicitante_correo") @db.VarChar(254)
+  inicio              DateTime  @db.Timestamptz(3)
+  fin                 DateTime  @db.Timestamptz(3)
+  asistentes          Int
+  estado              String    @default("PENDIENTE") @db.VarChar(20)
+  motivoDecision      String?   @map("motivo_decision") @db.VarChar(1000)
+  aceptoCondiciones   Boolean   @map("acepto_condiciones")
+  version             Int       @default(1)
+  propuestaInicio     DateTime? @map("propuesta_inicio") @db.Timestamptz(3)
+  propuestaFin        DateTime? @map("propuesta_fin") @db.Timestamptz(3)
+  propuestaMotivo     String?   @map("propuesta_motivo") @db.VarChar(1000)
+  claveIdempotencia   String    @map("clave_idempotencia") @db.VarChar(80)
+  expedienteDigitalId String    @map("expediente_digital_id") @db.Uuid
+  decididoPor         String?   @map("decidido_por") @db.Uuid
+  creadoPor           String    @map("creado_por") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio     Condominio        @relation(fields: [condominioId], references: [id])
+  zona           ResZona           @relation(fields: [condominioId, zonaId], references: [condominioId, id])
+  unidad         UnidadPrivada?    @relation(fields: [condominioId, unidadId], references: [condominioId, id])
+  propietario    Propietario?      @relation(fields: [condominioId, propietarioId], references: [condominioId, id])
+  digital        ExpedienteDigital @relation(fields: [condominioId, expedienteDigitalId], references: [condominioId, id])
+  pagos          ResPago[]
+  eventos        ResEvento[]
+  novedades      ResNovedad[]
+  notificaciones ResNotificacion[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, codigo])
+  @@unique([condominioId, claveIdempotencia])
+  @@unique([condominioId, expedienteDigitalId])
+  @@index([condominioId, zonaId, inicio])
+  @@index([condominioId, estado])
+  @@map("res_reserva")
+}
+
+model ResBloqueo {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  zonaId       String   @map("zona_id") @db.Uuid
+  inicio       DateTime @db.Timestamptz(3)
+  fin          DateTime @db.Timestamptz(3)
+  motivo       String   @db.VarChar(1000)
+  origen       String   @db.VarChar(20)
+  ordenId      String?  @map("orden_id") @db.Uuid
+  activo       Boolean  @default(true)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  liberadoPor  String?  @map("liberado_por") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  zona       ResZona    @relation(fields: [condominioId, zonaId], references: [condominioId, id])
+  orden      MantOrden? @relation(fields: [condominioId, ordenId], references: [condominioId, id])
+
+  @@unique([condominioId, id])
+  @@index([condominioId, zonaId, inicio])
+  @@map("res_bloqueo")
+}
+
+model ResPago {
+  id           String    @id @default(uuid()) @db.Uuid
+  condominioId String    @map("condominio_id") @db.Uuid
+  reservaId    String    @map("reserva_id") @db.Uuid
+  concepto     String    @db.VarChar(20)
+  importe      Decimal   @db.Decimal(18, 2)
+  referencia   String?   @db.VarChar(120)
+  estado       String    @default("PENDIENTE") @db.VarChar(20)
+  soporte      String?   @db.VarChar(240)
+  validadoPor  String?   @map("validado_por") @db.Uuid
+  validadoEn   DateTime? @map("validado_en") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  reserva    ResReserva @relation(fields: [condominioId, reservaId], references: [condominioId, id])
+
+  @@unique([condominioId, id])
+  @@unique([reservaId, concepto])
+  @@map("res_pago")
+}
+
+model ResEvento {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  reservaId    String   @map("reserva_id") @db.Uuid
+  actorId      String   @map("actor_id") @db.Uuid
+  accion       String   @db.VarChar(40)
+  anterior     Json?
+  nuevo        Json?
+  motivo       String?  @db.VarChar(1000)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  reserva    ResReserva @relation(fields: [condominioId, reservaId], references: [condominioId, id])
+
+  @@index([condominioId, reservaId])
+  @@map("res_evento")
+}
+
+model ResNovedad {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  reservaId    String   @map("reserva_id") @db.Uuid
+  tipo         String   @db.VarChar(20)
+  descripcion  String   @db.VarChar(2000)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  reserva    ResReserva @relation(fields: [condominioId, reservaId], references: [condominioId, id])
+
+  @@index([condominioId, reservaId])
+  @@map("res_novedad")
+}
+
+model ResNotificacion {
+  id           String    @id @default(uuid()) @db.Uuid
+  condominioId String    @map("condominio_id") @db.Uuid
+  reservaId    String    @map("reserva_id") @db.Uuid
+  evento       String    @db.VarChar(30)
+  destinatario String?   @db.VarChar(254)
+  estado       String    @default("PENDIENTE") @db.VarChar(20)
+  intentos     Int       @default(0)
+  detalle      String?   @db.VarChar(500)
+  enviadaEn    DateTime? @map("enviada_en") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  reserva    ResReserva @relation(fields: [condominioId, reservaId], references: [condominioId, id])
+
+  @@unique([reservaId, evento])
+  @@map("res_notificacion")
 }

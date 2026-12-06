@@ -132,6 +132,15 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Programación (`informe_programacion`) idempotente por (programación, período); se ejecuta con el botón (sin cron) y deja borradores.
 - Reglas puras en `packages/shared/src/informes.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 
+## Reserva de zonas comunes (REQ-016, implementado el 2026-12-06)
+
+- API `apps/api/src/reservas/` (`/api/v1/reservas`), web `/reservas` y `/reservas/:reservaId`; área de permisos **01**. Estado: `openspec/changes/archive/2026-12-06-req016-reservas/` (brechas `P-RES-*`).
+- Zonas (`res_zona`, sin valores precargados), reservas `RES-0001` (candado `pg_advisory_xact_lock`, `claveIdempotencia`), bloqueos, pagos (COBRO/DEPÓSITO únicos por reserva), eventos y novedades de solo inserción, notificaciones únicas por (reserva, evento). Franjas en `timestamptz` calculadas en hora de Bogotá (`instanteLocal`, UTC−5).
+- **Autorizar** bloquea la zona y luego la reserva (`FOR UPDATE`, orden fijo), rechaza cruces con reservas autorizadas y bloqueos («Franja no disponible»; franjas contiguas válidas) y exige pagos VALIDADOS («Pago pendiente de validación»). Las pendientes no garantizan disponibilidad. Reprogramar es una propuesta que deja la original vigente hasta confirmarla; los bloqueos no desplazan reservas autorizadas.
+- Pagos: registrar referencia (`editar`), validar/rechazar/devolver exige `aprobar` en el área **02**; la devolución del depósito requiere soporte y reserva cerrada. Finalizar solo después del uso. Ocupación efectiva = horas autorizadas o finalizadas / horas habilitadas (sin canceladas); `null` si no hay horas.
+- Permisos: `leer` consulta · `crear` radica · `editar` zonas, bloqueos, cancela, reprograma, finaliza, novedades · `aprobar` autoriza, rechaza, confirma reprogramación y recordatorios · `exportar` Excel.
+- Reglas puras en `packages/shared/src/reservas.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
+
 ## Producción
 
 - https://cesarvargas.tech/zulu · servidor `cvargas@147.93.1.252`, carpeta `~/zuluu` (código sincronizado con rsync, sin git) · compose `docker-compose.production.yml` (servicios `db`, `migrate`, `api`, `web`; nginx del host → `127.0.0.1:8301`).

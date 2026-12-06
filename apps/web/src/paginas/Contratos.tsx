@@ -18,7 +18,7 @@ import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 import { ETIQUETA_AGENDA, ETIQUETA_ESTADO_CONTRATO, pesos } from './contratosEtiquetas';
 import { EstadoContratoBadge, VencimientoContratoEtiqueta } from './contratosUi';
 import { datosDeFormulario, guardarArchivo, mensajeError } from './juridicoEtiquetas';

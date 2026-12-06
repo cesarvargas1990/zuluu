@@ -18,7 +18,7 @@ import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 import {
   ETIQUETA_ESTADO_MODIFICACION, ETIQUETA_ESTADO_PRESUPUESTO, ETIQUETA_ESTADO_SOLICITUD, ETIQUETA_ROL, ETIQUETA_TIPO_MODIFICACION, pesos,
 } from './gastosEtiquetas';

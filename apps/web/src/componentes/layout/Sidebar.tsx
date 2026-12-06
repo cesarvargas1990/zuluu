@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router';
-import { useSesion, useYo } from '@/sesion/SesionProvider';
+import { useSesion, useYo } from '@/sesion/useSesion';
 import { Logo } from '../Logo';
 import { menuPara } from './navegacion';
 

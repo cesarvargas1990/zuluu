@@ -4,7 +4,7 @@ import { MarcoAcceso } from '@/componentes/layout/MarcoAcceso';
 import { Boton } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
 import { NOMBRE_ROL } from '@/permisos/etiquetas';
-import { useSesion } from '@/sesion/SesionProvider';
+import { useSesion } from '@/sesion/useSesion';
 
 const SIN_GRUPO = 'Sin condominio asignado';
 
