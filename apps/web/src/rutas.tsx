@@ -35,6 +35,8 @@ import { PqrsCaso } from '@/paginas/PqrsCaso';
 import { Restablecer } from '@/paginas/Restablecer';
 import { Reservas } from '@/paginas/Reservas';
 import { ReservaDetalle } from '@/paginas/ReservaDetalle';
+import { Reglamento } from '@/paginas/Reglamento';
+import { ReglamentoCaso } from '@/paginas/ReglamentoCaso';
 import {
   RequiereAnonimo,
   RequiereMfaPendiente,
@@ -196,6 +198,8 @@ export const rutas: RouteObject[] = [
           },
           { path: '/reservas', element: <RequiereRol roles={['ADMINISTRADORA','ASISTENTE','CONTADORA','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><Reservas /></RequiereRol> },
           { path: '/reservas/:reservaId', element: <RequiereRol roles={['ADMINISTRADORA','ASISTENTE','CONTADORA','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReservaDetalle /></RequiereRol> },
+          { path: '/reglamento', element: <RequiereRol roles={['ADMINISTRADORA','ASISTENTE','CONTADORA','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><Reglamento /></RequiereRol> },
+          { path: '/reglamento/casos/:casoId', element: <RequiereRol roles={['ADMINISTRADORA','ASISTENTE','CONTADORA','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReglamentoCaso /></RequiereRol> },
           {
             path: '/informes',
             element: <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}><Informes /></RequiereRol>,

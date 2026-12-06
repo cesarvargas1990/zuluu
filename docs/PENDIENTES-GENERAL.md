@@ -126,6 +126,13 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-RES-4** Recordatorios por botón (sin cron; ver P-GEN-5); solo correo. Reprogramar es una propuesta que confirma quien tiene `aprobar`; los bloqueos no desplazan reservas autorizadas (se cancelan o reprograman antes). Sin reservas recurrentes ni lista de espera.
 - **P-RES-5** Sin rol Auditor, sin recorrido autenticado en producción ni E2E; el vínculo bloqueo↔orden de mantenimiento es una referencia (no bloquea automáticamente al programar mantenimiento).
 
+### REQ-017 Reglamento y cumplimiento (`openspec/changes/archive/2026-12-06-req017-reglamento/verify-report.md`)
+- **P-REG-1** Asesoría jurídica debe validar el procedimiento: competencia (sanción solo del consejo o la asamblea; el comité solo asesora), términos de descargos y recurso (se ingresan por quien notifica, sin valores precargados), efectos de la firmeza y la propia redacción de las garantías. No hay multas, sanciones ni plazos precargados.
+- **P-REG-2** Términos en días calendario (sin días hábiles ni festivos; ver P-PQRS-festivos). Sin cálculo automático de caducidad ni prescripción.
+- **P-REG-3** Sin portal de residentes ni rol Auditor: la administración radica a nombre del denunciante; todo el área 04 se consulta con `leer`. Falta restringir por caso y reservar la identidad del denunciante.
+- **P-REG-4** Sanciones económicas no generan cobro en cartera ni restringen el uso de bienes comunes; los compromisos no crean tareas automáticas (indicador visual por semáforo). Reincidencia solo por referencia manual a un caso firme (misma unidad y artículo, verificada por el servicio).
+- **P-REG-5** Evidencias y constancias son texto/referencias; las pruebas se cargan al expediente digital del caso (área 04, confidencial). Sin recorrido autenticado en producción ni E2E.
+
 ## 3. Orden sugerido para cerrar deuda
 
 1. **P-GEN-3** recorridos autenticados + segundo condominio (desbloquea 5 aceptaciones).

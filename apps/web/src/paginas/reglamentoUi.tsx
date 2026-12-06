@@ -1,0 +1,2 @@
+import Badge from 'react-bootstrap/Badge';import {ETIQUETA_ESTADO_REGLAMENTO} from './reglamentoEtiquetas';
+export function EstadoReglamentoBadge({estado}:{estado:string}){const bg=['FIRME','PUBLICADA','APROBADA'].includes(estado)?'success':['CERRADO','SUPERADA'].includes(estado)?'secondary':['RADICADO','EN_DESCARGOS','EN_REVISION','BORRADOR'].includes(estado)?'warning':['EN_RECURSO'].includes(estado)?'info':'primary';return <Badge bg={bg}>{ETIQUETA_ESTADO_REGLAMENTO[estado]??estado}</Badge>}

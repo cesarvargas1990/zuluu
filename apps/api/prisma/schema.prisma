@@ -169,6 +169,16 @@ model Condominio {
   resEventos                ResEvento[]
   resNovedads               ResNovedad[]
   resNotificacions          ResNotificacion[]
+  regNormas                 RegNorma[]
+  regNormaVersions          RegNormaVersion[]
+  regArticulos              RegArticulo[]
+  regCasos                  RegCaso[]
+  regActuacions             RegActuacion[]
+  regNotificacions          RegNotificacion[]
+  regRevisions              RegRevision[]
+  regDecisions              RegDecision[]
+  regRecursos               RegRecurso[]
+  regCompromisos            RegCompromiso[]
 
   @@index([grupoId])
   @@map("condominio")
@@ -384,6 +394,7 @@ model Propietario {
   pqrsCasos            PqrsCaso[]
   recaudos             Recaudo[]
   resReservas          ResReserva[]
+  regCasos             RegCaso[]
 
   @@unique([condominioId, id])
   @@index([condominioId, activo, nombre])
@@ -452,6 +463,7 @@ model UnidadPrivada {
   expedientesJuridicos ExpedienteJuridico[]
   pqrsCasos            PqrsCaso[]
   resReservas          ResReserva[]
+  regCasos             RegCaso[]
 
   @@unique([condominioId, codigo])
   @@unique([condominioId, id])
@@ -1124,6 +1136,7 @@ model ExpedienteDigital {
   tarea                 Tarea?
   mantOrden             MantOrden?
   resReserva            ResReserva?
+  regCaso               RegCaso?
 
   @@unique([condominioId, id])
   @@unique([condominioId, codigo])
@@ -2647,4 +2660,227 @@ model ResNotificacion {
 
   @@unique([reservaId, evento])
   @@map("res_notificacion")
+}
+
+// ───────────── REQ-017 · Reglamento y cumplimiento ─────────────
+
+model RegNorma {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  tipo         String   @db.VarChar(20)
+  titulo       String   @db.VarChar(240)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio        @relation(fields: [condominioId], references: [id])
+  versiones  RegNormaVersion[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, titulo])
+  @@map("reg_norma")
+}
+
+model RegNormaVersion {
+  id              String    @id @default(uuid()) @db.Uuid
+  condominioId    String    @map("condominio_id") @db.Uuid
+  normaId         String    @map("norma_id") @db.Uuid
+  numero          Int
+  estado          String    @default("BORRADOR") @db.VarChar(20)
+  vigenciaDesde   DateTime? @map("vigencia_desde") @db.Date
+  vigenciaHasta   DateTime? @map("vigencia_hasta") @db.Date
+  actoAprobacion  String?   @map("acto_aprobacion") @db.VarChar(240)
+  fechaAprobacion DateTime? @map("fecha_aprobacion") @db.Date
+  publicadoEn     DateTime? @map("publicado_en") @db.Timestamptz(3)
+  creadoPor       String    @map("creado_por") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio    @relation(fields: [condominioId], references: [id])
+  norma      RegNorma      @relation(fields: [condominioId, normaId], references: [condominioId, id])
+  articulos  RegArticulo[]
+
+  @@unique([condominioId, id])
+  @@unique([normaId, numero])
+  @@map("reg_norma_version")
+}
+
+model RegArticulo {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  versionId    String   @map("version_id") @db.Uuid
+  numero       String   @db.VarChar(20)
+  titulo       String?  @db.VarChar(240)
+  texto        String   @db.VarChar(8000)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio      @relation(fields: [condominioId], references: [id])
+  version    RegNormaVersion @relation(fields: [condominioId, versionId], references: [condominioId, id])
+  casos      RegCaso[]
+
+  @@unique([condominioId, id])
+  @@unique([versionId, numero])
+  @@map("reg_articulo")
+}
+
+model RegCaso {
+  id                   String   @id @default(uuid()) @db.Uuid
+  condominioId         String   @map("condominio_id") @db.Uuid
+  consecutivo          Int
+  codigo               String   @db.VarChar(20)
+  unidadId             String?  @map("unidad_id") @db.Uuid
+  propietarioId        String?  @map("propietario_id") @db.Uuid
+  involucrados         String   @db.VarChar(1000)
+  hechos               String   @db.VarChar(4000)
+  fechaHechos          DateTime @map("fecha_hechos") @db.Date
+  articuloId           String   @map("articulo_id") @db.Uuid
+  responsableId        String?  @map("responsable_id") @db.Uuid
+  estado               String   @default("RADICADO") @db.VarChar(20)
+  motivoCierre         String?  @map("motivo_cierre") @db.VarChar(1000)
+  reincidenciaDeId     String?  @map("reincidencia_de_id") @db.Uuid
+  pqrsCasoId           String?  @map("pqrs_caso_id") @db.Uuid
+  expedienteJuridicoId String?  @map("expediente_juridico_id") @db.Uuid
+  claveIdempotencia    String   @map("clave_idempotencia") @db.VarChar(80)
+  expedienteDigitalId  String   @map("expediente_digital_id") @db.Uuid
+  creadoPor            String   @map("creado_por") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio     Condominio        @relation(fields: [condominioId], references: [id])
+  unidad         UnidadPrivada?    @relation(fields: [condominioId, unidadId], references: [condominioId, id])
+  propietario    Propietario?      @relation(fields: [condominioId, propietarioId], references: [condominioId, id])
+  articulo       RegArticulo       @relation(fields: [condominioId, articuloId], references: [condominioId, id])
+  digital        ExpedienteDigital @relation(fields: [condominioId, expedienteDigitalId], references: [condominioId, id])
+  actuaciones    RegActuacion[]
+  notificaciones RegNotificacion[]
+  revisiones     RegRevision[]
+  decisiones     RegDecision[]
+  compromisos    RegCompromiso[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, codigo])
+  @@unique([condominioId, claveIdempotencia])
+  @@unique([condominioId, expedienteDigitalId])
+  @@index([condominioId, estado])
+  @@map("reg_caso")
+}
+
+model RegActuacion {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  casoId       String   @map("caso_id") @db.Uuid
+  tipo         String   @db.VarChar(30)
+  actorId      String   @map("actor_id") @db.Uuid
+  descripcion  String?  @db.VarChar(4000)
+  soporte      String?  @db.VarChar(240)
+  anterior     Json?
+  nuevo        Json?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  caso       RegCaso    @relation(fields: [condominioId, casoId], references: [condominioId, id])
+
+  @@index([condominioId, casoId])
+  @@map("reg_actuacion")
+}
+
+model RegNotificacion {
+  id                String    @id @default(uuid()) @db.Uuid
+  condominioId      String    @map("condominio_id") @db.Uuid
+  casoId            String    @map("caso_id") @db.Uuid
+  tipo              String    @db.VarChar(20)
+  canal             String    @db.VarChar(20)
+  constancia        String    @db.VarChar(1000)
+  fechaNotificacion DateTime  @map("fecha_notificacion") @db.Date
+  terminoDias       Int?      @map("termino_dias")
+  vence             DateTime? @db.Date
+  creadoPor         String    @map("creado_por") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  caso       RegCaso    @relation(fields: [condominioId, casoId], references: [condominioId, id])
+
+  @@index([condominioId, casoId])
+  @@map("reg_notificacion")
+}
+
+model RegRevision {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  casoId       String   @map("caso_id") @db.Uuid
+  revisorId    String   @map("revisor_id") @db.Uuid
+  garantias    Json
+  resultado    String   @db.VarChar(20)
+  observacion  String?  @db.VarChar(1000)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  caso       RegCaso    @relation(fields: [condominioId, casoId], references: [condominioId, id])
+
+  @@index([condominioId, casoId])
+  @@map("reg_revision")
+}
+
+model RegDecision {
+  id               String   @id @default(uuid()) @db.Uuid
+  condominioId     String   @map("condominio_id") @db.Uuid
+  casoId           String   @map("caso_id") @db.Uuid
+  organo           String   @db.VarChar(30)
+  tipo             String   @db.VarChar(30)
+  acta             String   @db.VarChar(240)
+  motivacion       String   @db.VarChar(4000)
+  resultado        String   @db.VarChar(1000)
+  reincidenciaDeId String?  @map("reincidencia_de_id") @db.Uuid
+  decididoPor      String   @map("decidido_por") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio   @relation(fields: [condominioId], references: [id])
+  caso       RegCaso      @relation(fields: [condominioId, casoId], references: [condominioId, id])
+  recursos   RegRecurso[]
+
+  @@unique([condominioId, id])
+  @@index([condominioId, casoId])
+  @@map("reg_decision")
+}
+
+model RegRecurso {
+  id           String    @id @default(uuid()) @db.Uuid
+  condominioId String    @map("condominio_id") @db.Uuid
+  decisionId   String    @map("decision_id") @db.Uuid
+  fecha        DateTime  @db.Date
+  soporte      String?   @db.VarChar(240)
+  descripcion  String    @db.VarChar(4000)
+  resultado    String?   @db.VarChar(20)
+  motivacion   String?   @db.VarChar(4000)
+  resueltoPor  String?   @map("resuelto_por") @db.Uuid
+  resueltoEn   DateTime? @map("resuelto_en") @db.Timestamptz(3)
+  creadoPor    String    @map("creado_por") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio  @relation(fields: [condominioId], references: [id])
+  decision   RegDecision @relation(fields: [condominioId, decisionId], references: [condominioId, id])
+
+  @@index([condominioId, decisionId])
+  @@map("reg_recurso")
+}
+
+model RegCompromiso {
+  id            String    @id @default(uuid()) @db.Uuid
+  condominioId  String    @map("condominio_id") @db.Uuid
+  casoId        String    @map("caso_id") @db.Uuid
+  descripcion   String    @db.VarChar(2000)
+  responsable   String    @db.VarChar(180)
+  plazo         DateTime  @db.Date
+  estado        String    @default("PENDIENTE") @db.VarChar(20)
+  evidencia     String?   @db.VarChar(1000)
+  verificadoPor String?   @map("verificado_por") @db.Uuid
+  verificadoEn  DateTime? @map("verificado_en") @db.Timestamptz(3)
+  creadoPor     String    @map("creado_por") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  caso       RegCaso    @relation(fields: [condominioId, casoId], references: [condominioId, id])
+
+  @@index([condominioId, casoId])
+  @@map("reg_compromiso")
 }

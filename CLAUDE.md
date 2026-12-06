@@ -141,6 +141,16 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Permisos: `leer` consulta · `crear` radica · `editar` zonas, bloqueos, cancela, reprograma, finaliza, novedades · `aprobar` autoriza, rechaza, confirma reprogramación y recordatorios · `exportar` Excel.
 - Reglas puras en `packages/shared/src/reservas.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 
+## Reglamento y cumplimiento (REQ-017, implementado el 2026-12-06)
+
+- API `apps/api/src/reglamento/` (`/api/v1/reglamento`), web `/reglamento` y `/reglamento/casos/:casoId`; área de permisos **04**. Estado: `openspec/changes/archive/2026-12-06-req017-reglamento/` (brechas `P-REG-*`).
+- Normativa versionada (`reg_norma` → `reg_norma_version` BORRADOR→APROBADA→PUBLICADA→SUPERADA → `reg_articulo`, solo inserción; un trigger impide agregar artículos fuera de borrador). Publicar supera la versión anterior sin tocar su texto. El caso se vincula al artículo cuya versión estaba vigente en la **fecha de los hechos** («Seleccione artículo y versión»).
+- Casos `REG-0001` (candado `pg_advisory_xact_lock`, `claveIdempotencia`), expediente digital confidencial área 04. Una denuncia es presunto incumplimiento, nunca infracción probada. Mutaciones con `SELECT … FOR UPDATE` del caso.
+- Debido proceso: decidir (salvo ARCHIVO) exige requerimiento notificado con constancia, descargos **o** término vencido y última revisión de garantías APROBADA («Falta revisión del debido proceso»). Sanción solo por CONSEJO/ASAMBLEA; comité no sanciona. Compromisos de una sanción exigen FIRME («Decisión pendiente de firmeza»). Cierre exige motivo y sin compromisos pendientes.
+- Actuaciones, notificaciones, revisiones y decisiones son de solo inserción. El semáforo de compromisos se deriva. Términos en días calendario ingresados por quien notifica; no hay multas ni plazos precargados.
+- Permisos: `leer` consulta · `crear` radica, actuaciones y notificaciones · `editar` normativa en borrador, recursos y compromisos · `aprobar` aprueba/publica normativa, revisa garantías, decide, resuelve recursos, firmeza y cierra · `exportar` Excel.
+- Reglas puras en `packages/shared/src/reglamento.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
+
 ## Producción
 
 - https://cesarvargas.tech/zulu · servidor `cvargas@147.93.1.252`, carpeta `~/zuluu` (código sincronizado con rsync, sin git) · compose `docker-compose.production.yml` (servicios `db`, `migrate`, `api`, `web`; nginx del host → `127.0.0.1:8301`).
