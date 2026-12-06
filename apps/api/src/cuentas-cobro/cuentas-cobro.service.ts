@@ -50,7 +50,7 @@ export class CuentasCobroService {
     private readonly mailer: Mailer,
   ) {}
 
-  async listar() {
+  async listar(buscar?: string) {
     const { condominioId } = ctx();
     return this.prisma.withTenant(condominioId, async (tx) => {
       const [periodos, cuentas] = await Promise.all([
@@ -82,28 +82,43 @@ export class CuentasCobroService {
           take: 500,
         }),
       ]);
+      const cuentasMapeadas = cuentas.map((c) => ({
+        id: c.id,
+        numero: c.numero ? `CC-${String(c.numero).padStart(6, '0')}` : null,
+        estado: c.estado,
+        version: c.version,
+        pdfDisponible: c.pdf !== null,
+        periodo: c.periodo.periodo,
+        fechaCorte: fechaLocal(c.periodo.fechaCorte),
+        fechaVencimiento: fechaLocal(c.periodo.fechaVencimiento),
+        unidad: c.unidad,
+        total: c.total.toFixed(2),
+        snapshot: c.snapshot,
+        emitidoEn: c.emitidoEn?.toISOString() ?? null,
+        aprobadoEn: c.aprobadoEn?.toISOString() ?? null,
+        envios: c.envios,
+      }));
+      const termino = buscar?.trim().toLocaleLowerCase('es');
       return {
         periodos: periodos.map((p) => ({
           ...p,
           fechaCorte: fechaLocal(p.fechaCorte),
           fechaVencimiento: fechaLocal(p.fechaVencimiento),
         })),
-        cuentas: cuentas.map((c) => ({
-          id: c.id,
-          numero: c.numero ? `CC-${String(c.numero).padStart(6, '0')}` : null,
-          estado: c.estado,
-          version: c.version,
-          pdfDisponible: c.pdf !== null,
-          periodo: c.periodo.periodo,
-          fechaCorte: fechaLocal(c.periodo.fechaCorte),
-          fechaVencimiento: fechaLocal(c.periodo.fechaVencimiento),
-          unidad: c.unidad,
-          total: c.total.toFixed(2),
-          snapshot: c.snapshot,
-          emitidoEn: c.emitidoEn?.toISOString() ?? null,
-          aprobadoEn: c.aprobadoEn?.toISOString() ?? null,
-          envios: c.envios,
-        })),
+        cuentas: termino
+          ? cuentasMapeadas.filter((c) => {
+              const propietarios = (c.snapshot as { propietarios?: { nombre: string }[] } | null)
+                ?.propietarios ?? [];
+              const valores = [
+                c.numero,
+                c.periodo,
+                c.unidad.codigo,
+                c.estado,
+                ...propietarios.map((p) => p.nombre),
+              ];
+              return valores.some((v) => v?.toLocaleLowerCase('es').includes(termino));
+            })
+          : cuentasMapeadas,
       };
     });
   }

@@ -17,7 +17,8 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 | REQ-008 Jurídica | TT-35 En proceso | Sí | Sí (2026-12-05) | No | **Archivado 2026-12-06** |
 | REQ-009 PQRS | TT-37 Finalizada* | Sí | Sí (2026-12-05) | No | **Archivado 2026-12-06** |
 | REQ-010 Contratos de proveedores | TT-38 Finalizada* | Sí | Sí (2026-12-06) | No | **Archivado 2026-12-06** |
-| REQ-011 Gastos y presupuestos | TT-39 En proceso | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
+| REQ-012 Tareas y alertas | TT-41 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
+| REQ-011 Gastos y presupuestos | TT-39 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
 
 \* «Finalizada» en TodoTask se marcó por decisión del usuario sin aceptación de ZULU en producción.
 
@@ -53,10 +54,10 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-CAR-2** Tarea 4.4: validar con ZULU los 6 supuestos: aprobación de ajustes por otra persona, **intereses de mora no calculados** (RN-11), orden de imputación, **saldo a favor no aplicable a una obligación** (hoy por ajuste crédito), conceptos/periodicidad, corte histórico.
 
 ### REQ-005 Cuentas de cobro (TT-27, sigue «En proceso»)
-- **P-COB-1** Sin pruebas automáticas (incumple `strict-tdd-mode`): faltan aislamiento entre copropiedades, consecutivo concurrente, duplicados y anulación.
-- **P-COB-2** `ENVIADO` se muestra cuando SMTP acepta; debería decir «Aceptado por el servidor de correo» (`cuentas-cobro.service.ts` ~552).
-- **P-COB-3** Filtros de historial solo en el navegador (el API `listar()` no filtra); «Aprobar y emitir» e «Historial» muestran la misma tabla.
-- **P-COB-4** `BORRADORES_GENERADOS` se ve crudo en el selector; la tabla tapa el botón Anular en pantallas anchas; no hay aprobar/emitir en lote.
+- ~~**P-COB-1**~~ *(cerrado 2026-12-06: `test/cuentas-cobro.int.spec.ts`)* — antes: Sin pruebas automáticas (incumple `strict-tdd-mode`): faltan aislamiento entre copropiedades, consecutivo concurrente, duplicados y anulación.
+- ~~**P-COB-2**~~ *(cerrado 2026-12-06)* `ENVIADO` se muestra cuando SMTP acepta; debería decir «Aceptado por el servidor de correo» (`cuentas-cobro.service.ts` ~552).
+- ~~**P-COB-3**~~ *(cerrado 2026-12-06: la búsqueda del historial se filtra en el API)* Filtros de historial solo en el navegador (el API `listar()` no filtra); «Aprobar y emitir» e «Historial» muestran la misma tabla.
+- **P-COB-4** *(etiqueta de `BORRADORES_GENERADOS` corregida 2026-12-06; sigue pendiente lo demás)* `BORRADORES_GENERADOS` se ve crudo en el selector; la tabla tapa el botón Anular en pantallas anchas; no hay aprobar/emitir en lote.
 - **P-COB-5** Sin verificar: PDF y aprobar/emitir/anular reales (crean consecutivos que no se borran: probar en local con datos demo, no en producción).
 
 ### REQ-006 Gestión documental (`openspec/changes/req006-gestion-documental/tasks.md`)
@@ -68,14 +69,14 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-DOC-6** Combos de Responsable/Propietario/Unidad desplegados sin confirmar con sesión autenticada que listan las opciones de la copropiedad.
 
 ### REQ-007 Ambiental y aguas
-- **P-AMB-1** 3.2 No hay pruebas de integración propias (RLS, roles, adjuntos, plazos, separación de seis expedientes): es la brecha técnica más importante del módulo.
+- ~~**P-AMB-1**~~ *(cerrado 2026-12-06: `test/ambiental.int.spec.ts`, 3 pruebas de RLS, roles, adjuntos, plazos y expedientes)* — antes: 3.2 No hay pruebas de integración propias (RLS, roles, adjuntos, plazos, separación de seis expedientes): es la brecha técnica más importante del módulo.
 - **P-AMB-2** 3.3 demostrar flujos de aceptación en entorno de prueba; 3.5 verificar flujo autenticado y archivos en producción.
 - **P-AMB-3** 3.4 aprobación de Gerencia ZULU y validación de antecedentes por administración/asesoría (referencias del piloto marcadas «por verificar»).
 
 ### REQ-008 Gestión jurídica — *archivado* (`archive/2026-12-06-req008-gestion-juridica`)
 - **P-JUR-1** Recorrido autenticado en producción (interfaz solo probada con servidor falso) y E2E apertura–cierre.
 - **P-JUR-2** Validación de ZULU: roles/Consejo, alertas, cierre; aceptación del piloto → cerrar TT-35.
-- **P-JUR-3** Brechas del verify-report: RLS sin caso directo con `zulu_app`; el asesor con `leer` ve el directorio de abogados (con identificación); alertas solo en app, anticipación fija de 7 días; Consejo sin área 04; sin rol Auditor; retención sin definir.
+- **P-JUR-3** Brechas del verify-report: *(RLS directo con `zulu_app` cerrado 2026-12-06: `test/juridico-rls.int.spec.ts`)*; el asesor con `leer` ve el directorio de abogados (con identificación); alertas solo en app, anticipación fija de 7 días; Consejo sin área 04; sin rol Auditor; retención sin definir.
 
 ### REQ-009 PQRS — *archivado* (`archive/2026-12-06-req009-pqrs`)
 - **P-PQRS-1** Recorrido autenticado en producción (radicar, asignar, responder con correo real, cerrar, consulta pública).
@@ -87,13 +88,19 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-CON-2** Validación de ZULU: anticipaciones, categorías, aprobaciones, reglas de renovación/liquidación, garantías exigibles.
 - **P-CON-3** Brechas: alertas por botón (sin cron ni escalamiento); sin vínculo contrato↔pagos (CA-06 solo cubre valores y cumplimiento del contrato); Consejo/Auditor sin acceso al área 03; directorio de proveedores mínimo (sin categorías, documentos fiscales ni evaluación de proveedores); sin retención; subir la póliza/garantía como archivo se hace aparte en documentos.
 
-### REQ-011 Gastos y presupuestos — *implementado, sin desplegar* (`openspec/changes/req011-gastos-presupuestos/verify-report.md`)
+### REQ-011 Gastos y presupuestos — *implementado y desplegado 2026-12-06* (`openspec/changes/archive/2026-12-06-req011-gastos-presupuestos/verify-report.md`)
 - **P-GAS-1** ZULU debe definir la matriz de niveles (montos, rubros, aprobadores). Sin ella basta una aprobación con `aprobar`; el Consejo no tiene área 02 y no puede aprobar en el sistema.
 - **P-GAS-2** Base contable de ejecución (causación vs. pago) sin definir; sin vínculo a pagos/cuentas por pagar; fondos restringidos, impuestos y anticipos no modelados.
 - **P-GAS-3** Alertas 80 %/95 % solo en el tablero (sin correo/cron; ver P-GEN-5).
 - **P-GAS-4** Modificaciones presupuestales sin documento de soporte versionado propio.
 - **P-GAS-5** Cierre solo con tratamiento «liberar»; sin arrastre a la siguiente vigencia ni versiones de presupuesto.
-- **P-GAS-6** Sin rol Auditor, sin recorrido autenticado en producción ni E2E; desplegar y cerrar TT-39 tras aprobación del usuario.
+- **P-GAS-6** Sin rol Auditor, sin recorrido autenticado en producción ni E2E; TT-40 es un duplicado de TT-39 (mismo REQ-011).
+
+### REQ-012 Tareas y alertas (`openspec/changes/archive/2026-12-06-req012-tareas-alertas/verify-report.md`)
+- **P-TAR-1** ZULU debe validar permisos, umbrales (3 días / escalamiento 1 día), canales, recordatorios y si el cierre exige validación; días calendario, no hábiles.
+- **P-TAR-2** Alertas solo por correo y botón «Procesar alertas»; sin cron, WhatsApp ni bandeja de notificaciones (ver P-GEN-5).
+- **P-TAR-3** Los módulos jurídico, PQRS, contratos y gastos aún no crean tareas por su cuenta (existe la creación idempotente por origen+referencia).
+- **P-TAR-4** Sin rol Auditor; Consejo no ve tareas ajenas; calendario como lista por día; sin recorrido autenticado en producción ni E2E.
 
 ## 3. Orden sugerido para cerrar deuda
 

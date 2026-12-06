@@ -27,7 +27,7 @@ const DEMO = [
     numero: 'DEMO-2026-001',
     unidad: 'Villa DEMO-01',
     estado: 'Emitido',
-    envio: 'Enviado',
+    envio: 'Aceptado por el servidor de correo',
     total: '470000',
   },
   {
@@ -44,6 +44,16 @@ const TITULOS: Record<CuentaCobro['estado'], string> = {
   APROBADO: 'Aprobado',
   EMITIDO: 'Emitido',
   ANULADO: 'Anulado',
+};
+const TITULOS_PERIODO: Record<string, string> = {
+  CONFIGURADO: 'Configurado',
+  BORRADORES_GENERADOS: 'En revisión',
+  CERRADO: 'Cerrado',
+};
+const TITULOS_ENVIO: Record<string, string> = {
+  ENVIADO: 'Aceptado por el servidor de correo',
+  FALLIDO: 'Fallido',
+  PENDIENTE: 'Pendiente',
 };
 const conceptosDefault = [
   'Cuota de administración',
@@ -79,7 +89,10 @@ export function CuentasCobro() {
     };
   }, [condominioActivo]);
   const clave = ['req005', condominioActivo?.condominioId] as const;
-  const datos = useQuery({ queryKey: [...clave, 'lista'], queryFn: cuentasCobroApi.listar });
+  const datos = useQuery({
+    queryKey: [...clave, 'lista', filtro],
+    queryFn: () => cuentasCobroApi.listar(filtro),
+  });
   const unidades = useQuery({
     queryKey: [...clave, 'unidades'],
     queryFn: () => propietariosApi.listarUnidades('', 'activas'),
@@ -172,14 +185,7 @@ export function CuentasCobro() {
   });
   const cuentas = datos.data?.cuentas ?? [];
   const periodos = datos.data?.periodos ?? [];
-  const visibles = cuentas.filter(
-    (c) =>
-      !filtro ||
-      c.periodo.includes(filtro) ||
-      c.unidad.codigo.toLowerCase().includes(filtro.toLowerCase()) ||
-      c.estado.toLowerCase().includes(filtro.toLowerCase()) ||
-      c.snapshot.propietarios.some((p) => p.nombre.toLowerCase().includes(filtro.toLowerCase())),
-  );
+  const visibles = cuentas;
   const seleccionada = cuentas.find((c) => c.id === cuentaId) ?? cuentas[0];
   const pendientes = cuentas.filter((c) => c.estado === 'PENDIENTE_APROBACION').length;
   const emitidas = cuentas.filter((c) => c.estado === 'EMITIDO').length;
@@ -209,7 +215,7 @@ export function CuentasCobro() {
         c.periodo,
         TITULOS[c.estado],
         c.total,
-        c.envios[0]?.estado ?? 'Sin registro',
+        TITULOS_ENVIO[c.envios[0]?.estado ?? ''] ?? 'Sin registro',
       ]),
     ];
     const csv = filas
@@ -663,11 +669,7 @@ export function CuentasCobro() {
                             </Etiqueta>
                           </td>
                           <td>
-                            {c.envios[0]?.estado === 'ENVIADO'
-                              ? 'Enviado'
-                              : c.envios[0]?.estado === 'FALLIDO'
-                                ? 'Fallido'
-                                : 'Pendiente'}
+                            {TITULOS_ENVIO[c.envios[0]?.estado ?? ''] ?? 'Pendiente'}
                           </td>
                           <td className="text-nowrap">
                             <Boton
@@ -805,7 +807,7 @@ export function CuentasCobro() {
                   <option value="">Selecciona un periodo</option>
                   {periodos.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.periodo} · {p.estado}
+                      {p.periodo} · {TITULOS_PERIODO[p.estado] ?? p.estado}
                     </option>
                   ))}
                 </Form.Select>

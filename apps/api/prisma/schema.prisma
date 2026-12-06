@@ -144,6 +144,11 @@ model Condominio {
   obligacionesJuridicas     ObligacionJuridica[]
   documentosDigitales       DocumentoDigital[]
   grupo                     GrupoCondominio?          @relation(fields: [grupoId], references: [id])
+  tareas                    Tarea[]
+  tareaEventos              TareaEvento[]
+  tareaAlertas              TareaAlerta[]
+  tareaSeries               TareaSerie[]
+  tareaConfig               TareaConfig?
 
   @@index([grupoId])
   @@map("condominio")
@@ -1094,6 +1099,7 @@ model ExpedienteDigital {
   pqrs                  PqrsCaso?
   contrato              Contrato?
   gastoSolicitud        GastoSolicitud?
+  tarea                 Tarea?
 
   @@unique([condominioId, id])
   @@unique([condominioId, codigo])
@@ -1991,4 +1997,142 @@ model GastoMovimiento {
   @@index([condominioId, rubroId])
   @@index([condominioId, solicitudId])
   @@map("gasto_movimiento")
+}
+
+// ───────────── REQ-012 · Tareas y alertas ─────────────
+
+enum EstadoTarea {
+  PENDIENTE
+  EN_CURSO
+  BLOQUEADA
+  EN_REVISION
+  FINALIZADA
+  CANCELADA
+}
+
+enum EstadoAlertaTarea {
+  PENDIENTE
+  ENVIADA
+  FALLIDA
+}
+
+model Tarea {
+  id                  String      @id @default(uuid()) @db.Uuid
+  condominioId        String      @map("condominio_id") @db.Uuid
+  consecutivo         Int
+  codigo              String      @db.VarChar(20)
+  titulo              String      @db.VarChar(240)
+  descripcion         String?     @db.VarChar(4000)
+  categoria           String      @db.VarChar(30)
+  origen              String      @default("MANUAL") @db.VarChar(30)
+  referencia          String?     @db.VarChar(120)
+  prioridad           String      @db.VarChar(20)
+  responsableId       String      @map("responsable_id") @db.Uuid
+  supervisorId        String?     @map("supervisor_id") @db.Uuid
+  inicio              DateTime    @db.Date
+  vencimientoOriginal DateTime    @map("vencimiento_original") @db.Date
+  vencimiento         DateTime    @db.Date
+  estado              EstadoTarea @default(PENDIENTE)
+  avance              Int         @default(0)
+  requiereEvidencia   Boolean     @default(false) @map("requiere_evidencia")
+  requiereValidacion  Boolean     @default(false) @map("requiere_validacion")
+  cerradoEn           DateTime?   @map("cerrado_en") @db.Date
+  serieId             String?     @map("serie_id") @db.Uuid
+  fechaSerie          DateTime?   @map("fecha_serie") @db.Date
+  expedienteDigitalId String      @map("expediente_digital_id") @db.Uuid
+  creadoPor           String      @map("creado_por") @db.Uuid
+  createdAt           DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio        @relation(fields: [condominioId], references: [id])
+  digital    ExpedienteDigital @relation(fields: [condominioId, expedienteDigitalId], references: [condominioId, id])
+  serie      TareaSerie?       @relation(fields: [condominioId, serieId], references: [condominioId, id])
+  eventos    TareaEvento[]
+  alertas    TareaAlerta[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, codigo])
+  @@unique([condominioId, origen, referencia])
+  @@unique([serieId, fechaSerie])
+  @@unique([condominioId, expedienteDigitalId])
+  @@index([condominioId, estado, vencimiento])
+  @@index([condominioId, responsableId])
+  @@map("tarea")
+}
+
+model TareaEvento {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  tareaId      String   @map("tarea_id") @db.Uuid
+  actorId      String   @map("actor_id") @db.Uuid
+  accion       String   @db.VarChar(40)
+  anterior     Json?
+  nuevo        Json?
+  motivo       String?  @db.VarChar(1000)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  tarea      Tarea      @relation(fields: [condominioId, tareaId], references: [condominioId, id])
+
+  @@index([condominioId, tareaId])
+  @@map("tarea_evento")
+}
+
+model TareaAlerta {
+  id             String            @id @default(uuid()) @db.Uuid
+  condominioId   String            @map("condominio_id") @db.Uuid
+  tareaId        String            @map("tarea_id") @db.Uuid
+  destinatarioId String            @map("destinatario_id") @db.Uuid
+  tipo           String            @db.VarChar(20)
+  fechaPrevista  DateTime          @map("fecha_prevista") @db.Date
+  estado         EstadoAlertaTarea @default(PENDIENTE)
+  intentos       Int               @default(0)
+  enviadaEn      DateTime?         @map("enviada_en") @db.Timestamptz(3)
+  detalle        String?           @db.VarChar(500)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  tarea      Tarea      @relation(fields: [condominioId, tareaId], references: [condominioId, id])
+
+  @@unique([condominioId, tareaId, tipo, destinatarioId])
+  @@index([condominioId, estado])
+  @@map("tarea_alerta")
+}
+
+model TareaSerie {
+  id            String    @id @default(uuid()) @db.Uuid
+  condominioId  String    @map("condominio_id") @db.Uuid
+  titulo        String    @db.VarChar(240)
+  descripcion   String?   @db.VarChar(4000)
+  categoria     String    @db.VarChar(30)
+  prioridad     String    @db.VarChar(20)
+  frecuencia    String    @db.VarChar(20)
+  inicio        DateTime  @db.Date
+  fin           DateTime? @db.Date
+  responsableId String    @map("responsable_id") @db.Uuid
+  supervisorId  String?   @map("supervisor_id") @db.Uuid
+  activa        Boolean   @default(true)
+  creadoPor     String    @map("creado_por") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  tareas     Tarea[]
+
+  @@unique([condominioId, id])
+  @@map("tarea_serie")
+}
+
+model TareaConfig {
+  id                 String   @id @default(uuid()) @db.Uuid
+  condominioId       String   @unique @map("condominio_id") @db.Uuid
+  umbralSemaforo     Int      @default(3) @map("umbral_semaforo")
+  diasEscalamiento   Int      @default(1) @map("dias_escalamiento")
+  requiereValidacion Boolean  @default(false) @map("requiere_validacion")
+  requiereEvidencia  Boolean  @default(false) @map("requiere_evidencia")
+  actualizadoPor     String?  @map("actualizado_por") @db.Uuid
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+
+  @@map("tarea_config")
 }

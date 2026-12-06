@@ -23,6 +23,7 @@ import { JuridicoModule } from './juridico/juridico.module';
 import { PqrsModule } from './pqrs/pqrs.module';
 import { ContratosModule } from './contratos/contratos.module';
 import { GastosModule } from './gastos/gastos.module';
+import { TareasModule } from './tareas/tareas.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { GastosModule } from './gastos/gastos.module';
     PqrsModule,
     ContratosModule,
     GastosModule,
+    TareasModule,
   ],
   providers: [
     // Orden de ejecución: límite → identidad → MFA → condominio → permiso. Denegar por defecto.

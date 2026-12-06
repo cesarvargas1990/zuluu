@@ -105,6 +105,15 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Permisos: `leer` consulta · `crear` radica y envía · `editar` formula presupuesto, solicita modificaciones, ejecuta y cancela · `aprobar` aprueba presupuesto/solicitudes/modificaciones, niveles, reversos y cierre · `exportar` Excel.
 - Reglas puras en `packages/shared/src/gastos.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 
+## Tareas y alertas (REQ-012, implementado y desplegado el 2026-12-06)
+
+- API `apps/api/src/tareas/` (`/api/v1/tareas`), web `/tareas` y `/tareas/:tareaId`; área de permisos **01**. Estado: `openspec/changes/archive/2026-12-06-req012-tareas-alertas/` (brechas `P-TAR-*` en `verify-report.md`).
+- Tareas `TAR-0001` (candado `pg_advisory_xact_lock`), origen+referencia únicos (integración idempotente), responsable y supervisor opcional, evidencias en `expediente_digital` área 01. **El semáforo nunca se guarda**: `calcularSemaforo` (shared) con umbral configurable (`tarea_config`, de fábrica 3 días); fecha original (`vencimiento_original`) se conserva al reprogramar.
+- Historial `tarea_evento` y auditoría de solo inserción; reasignar/reprogramar/reabrir/cancelar exigen motivo. Mutaciones con `SELECT … FOR UPDATE` de la tarea (doble cierre → 201+409).
+- **Permisos mixtos**: `leer` ve todas, `crear` crea tareas y series, `editar` reasigna/reprograma/cancela, `aprobar` procesa alertas y configura, `exportar` Excel. Responsable y supervisor ven y actualizan sus tareas sin permiso de área (lo valida `TareasService`, no el guard). Con validación configurada cierra el supervisor o quien tenga `aprobar`.
+- Alertas (ASIGNACION, PROXIMA, VENCIMIENTO, VENCIDA, ESCALAMIENTO) únicas por (tarea, tipo, destinatario); `POST /tareas/alertas/procesar` (sin cron) envía fuera de la transacción y reintenta las fallidas. Series recurrentes: instancias únicas por (serie, fecha).
+- Reglas puras en `packages/shared/src/tareas.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
+
 ## Producción
 
 - https://cesarvargas.tech/zulu · servidor `cvargas@147.93.1.252`, carpeta `~/zuluu` (código sincronizado con rsync, sin git) · compose `docker-compose.production.yml` (servicios `db`, `migrate`, `api`, `web`; nginx del host → `127.0.0.1:8301`).

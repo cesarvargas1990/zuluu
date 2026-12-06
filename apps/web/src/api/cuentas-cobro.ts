@@ -49,7 +49,10 @@ export interface ResultadoCuentasCobro {
 }
 
 export const cuentasCobroApi = {
-  listar: () => api<ResultadoCuentasCobro>('/cuentas-cobro'),
+  listar: (buscar = '') =>
+    api<ResultadoCuentasCobro>(
+      `/cuentas-cobro${buscar.trim() ? `?buscar=${encodeURIComponent(buscar.trim())}` : ''}`,
+    ),
   crearPeriodo: (datos: {
     periodo: string;
     fechaCorte: string;

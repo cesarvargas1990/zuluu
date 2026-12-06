@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { RequiereCondominio, RequierePermiso } from '../autorizacion/decoradores';
 import { ZodPipe } from '../common/zod.pipe';
@@ -12,8 +12,8 @@ export class CuentasCobroController {
 
   @Get()
   @RequierePermiso('02', 'leer')
-  listar() {
-    return this.cuentas.listar();
+  listar(@Query('buscar') buscar?: string) {
+    return this.cuentas.listar(buscar);
   }
 
   @Post('periodos')

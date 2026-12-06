@@ -24,6 +24,8 @@ import { ContratoDetalle } from '@/paginas/ContratoDetalle';
 import { Contratos } from '@/paginas/Contratos';
 import { GastoSolicitud } from '@/paginas/GastoSolicitud';
 import { Gastos } from '@/paginas/Gastos';
+import { TareaDetalle } from '@/paginas/TareaDetalle';
+import { Tareas } from '@/paginas/Tareas';
 import { Pqrs } from '@/paginas/Pqrs';
 import { PqrsCaso } from '@/paginas/PqrsCaso';
 import { Restablecer } from '@/paginas/Restablecer';
@@ -167,6 +169,22 @@ export const rutas: RouteObject[] = [
             element: (
               <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO']}>
                 <GastoSolicitud />
+              </RequiereRol>
+            ),
+          },
+          {
+            path: '/tareas',
+            element: (
+              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
+                <Tareas />
+              </RequiereRol>
+            ),
+          },
+          {
+            path: '/tareas/:tareaId',
+            element: (
+              <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
+                <TareaDetalle />
               </RequiereRol>
             ),
           },
