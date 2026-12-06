@@ -123,6 +123,15 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Permisos mixtos: `leer` ve todas · `crear` activos, planes y órdenes · `editar` reasigna, reprograma, cancela, vincula gasto · `aprobar` cierre y alertas · `exportar` Excel. Ejecutor y supervisor ven y actualizan sus órdenes sin permiso de área.
 - Reglas puras en `packages/shared/src/mantenimiento.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 
+## Informes (REQ-015, implementado el 2026-12-06)
+
+- API `apps/api/src/informes/` (`/api/v1/informes`), web `/informes` y `/informes/:informeId`. Estado: `openspec/changes/archive/2026-12-06-req015-informes/` (brechas `P-INF-*`).
+- Un `informe` (INF-0001, tipo ADMINISTRATIVO/FINANCIERO/OPERATIVO, período) tiene `informe_version` con estado BORRADOR→EN_REVISION→APROBADO→PUBLICADO→ARCHIVADO y **contenido = instantánea JSON** de las fuentes (`informes.fuentes.ts`): los módulos de origen siguen siendo la fuente oficial; nada se duplica. Un trigger impide modificar una versión publicada; corregir = nueva versión. Revisiones, exportaciones y eventos son de solo inserción.
+- **Datos faltantes nunca se rellenan con cero**: fuente `SIN_DATOS`/`NO_DISPONIBLE` («Fuente no disponible»), indicador `null` («No aplica», p. ej. presupuesto en cero) y `incompleto`. Comparativo contra el período equivalente (`periodoEquivalente`); sin base no hay variación.
+- Permisos por tipo (sin área propia): administrativo→01, financiero→02, operativo→05. `crear`/`editar` elaboran, `aprobar` aprueba, devuelve (motivo), publica y archiva con revisor ≠ autor, `exportar` PDF/Excel. Destinatarios de una versión publicada la leen sin permiso de área. Consulta de informes financieros y exportaciones quedan en la bitácora.
+- Programación (`informe_programacion`) idempotente por (programación, período); se ejecuta con el botón (sin cron) y deja borradores.
+- Reglas puras en `packages/shared/src/informes.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
+
 ## Producción
 
 - https://cesarvargas.tech/zulu · servidor `cvargas@147.93.1.252`, carpeta `~/zuluu` (código sincronizado con rsync, sin git) · compose `docker-compose.production.yml` (servicios `db`, `migrate`, `api`, `web`; nginx del host → `127.0.0.1:8301`).

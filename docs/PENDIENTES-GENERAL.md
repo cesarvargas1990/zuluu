@@ -8,8 +8,8 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 
 | Módulo | TodoTask | Implementado | Desplegado | Aceptado | SDD |
 |---|---|---|---|---|---|
-| Acceso, roles, permisos, usuarios, membresías, 2FA | — | Sí | Sí | Parcial (matriz en borrador) | Archivado (parametros-mfa sin archivar) |
-| REQ-003 Recaudos | — | Sí | Sí | No | Activo (falta verify/archivo) |
+| Acceso, roles, permisos, usuarios, membresías, 2FA | — | Sí | Sí | Parcial (matriz en borrador) | **Archivado 2026-12-06** (parametros-mfa) |
+| REQ-003 Recaudos | — | Sí | Sí | No | **Archivado 2026-12-06** |
 | REQ-004 Cartera | — | Sí | Sí | No | Activo (4.3, 4.4 abiertas) |
 | REQ-005 Cuentas de cobro | TT-27 En proceso | Sí (sin pruebas automáticas) | Sí | No | Activo |
 | REQ-006 Gestión documental | TT-28 Finalizada* | Sí | Sí | No | Activo (3.1–3.5 abiertas) |
@@ -19,6 +19,7 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 | REQ-010 Contratos de proveedores | TT-38 Finalizada* | Sí | Sí (2026-12-06) | No | **Archivado 2026-12-06** |
 | REQ-012 Tareas y alertas | TT-41 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
 | REQ-014 Mantenimiento | TT-42 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
+| REQ-015 Informes | TT-43 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
 | REQ-011 Gastos y presupuestos | TT-39 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
 
 \* «Finalizada» en TodoTask se marcó por decisión del usuario sin aceptación de ZULU en producción.
@@ -42,12 +43,12 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 
 ## 2. Por módulo
 
-### Acceso, usuarios y 2FA
-- **P-ACC-1** `parametros-mfa` quedó con solo `specs/` (sin proposal/design/tasks): completar artefactos y archivar.
+### Acceso, usuarios y 2FA — *archivado* (`archive/2026-12-06-parametros-mfa`)
+- ~~**P-ACC-1**~~ *(cerrado 2026-12-06: `archive/2026-12-06-parametros-mfa/verify-report.md`)* — antes: `parametros-mfa` sin proposal/design/tasks ni archivo.
 - **P-ACC-2** REQ-002 propietarios: importación real de propietarios y `POST /unidades` tras el arreglo del 500 (`Prisma.Decimal` en auditoría) no se reverificaron en producción.
 
-### REQ-003 Recaudos
-- **P-REC-1** Sin `verify-report.md` ni archivo; correr `/sdd-verify` y `/sdd-archive`.
+### REQ-003 Recaudos — *archivado* (`archive/2026-12-06-req003-pagos-recaudos/verify-report.md`)
+- ~~**P-REC-1**~~ *(cerrado 2026-12-06: 30 pruebas de integración + 42 unitarias en verde; verify y archivo completados)* — antes: sin `verify-report.md` ni archivo.
 - **P-REC-2** Validación de ZULU (flujo de verificación/anulación, importación Excel).
 
 ### REQ-004 Cartera (`docs/requerimientos/REQ-004-estado-implementacion.md`)
@@ -110,6 +111,13 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-MAN-4** Alertas solo por correo y botón «Procesar alertas» (ver P-GEN-5); sin cron ni WhatsApp. Calendario como lista por día. Sin QR/código de barras por activo.
 - **P-MAN-5** Sin rol Auditor; sin recorrido autenticado en producción ni E2E; la carga de fotos usa el flujo de documentos genérico (REQ-006), sin vista previa ni compresión.
 
+### REQ-015 Informes (`openspec/changes/archive/2026-12-06-req015-informes/verify-report.md`)
+- **P-INF-1** ZULU debe confirmar el catálogo de indicadores, fuentes contables y criterios de corte, periodicidad, destinatarios, formatos institucionales, matriz de aprobación y política de conservación (§12 del requerimiento).
+- **P-INF-2** Permisos propuestos por tipo (administrativo→área 01, financiero→02, operativo→05; aprobar exige `aprobar` en esa área y revisor ≠ autor): un informe operativo o administrativo escrito por la administradora solo lo aprueba otra persona con `aprobar`, hoy ninguna. Sin rol Auditor ni Consejo con área propia (los destinatarios lo ven al publicarse).
+- **P-INF-3** Programación solo por botón «Ejecutar programaciones» (sin cron; ver P-GEN-5); los informes programados quedan en borrador. Sin gráficos (indicadores en tablas), PDF sin identidad institucional, sin comparativo en vista de Excel por sección.
+- **P-INF-4** Las secciones cubren cartera, recaudo, causación, gastos, presupuesto, PQRS, contratos, jurídico (solo agregados), tareas, documentos y mantenimiento; no incluyen contabilidad general, novedades ni seguridad. Ejecución presupuestal global (sin desglose por rubro).
+- **P-INF-5** Sin recorrido autenticado en producción ni E2E; el informe es una instantánea: no se recalcula al cambiar los módulos de origen (se crea una nueva versión).
+
 ## 3. Orden sugerido para cerrar deuda
 
 1. **P-GEN-3** recorridos autenticados + segundo condominio (desbloquea 5 aceptaciones).
@@ -117,4 +125,4 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 3. Reunión de validación con ZULU con una sola lista: P-GEN-1, P-GEN-12, P-CAR-2, P-JUR-2, P-PQRS-2, P-CON-2, P-AMB-3, P-DOC-4.
 4. **P-GEN-5** scheduler de alertas (una sola solución para jurídico, contratos y PQRS).
 5. **P-GEN-2** PR a `main`; **P-GEN-7** CI/CD.
-6. Archivar (`/sdd-archive`) REQ-003/004/005/006/007 y `parametros-mfa` cuando cierren sus tareas abiertas.
+6. Archivar (`/sdd-archive`) REQ-004/005/006/007 cuando cierren sus tareas abiertas (REQ-003 y `parametros-mfa` archivados 2026-12-06).

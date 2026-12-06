@@ -28,6 +28,8 @@ import { TareaDetalle } from '@/paginas/TareaDetalle';
 import { Tareas } from '@/paginas/Tareas';
 import { Mantenimiento } from '@/paginas/Mantenimiento';
 import { MantenimientoOrden } from '@/paginas/MantenimientoOrden';
+import { Informes } from '@/paginas/Informes';
+import { InformeDetalle } from '@/paginas/InformeDetalle';
 import { Pqrs } from '@/paginas/Pqrs';
 import { PqrsCaso } from '@/paginas/PqrsCaso';
 import { Restablecer } from '@/paginas/Restablecer';
@@ -189,6 +191,14 @@ export const rutas: RouteObject[] = [
                 <MantenimientoOrden />
               </RequiereRol>
             ),
+          },
+          {
+            path: '/informes',
+            element: <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}><Informes /></RequiereRol>,
+          },
+          {
+            path: '/informes/:informeId',
+            element: <RequiereRol roles={['ADMINISTRADORA', 'ASISTENTE', 'CONTADORA', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}><InformeDetalle /></RequiereRol>,
           },
           {
             path: '/tareas',

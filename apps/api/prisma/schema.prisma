@@ -156,6 +156,12 @@ model Condominio {
   mantEventos               MantEvento[]
   mantRevisions             MantRevision[]
   mantAlertas               MantAlerta[]
+  informeProgramacions      InformeProgramacion[]
+  informes                  Informe[]
+  informeVersions           InformeVersion[]
+  informeRevisions          InformeRevision[]
+  informeExportacions       InformeExportacion[]
+  informeEventos            InformeEvento[]
 
   @@index([grupoId])
   @@map("condominio")
@@ -2330,4 +2336,129 @@ model MantAlerta {
 
   @@unique([condominioId, ordenId, tipo, destinatarioId])
   @@map("mant_alerta")
+}
+
+// ───────────── REQ-015 · Informes ─────────────
+
+model InformeProgramacion {
+  id            String   @id @default(uuid()) @db.Uuid
+  condominioId  String   @map("condominio_id") @db.Uuid
+  titulo        String   @db.VarChar(240)
+  tipo          String   @db.VarChar(20)
+  secciones     String[]
+  frecuencia    String   @db.VarChar(20)
+  proxima       DateTime @db.Date
+  destinatarios String[]
+  activa        Boolean  @default(true)
+  creadoPor     String   @map("creado_por") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  informes   Informe[]
+
+  @@unique([condominioId, id])
+  @@map("informe_programacion")
+}
+
+model Informe {
+  id             String   @id @default(uuid()) @db.Uuid
+  condominioId   String   @map("condominio_id") @db.Uuid
+  consecutivo    Int
+  codigo         String   @db.VarChar(20)
+  tipo           String   @db.VarChar(20)
+  titulo         String   @db.VarChar(240)
+  periodoInicio  DateTime @map("periodo_inicio") @db.Date
+  periodoFin     DateTime @map("periodo_fin") @db.Date
+  programacionId String?  @map("programacion_id") @db.Uuid
+  creadoPor      String   @map("creado_por") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio   Condominio           @relation(fields: [condominioId], references: [id])
+  programacion InformeProgramacion? @relation(fields: [condominioId, programacionId], references: [condominioId, id])
+  versiones    InformeVersion[]
+  eventos      InformeEvento[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, codigo])
+  @@unique([programacionId, periodoInicio])
+  @@index([condominioId, tipo])
+  @@map("informe")
+}
+
+model InformeVersion {
+  id            String    @id @default(uuid()) @db.Uuid
+  condominioId  String    @map("condominio_id") @db.Uuid
+  informeId     String    @map("informe_id") @db.Uuid
+  numero        Int
+  estado        String    @default("BORRADOR") @db.VarChar(20)
+  corte         DateTime  @db.Date
+  secciones     String[]
+  filtros       Json      @default("{}")
+  contenido     Json
+  observaciones String?   @db.VarChar(4000)
+  destinatarios String[]
+  autorId       String    @map("autor_id") @db.Uuid
+  aprobadoPor   String?   @map("aprobado_por") @db.Uuid
+  publicadoPor  String?   @map("publicado_por") @db.Uuid
+  publicadoEn   DateTime? @map("publicado_en") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio    Condominio           @relation(fields: [condominioId], references: [id])
+  informe       Informe              @relation(fields: [condominioId, informeId], references: [condominioId, id])
+  revisiones    InformeRevision[]
+  exportaciones InformeExportacion[]
+
+  @@unique([condominioId, id])
+  @@unique([informeId, numero])
+  @@map("informe_version")
+}
+
+model InformeRevision {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  versionId    String   @map("version_id") @db.Uuid
+  actorId      String   @map("actor_id") @db.Uuid
+  decision     String   @db.VarChar(20)
+  motivo       String?  @db.VarChar(1000)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio     @relation(fields: [condominioId], references: [id])
+  version    InformeVersion @relation(fields: [condominioId, versionId], references: [condominioId, id])
+
+  @@index([condominioId, versionId])
+  @@map("informe_revision")
+}
+
+model InformeExportacion {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  versionId    String   @map("version_id") @db.Uuid
+  actorId      String   @map("actor_id") @db.Uuid
+  formato      String   @db.VarChar(10)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio     @relation(fields: [condominioId], references: [id])
+  version    InformeVersion @relation(fields: [condominioId, versionId], references: [condominioId, id])
+
+  @@index([condominioId, versionId])
+  @@map("informe_exportacion")
+}
+
+model InformeEvento {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  informeId    String   @map("informe_id") @db.Uuid
+  actorId      String   @map("actor_id") @db.Uuid
+  accion       String   @db.VarChar(40)
+  anterior     Json?
+  nuevo        Json?
+  motivo       String?  @db.VarChar(1000)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+  informe    Informe    @relation(fields: [condominioId, informeId], references: [condominioId, id])
+
+  @@index([condominioId, informeId])
+  @@map("informe_evento")
 }

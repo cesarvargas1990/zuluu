@@ -7,3 +7,4 @@ export * from './contratos';
 export * from './gastos';
 export * from './tareas';
 export * from './mantenimiento';
+export * from './informes';

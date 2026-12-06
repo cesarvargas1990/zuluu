@@ -1,0 +1,2 @@
+# Informe de archivo · parametros-mfa
+Archivado 2026-12-06. Verificación: PASA (ver `verify-report.md`). Especificación en `openspec/specs/parametros/spec.md`. Sin pendientes técnicos nuevos en `docs/PENDIENTES-GENERAL.md`.

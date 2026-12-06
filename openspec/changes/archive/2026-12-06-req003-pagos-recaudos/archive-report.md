@@ -1,0 +1,2 @@
+# Informe de archivo · req003-pagos-recaudos
+Archivado 2026-12-06. Verificación: PASA con advertencias (ver `verify-report.md`). Especificación en `openspec/specs/recaudos/spec.md`. Pendiente P-REC-2 (validación ZULU) en `docs/PENDIENTES-GENERAL.md`.
