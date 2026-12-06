@@ -11,9 +11,9 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 | Acceso, roles, permisos, usuarios, membresías, 2FA | — | Sí | Sí | Parcial (matriz en borrador) | **Archivado 2026-12-06** (parametros-mfa) |
 | REQ-003 Recaudos | — | Sí | Sí | No | **Archivado 2026-12-06** |
 | REQ-004 Cartera | — | Sí | Sí | No | Activo (4.3, 4.4 abiertas) |
-| REQ-005 Cuentas de cobro | TT-27 En proceso | Sí (sin pruebas automáticas) | Sí | No | Activo |
+| REQ-005 Cuentas de cobro | TT-27 En proceso | Sí | Sí | No | Activo |
 | REQ-006 Gestión documental | TT-28 Finalizada* | Sí | Sí | No | Activo (3.1–3.5 abiertas) |
-| REQ-007 Ambiental y aguas | — | Sí (sin pruebas de integración) | Sí | No | Activo (3.2–3.5 abiertas) |
+| REQ-007 Ambiental y aguas | — | Sí | Sí | No | Activo (3.2–3.5 abiertas) |
 | REQ-008 Jurídica | TT-35 En proceso | Sí | Sí (2026-12-05) | No | **Archivado 2026-12-06** |
 | REQ-009 PQRS | TT-37 Finalizada* | Sí | Sí (2026-12-05) | No | **Archivado 2026-12-06** |
 | REQ-010 Contratos de proveedores | TT-38 Finalizada* | Sí | Sí (2026-12-06) | No | **Archivado 2026-12-06** |
@@ -54,15 +54,15 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-REC-2** Validación de ZULU (flujo de verificación/anulación, importación Excel).
 
 ### REQ-004 Cartera (`docs/requerimientos/REQ-004-estado-implementacion.md`)
-- **P-CAR-1** Tarea 4.3: pruebas E2E de Playwright (no se ejecutaron).
+- ~~**P-CAR-1**~~ *(cerrado 2026-12-06: `apps/web/e2e/recorridos-finanzas.spec.ts` recorre propietario, obligación, pago verificado, saldo y gestión; corrigió que Cartera mostrara el saldo anterior tras verificar un pago)*
 - **P-CAR-2** Tarea 4.4: validar con ZULU los 6 supuestos: aprobación de ajustes por otra persona, **intereses de mora no calculados** (RN-11), orden de imputación, **saldo a favor no aplicable a una obligación** (hoy por ajuste crédito), conceptos/periodicidad, corte histórico.
 
 ### REQ-005 Cuentas de cobro (TT-27, sigue «En proceso»)
 - ~~**P-COB-1**~~ *(cerrado 2026-12-06: `test/cuentas-cobro.int.spec.ts`)* — antes: Sin pruebas automáticas (incumple `strict-tdd-mode`): faltan aislamiento entre copropiedades, consecutivo concurrente, duplicados y anulación.
 - ~~**P-COB-2**~~ *(cerrado 2026-12-06)* `ENVIADO` se muestra cuando SMTP acepta; debería decir «Aceptado por el servidor de correo» (`cuentas-cobro.service.ts` ~552).
 - ~~**P-COB-3**~~ *(cerrado 2026-12-06: la búsqueda del historial se filtra en el API)* Filtros de historial solo en el navegador (el API `listar()` no filtra); «Aprobar y emitir» e «Historial» muestran la misma tabla.
-- **P-COB-4** *(etiqueta de `BORRADORES_GENERADOS` corregida 2026-12-06; sigue pendiente lo demás)* `BORRADORES_GENERADOS` se ve crudo en el selector; la tabla tapa el botón Anular en pantallas anchas; no hay aprobar/emitir en lote.
-- **P-COB-5** Sin verificar: PDF y aprobar/emitir/anular reales (crean consecutivos que no se borran: probar en local con datos demo, no en producción).
+- **P-COB-4** *(2026-12-06: etiquetas corregidas y acciones sin quedar tapadas)* Sigue sin aprobación/emisión en lote (el requerimiento no la pide).
+- ~~**P-COB-5**~~ *(cerrado 2026-12-06 en local: periodo, borrador, aprobación, emisión, PDF, envío y anulación)*. Corrigió: la pantalla mostraba lotes y cifras inventadas «demo», y «Registrar envío» decía que no enviaba el correo cuando sí lo envía.
 
 ### REQ-006 Gestión documental (`openspec/changes/req006-gestion-documental/tasks.md`)
 - **P-DOC-1** 3.1 aceptación funcional/permisos/RLS en entorno desplegado; 3.5 comprobación autenticada.
@@ -74,7 +74,7 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 
 ### REQ-007 Ambiental y aguas
 - ~~**P-AMB-1**~~ *(cerrado 2026-12-06: `test/ambiental.int.spec.ts`, 3 pruebas de RLS, roles, adjuntos, plazos y expedientes)* — antes: 3.2 No hay pruebas de integración propias (RLS, roles, adjuntos, plazos, separación de seis expedientes): es la brecha técnica más importante del módulo.
-- **P-AMB-2** 3.3 demostrar flujos de aceptación en entorno de prueba; 3.5 verificar flujo autenticado y archivos en producción.
+- **P-AMB-2** 3.3 demostrar flujos de aceptación en entorno de prueba; 3.5 verificar flujo autenticado y archivos en producción. *(2026-12-06: flujo recorrido en local; corrigió un error 500 que impedía reabrir un expediente después de editar su ficha. Falta producción.)*
 - **P-AMB-3** 3.4 aprobación de Gerencia ZULU y validación de antecedentes por administración/asesoría (referencias del piloto marcadas «por verificar»).
 
 ### REQ-008 Gestión jurídica — *archivado* (`archive/2026-12-06-req008-gestion-juridica`)

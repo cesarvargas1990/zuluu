@@ -115,4 +115,12 @@ describe('P-AMB-1 · aislamiento y expedientes base', () => {
     expect(eventosDeFlujo.length).toBe(3);
     expect(eventosDeFlujo.every((a) => a.actorId === asistente.id)).toBe(true);
   });
+
+  it('vuelve a abrir el expediente después de editar su ficha (bitácora con id BigInt)', async () => {
+    const p = await proceso(admin, A, 'AG-003');
+    expect((await cliente(admin, A).patch(`/ambiental/${p.id}`, { proximoPaso: 'Paso ficticio' })).status).toBe(200);
+    const detalle = await cliente(admin, A).get(`/ambiental/${p.id}`);
+    expect(detalle.status).toBe(200);
+    expect(typeof detalle.body.auditoria[0].id).toBe('string');
+  });
 });

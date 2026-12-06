@@ -143,7 +143,9 @@ export class AmbientalService {
         actuaciones: actuaciones.map((a) => ({ ...a, fechaExpedicion: isoDate(a.fechaExpedicion), fechaRecepcion: isoDate(a.fechaRecepcion), fechaNotificacion: isoDate(a.fechaNotificacion) })),
         obligaciones: obligaciones.map((o) => ({ ...o, fechaNotificacion: isoDate(o.fechaNotificacion), fechaVencimiento: isoDate(o.fechaVencimiento) })),
         documentos: documentos.map((d) => ({ id: d.id, nombre: d.nombre, tipo: d.tipo, mimeType: d.mimeType, tamano: d.tamano, sha256: d.sha256, verificacion: d.verificacion, createdAt: d.createdAt, procesoPrincipal: d.proceso, relaciones: d.relacionesProcesos.map((r) => r.proceso) })), finanzas: finanzas.map((f) => ({ ...f, valor: f.valor.toFixed(2), fecha: isoDate(f.fecha) })),
-        relaciones: [...relacionesDesde.map((r) => ({ id: r.destino.id, codigo: r.destino.codigo, titulo: r.destino.titulo, motivo: r.motivo, direccion: 'SALIENTE' })), ...relacionesHacia.map((r) => ({ id: r.origen.id, codigo: r.origen.codigo, titulo: r.origen.titulo, motivo: r.motivo, direccion: 'ENTRANTE' }))], auditoria };
+        relaciones: [...relacionesDesde.map((r) => ({ id: r.destino.id, codigo: r.destino.codigo, titulo: r.destino.titulo, motivo: r.motivo, direccion: 'SALIENTE' })), ...relacionesHacia.map((r) => ({ id: r.origen.id, codigo: r.origen.codigo, titulo: r.origen.titulo, motivo: r.motivo, direccion: 'ENTRANTE' }))],
+        // El id de la bitácora es BigInt y JSON no lo serializa.
+        auditoria: auditoria.map((ev) => ({ ...ev, id: String(ev.id) })) };
     });
   }
 
