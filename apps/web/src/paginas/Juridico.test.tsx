@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DetalleJuridico, FilaExpediente } from '@/api/juridico';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
+import { elegirOpcion } from '@/test/combo';
 
 const yo = (rol: 'ADMINISTRADOR' | 'CONTADOR') =>
   yoDe({
@@ -73,11 +74,11 @@ describe('Gestión jurídica', () => {
     const enlaces = await screen.findAllByRole('link', { name: 'JUR-0001' });
     const enTabla = enlaces.find((l) => l.closest('tr')?.textContent?.includes('Abogada Uno'));
     expect(enTabla).toBeDefined();
-    await u.selectOptions(screen.getByLabelText('Filtrar por estado'), 'CERRADO');
+    await elegirOpcion(u, screen.getByLabelText('Filtrar por estado'), 'CERRADO');
     expect(await screen.findByRole('heading', { name: 'No hay expedientes' })).toBeInTheDocument();
 
     await u.click(screen.getByRole('button', { name: 'Nuevo expediente' }));
-    await u.selectOptions(await screen.findByLabelText('Tipo'), 'CONVIVENCIA');
+    await elegirOpcion(u, await screen.findByLabelText('Tipo'), 'CONVIVENCIA');
     await u.type(screen.getByLabelText('Asunto'), 'Ruido nocturno');
     await u.click(screen.getByRole('button', { name: 'Crear expediente' }));
     await screen.findByRole('tab', { name: 'Expedientes' });
@@ -102,7 +103,7 @@ describe('Gestión jurídica', () => {
     renderApp('/juridico/e1');
     const u = userEvent.setup();
     await u.click(await screen.findByRole('tab', { name: 'Asignación y estado' }));
-    await u.selectOptions(await screen.findByLabelText('Nuevo estado'), 'CERRADO');
+    await elegirOpcion(u, await screen.findByLabelText('Nuevo estado'), 'CERRADO');
     expect(await screen.findByLabelText('Tratamiento de pendientes')).toBeInTheDocument();
     await u.type(screen.getByLabelText('Motivo', { selector: '#g-motivo' }), 'Cobro resuelto');
     await u.type(screen.getByLabelText('Resultado del cierre'), 'Pago total');

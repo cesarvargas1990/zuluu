@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DetalleContrato, FilaContrato } from '@/api/contratos';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
+import { elegirOpcion } from '@/test/combo';
 
 const yo = (rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'OPERACIONES') =>
   yoDe({
@@ -65,7 +66,7 @@ describe('Contratos de proveedores', () => {
     const u = userEvent.setup();
     await u.click(await screen.findByRole('button', { name: 'Nuevo contrato' }));
     await u.type(screen.getByLabelText('Número contractual'), 'CT-002');
-    await u.selectOptions(await screen.findByLabelText('Proveedor'), 'p1');
+    await elegirOpcion(u, await screen.findByLabelText('Proveedor'), 'p1');
     await u.type(screen.getByLabelText('Objeto'), 'Mantenimiento de zonas comunes');
     await u.type(screen.getByLabelText('Valor (COP)'), '12.000.000');
     await u.type(screen.getByLabelText('Inicio'), '2026-07-01');

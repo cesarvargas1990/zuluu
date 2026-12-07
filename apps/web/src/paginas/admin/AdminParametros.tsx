@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import Table from 'react-bootstrap/Table';
+import { Combo } from '@/componentes/Combo';
 import { adminApi, type MotivoMfa, type PoliticaMfa, type UsuarioAdmin } from '@/api/admin';
 import { ErrorApi } from '@/api/cliente';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
@@ -200,7 +201,7 @@ export function AdminParametros() {
                       ))}
                   </td>
                   <td style={{ minWidth: '12rem' }}>
-                    <Form.Select
+                    <Combo
                       size="sm"
                       aria-label={`Ajuste de 2FA de ${u.nombre}`}
                       value={u.mfaPolitica}
@@ -214,7 +215,7 @@ export function AdminParametros() {
                           {nombre}
                         </option>
                       ))}
-                    </Form.Select>
+                    </Combo>
                   </td>
                   <td>
                     <Etiqueta tono={u.mfaRequerido ? 'ok' : 'info'}>

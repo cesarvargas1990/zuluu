@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DetallePqrs, FilaPqrs } from '@/api/pqrs';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
+import { elegirOpcion } from '@/test/combo';
 
 const yo = (rol: 'ADMINISTRADOR' | 'CONTADOR') =>
   yoDe({
@@ -62,7 +63,7 @@ describe('PQRS', () => {
     renderApp('/pqrs');
     const u = userEvent.setup();
     await u.click(await screen.findByRole('button', { name: 'Nueva solicitud' }));
-    await u.selectOptions(await screen.findByLabelText('Tipo'), 'RECLAMO');
+    await elegirOpcion(u, await screen.findByLabelText('Tipo'), 'RECLAMO');
     await u.type(screen.getByLabelText('Nombre del solicitante'), 'Residente Ficticio');
     await u.type(screen.getByLabelText('Asunto'), 'Cobro duplicado');
     await u.type(screen.getByLabelText('Descripción'), 'Me cobraron dos veces.');
@@ -104,7 +105,7 @@ describe('PQRS', () => {
     renderApp('/pqrs/p1');
     const u = userEvent.setup();
     await screen.findByRole('heading', { name: /PQRS-0001 · Ruido en la piscina/ });
-    await u.selectOptions(screen.getByLabelText('Responsable', { exact: true }), 'u1');
+    await elegirOpcion(u, screen.getByLabelText('Responsable', { exact: true }), 'u1');
     await u.type(screen.getByLabelText('Motivo', { exact: true }), 'Asignación de prueba');
     await u.click(screen.getByRole('button', { name: 'Asignar' }));
 

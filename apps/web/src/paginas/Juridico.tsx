@@ -12,6 +12,7 @@ import Tab from 'react-bootstrap/Tab';
 import Table from 'react-bootstrap/Table';
 import Tabs from 'react-bootstrap/Tabs';
 import { Link } from 'react-router';
+import { Combo } from '@/componentes/Combo';
 import { documentosApi } from '@/api/documentos';
 import { juridicoApi, type Filtros } from '@/api/juridico';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
@@ -78,14 +79,14 @@ export function Juridico() {
           <h2 className="h5">Nuevo expediente jurídico</h2>
           <Form onSubmit={alta} aria-label="Nuevo expediente jurídico">
             <Row className="g-3">
-              <Col md={3}><Form.Label htmlFor="j-tipo">Tipo</Form.Label><Form.Select id="j-tipo" name="tipo" required defaultValue="">{<option value="" disabled>Seleccione</option>}{TIPOS_EXPEDIENTE_JURIDICO.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO[x]}</option>)}</Form.Select></Col>
+              <Col md={3}><Form.Label htmlFor="j-tipo">Tipo</Form.Label><Combo id="j-tipo" name="tipo" required defaultValue="">{<option value="" disabled>Seleccione</option>}{TIPOS_EXPEDIENTE_JURIDICO.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO[x]}</option>)}</Combo></Col>
               <Col md={6}><Form.Label htmlFor="j-asunto">Asunto</Form.Label><Form.Control id="j-asunto" name="asunto" required minLength={3} maxLength={240} /></Col>
-              <Col md={3}><Form.Label htmlFor="j-prioridad">Prioridad</Form.Label><Form.Select id="j-prioridad" name="prioridad" defaultValue="MEDIA">{PRIORIDADES_JURIDICAS.map((x) => <option key={x} value={x}>{ETIQUETA_PRIORIDAD[x]}</option>)}</Form.Select></Col>
+              <Col md={3}><Form.Label htmlFor="j-prioridad">Prioridad</Form.Label><Combo id="j-prioridad" name="prioridad" defaultValue="MEDIA">{PRIORIDADES_JURIDICAS.map((x) => <option key={x} value={x}>{ETIQUETA_PRIORIDAD[x]}</option>)}</Combo></Col>
               <Col md={12}><Form.Label htmlFor="j-desc">Descripción</Form.Label><Form.Control id="j-desc" as="textarea" rows={2} name="descripcion" maxLength={4000} /></Col>
               <Col md={4}><SelectorBuscable id="j-unidad" etiqueta="Unidad" name="unidadId" textoVacio="Sin unidad" opciones={(catalogos.data?.unidades ?? []).map((u) => ({ valor: u.id, texto: u.codigo }))} /></Col>
               <Col md={4}><SelectorBuscable id="j-prop" etiqueta="Propietario" name="propietarioId" textoVacio="Sin propietario" opciones={(catalogos.data?.propietarios ?? []).map((p) => ({ valor: p.id, texto: p.nombre }))} /></Col>
-              <Col md={4}><Form.Label htmlFor="j-resp">Responsable</Form.Label><Form.Select id="j-resp" name="responsableId" defaultValue=""><option value="">Sin responsable</option>{catalogos.data?.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Form.Select></Col>
-              <Col md={4}><Form.Label htmlFor="j-abogado">Abogado</Form.Label><Form.Select id="j-abogado" name="abogadoId" defaultValue=""><option value="">Sin asignar</option>{abogados.data?.filter((a) => a.activo).map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}</Form.Select><Form.Text>Si es abogado interno, se le asigna automáticamente.</Form.Text></Col>
+              <Col md={4}><Form.Label htmlFor="j-resp">Responsable</Form.Label><Combo id="j-resp" name="responsableId" defaultValue=""><option value="">Sin responsable</option>{catalogos.data?.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Combo></Col>
+              <Col md={4}><Form.Label htmlFor="j-abogado">Abogado</Form.Label><Combo id="j-abogado" name="abogadoId" defaultValue=""><option value="">Sin asignar</option>{abogados.data?.filter((a) => a.activo).map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}</Combo><Form.Text>Si es abogado interno, se le asigna automáticamente.</Form.Text></Col>
               <Col md={4}><Form.Label htmlFor="j-autoridad">Autoridad</Form.Label><Form.Control id="j-autoridad" name="autoridad" maxLength={160} /></Col>
               <Col md={4}><Form.Label htmlFor="j-radicado">Radicado externo</Form.Label><Form.Control id="j-radicado" name="radicado" maxLength={120} /><Form.Text>Opcional hasta que se obtenga.</Form.Text></Col>
             </Row>
@@ -127,10 +128,10 @@ export function Juridico() {
         <Tab eventKey="expedientes" title="Expedientes">
           <Form className="row g-2 mb-3" role="search" aria-label="Filtrar expedientes" onSubmit={(e) => e.preventDefault()}>
             <Col md={4}><Form.Control aria-label="Buscar expediente" placeholder="Buscar por asunto, código, radicado, unidad…" value={filtros.buscar ?? ''} onChange={(e) => setFiltros({ ...filtros, buscar: e.target.value })} /></Col>
-            <Col md={2}><Form.Select aria-label="Filtrar por estado" value={filtros.estado ?? ''} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}><option value="">Todos los estados</option>{ESTADOS_EXPEDIENTE_JURIDICO.map((x) => <option key={x} value={x}>{ETIQUETA_ESTADO[x]}</option>)}</Form.Select></Col>
-            <Col md={2}><Form.Select aria-label="Filtrar por tipo" value={filtros.tipo ?? ''} onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })}><option value="">Todos los tipos</option>{TIPOS_EXPEDIENTE_JURIDICO.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO[x]}</option>)}</Form.Select></Col>
-            <Col md={2}><Form.Select aria-label="Filtrar por prioridad" value={filtros.prioridad ?? ''} onChange={(e) => setFiltros({ ...filtros, prioridad: e.target.value })}><option value="">Toda prioridad</option>{PRIORIDADES_JURIDICAS.map((x) => <option key={x} value={x}>{ETIQUETA_PRIORIDAD[x]}</option>)}</Form.Select></Col>
-            <Col md={2}><Form.Select aria-label="Filtrar por abogado" value={filtros.abogadoId ?? ''} onChange={(e) => setFiltros({ ...filtros, abogadoId: e.target.value })}><option value="">Todos los abogados</option>{abogados.data?.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}</Form.Select></Col>
+            <Col md={2}><Combo aria-label="Filtrar por estado" value={filtros.estado ?? ''} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}><option value="">Todos los estados</option>{ESTADOS_EXPEDIENTE_JURIDICO.map((x) => <option key={x} value={x}>{ETIQUETA_ESTADO[x]}</option>)}</Combo></Col>
+            <Col md={2}><Combo aria-label="Filtrar por tipo" value={filtros.tipo ?? ''} onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })}><option value="">Todos los tipos</option>{TIPOS_EXPEDIENTE_JURIDICO.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO[x]}</option>)}</Combo></Col>
+            <Col md={2}><Combo aria-label="Filtrar por prioridad" value={filtros.prioridad ?? ''} onChange={(e) => setFiltros({ ...filtros, prioridad: e.target.value })}><option value="">Toda prioridad</option>{PRIORIDADES_JURIDICAS.map((x) => <option key={x} value={x}>{ETIQUETA_PRIORIDAD[x]}</option>)}</Combo></Col>
+            <Col md={2}><Combo aria-label="Filtrar por abogado" value={filtros.abogadoId ?? ''} onChange={(e) => setFiltros({ ...filtros, abogadoId: e.target.value })}><option value="">Todos los abogados</option>{abogados.data?.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}</Combo></Col>
           </Form>
           {lista.isError && <Alert variant="danger">{mensajeError(lista.error)}</Alert>}
           {lista.data && !lista.data.length ? <EstadoVacio icono="bi-folder" titulo="No hay expedientes">Ningún expediente coincide con los filtros o aún no se ha creado ninguno.</EstadoVacio> : (
@@ -155,7 +156,7 @@ export function Juridico() {
                 <Col md={3}><Form.Control aria-label="Nombre del abogado" name="nombre" placeholder="Nombre completo" required minLength={3} /></Col>
                 <Col md={2}><Form.Control aria-label="Identificación" name="identificacion" placeholder="Identificación" required minLength={3} /></Col>
                 <Col md={2}><Form.Control aria-label="Tarjeta profesional" name="tarjetaProfesional" placeholder="Tarjeta profesional" /></Col>
-                <Col md={2}><Form.Select aria-label="Tipo de abogado" name="tipo" defaultValue="EXTERNO"><option value="INTERNO">Interno</option><option value="EXTERNO">Externo</option></Form.Select></Col>
+                <Col md={2}><Combo aria-label="Tipo de abogado" name="tipo" defaultValue="EXTERNO"><option value="INTERNO">Interno</option><option value="EXTERNO">Externo</option></Combo></Col>
                 <Col md={3}><Form.Control aria-label="Correo" type="email" name="correo" placeholder="Correo" /></Col>
                 <Col md={12}><Button type="submit" size="sm" disabled={mutacion.isPending}>Registrar abogado</Button></Col>
               </Row></Form>

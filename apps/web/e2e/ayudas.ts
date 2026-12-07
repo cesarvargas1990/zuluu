@@ -39,8 +39,20 @@ export async function salir(page: Page) {
   await expect(page.getByRole('heading', { name: 'Ingresar' })).toBeVisible();
 }
 
-/** Selector con buscador: escribe y elige la opción que coincide. */
-export async function elegir(campo: Locator, texto: string) {
-  await campo.fill(texto);
-  await campo.page().getByRole('option', { name: texto }).click();
+/** Combo con buscador: lo abre y elige por texto, valor o posición. */
+export async function elegir(
+  campo: Locator,
+  opcion: string | RegExp | { valor?: string; index?: number },
+) {
+  await campo.click();
+  const lista = campo.page().getByRole('listbox');
+  if (typeof opcion === 'string' || opcion instanceof RegExp)
+    await lista.getByRole('option', { name: opcion }).click();
+  else if (opcion.valor !== undefined)
+    await lista.locator(`[data-valor="${opcion.valor}"]`).click();
+  else
+    await lista
+      .getByRole('option')
+      .nth(opcion.index ?? 0)
+      .click();
 }

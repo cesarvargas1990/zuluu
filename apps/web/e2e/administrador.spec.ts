@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { configurarMfa, ingresar } from './ayudas';
+import { configurarMfa, ingresar, elegir } from './ayudas';
 
 test('el administrador agrega una persona, concede Jurídica a la asistente y desactiva a la nueva', async ({
   page,
@@ -17,7 +17,7 @@ test('el administrador agrega una persona, concede Jurídica a la asistente y de
   await page.getByRole('button', { name: 'Agregar persona' }).click();
   await page.getByLabel('Nombre completo').fill('Persona E2E');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Rol', { exact: true }).selectOption('OPERACIONES');
+  await elegir(page.getByLabel('Rol', { exact: true }), { valor: 'OPERACIONES' });
   await page.getByRole('button', { name: 'Guardar persona' }).click();
   await expect(page.getByRole('status')).toContainText('Persona E2E recibirá un correo');
   const filaNueva = page.getByRole('row').filter({ hasText: email });
@@ -26,8 +26,8 @@ test('el administrador agrega una persona, concede Jurídica a la asistente y de
   const filaAsistente = page.getByRole('row').filter({ hasText: 'asistente@demo.test' });
   await filaAsistente.getByRole('button', { name: 'Permisos' }).click();
   const panel = page.getByRole('region', { name: 'Permisos de Andrés Asistente' });
-  await panel.getByLabel('Área').selectOption('04');
-  await panel.getByLabel('Acción').selectOption('leer');
+  await elegir(panel.getByLabel('Área'), { valor: '04' });
+  await elegir(panel.getByLabel('Acción'), { valor: 'leer' });
   await panel.getByRole('button', { name: 'Conceder' }).click();
   await expect(panel.getByRole('row', { name: /04 Jurídica y convivencia/ })).toContainText(
     'Leer (concedido)',

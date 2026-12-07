@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Ajuste, ResumenCartera, UnidadCartera } from '@/api/cartera';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
+import { elegirOpcion } from '@/test/combo';
 
 // Datos ficticios.
 const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
@@ -162,7 +163,7 @@ describe('Gestión de cartera', () => {
     const dlg = within(screen.getByRole('dialog'));
     await u.click(dlg.getByLabelText('Villa o lote *'));
     await u.click(screen.getByRole('option', { name: 'Villa · 01' }));
-    await u.selectOptions(dlg.getByLabelText('Canal *'), 'WHATSAPP');
+    await elegirOpcion(u, dlg.getByLabelText('Canal *'), 'WHATSAPP');
     await u.type(dlg.getByLabelText('Resultado u observaciones *'), 'Acepta pagar el viernes');
     await u.click(dlg.getByLabelText('La persona se comprometió a pagar'));
     await u.type(dlg.getByLabelText('Fecha pactada *'), '2026-12-01');

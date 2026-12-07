@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CondominioAdmin, UsuarioAdmin } from '@/api/admin';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
+import { elegirOpcion } from '@/test/combo';
 
 const yoSuperadmin = yoDe({
   id: 'sa',
@@ -117,8 +118,8 @@ describe('Administración de usuarios (superadmin)', () => {
     await u.click(await screen.findByRole('button', { name: 'Crear usuario' }));
     await u.type(screen.getByLabelText('Nombre completo'), 'Nora Nueva');
     await u.type(screen.getByLabelText('Email'), 'nora@demo.test');
-    await u.selectOptions(screen.getByLabelText('Copropiedad del rol 1'), 'c1');
-    await u.selectOptions(screen.getByLabelText('Rol 1'), 'CONTADOR');
+    await elegirOpcion(u, screen.getByLabelText('Copropiedad del rol 1'), 'c1');
+    await elegirOpcion(u, screen.getByLabelText('Rol 1'), 'CONTADOR');
     await u.click(screen.getByRole('button', { name: 'Crear y enviar invitación' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
@@ -175,8 +176,8 @@ describe('Administración de usuarios (superadmin)', () => {
     const fila = (await screen.findByText('Sin Rol')).closest('tr')!;
     await u.click(within(fila).getByRole('button', { name: 'Roles' }));
     const panel = await screen.findByRole('region', { name: 'Roles de Sin Rol' });
-    await u.selectOptions(within(panel).getByLabelText('Copropiedad'), 'c1');
-    await u.selectOptions(within(panel).getByLabelText('Rol'), 'ASISTENTE');
+    await elegirOpcion(u, within(panel).getByLabelText('Copropiedad'), 'c1');
+    await elegirOpcion(u, within(panel).getByLabelText('Rol'), 'ASISTENTE');
     await u.click(within(panel).getByRole('button', { name: 'Asignar rol' }));
     expect(
       await within(fila).findByText(/Majagua Villa Campestre · Asistente administrativo/),

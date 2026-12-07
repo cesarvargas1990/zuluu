@@ -3,6 +3,7 @@ import Button from 'react-bootstrap/Button';
 import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal';
 import Table from 'react-bootstrap/Table';
+import { Combo } from '@/componentes/Combo';
 import { recaudosApi, type ResultadoFila, type VistaImportacion } from '@/api/recaudos';
 import { Alerta, Boton, Etiqueta } from '@/componentes/ui';
 import { dinero, fecha, nombreMedio } from './formato';
@@ -208,7 +209,7 @@ export function ImportarPagos({
                       {etiqueta}
                       {obligatorio ? ' *' : ''}
                     </Form.Label>
-                    <Form.Select
+                    <Combo
                       value={mapeo[campo] ?? ''}
                       onChange={(e) => setMapeo((m) => ({ ...m, [campo]: e.target.value }))}
                     >
@@ -220,7 +221,7 @@ export function ImportarPagos({
                           {c}
                         </option>
                       ))}
-                    </Form.Select>
+                    </Combo>
                   </Form.Group>
                 </div>
               ))}

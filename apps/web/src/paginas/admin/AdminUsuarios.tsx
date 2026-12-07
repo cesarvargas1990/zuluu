@@ -8,6 +8,7 @@ import Form from 'react-bootstrap/Form';
 import Row from 'react-bootstrap/Row';
 import Table from 'react-bootstrap/Table';
 import { Link } from 'react-router';
+import { Combo } from '@/componentes/Combo';
 import { adminApi, type CondominioAdmin, type RolNuevo, type UsuarioAdmin } from '@/api/admin';
 import { ErrorApi } from '@/api/cliente';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
@@ -483,7 +484,7 @@ function PanelRoles({
                   className="list-group-item d-flex flex-wrap align-items-center gap-2"
                 >
                   <span className="fw-semibold flex-grow-1">{r.razonSocial}</span>
-                  <Form.Select
+                  <Combo
                     size="sm"
                     style={{ maxWidth: '15rem' }}
                     aria-label={`Rol en ${r.razonSocial}`}
@@ -502,7 +503,7 @@ function PanelRoles({
                         {NOMBRE_ROL[x]}
                       </option>
                     ))}
-                  </Form.Select>
+                  </Combo>
                   {r.activo ? (
                     <Etiqueta tono="ok">Activo</Etiqueta>
                   ) : (

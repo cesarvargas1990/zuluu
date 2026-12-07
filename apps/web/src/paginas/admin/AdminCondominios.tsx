@@ -5,6 +5,7 @@ import Col from 'react-bootstrap/Col';
 import Form from 'react-bootstrap/Form';
 import Row from 'react-bootstrap/Row';
 import Table from 'react-bootstrap/Table';
+import { Combo } from '@/componentes/Combo';
 import { adminApi, type CondominioAdmin, type GrupoAdmin } from '@/api/admin';
 import { ErrorApi } from '@/api/cliente';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
@@ -114,7 +115,7 @@ export function AdminCondominios() {
                   <td className="ps-4 fw-semibold">{c.razonSocial}</td>
                   <td className="tabular">{c.nit}</td>
                   <td>
-                    <Form.Select
+                    <Combo
                       size="sm"
                       aria-label={`Condominio de ${c.razonSocial}`}
                       value={c.grupoId ?? ''}
@@ -129,7 +130,7 @@ export function AdminCondominios() {
                           {g.nombre}
                         </option>
                       ))}
-                    </Form.Select>
+                    </Combo>
                   </td>
                   <td className="pe-4 text-body-secondary">{fecha.format(new Date(c.creadoEn))}</td>
                 </tr>

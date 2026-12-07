@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PASSWORD, configurarMfa, ingresar, salir } from './ayudas';
+import { PASSWORD, configurarMfa, ingresar, salir, elegir } from './ayudas';
 
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:8025';
 
@@ -36,10 +36,11 @@ test('el superadmin crea un usuario con rol; el correo llega y la persona entra 
   await page.getByRole('button', { name: 'Crear usuario' }).click();
   await page.getByLabel('Nombre completo').fill('Persona Invitada');
   await page.getByLabel('Email').fill(email);
-  await page
-    .getByLabel('Copropiedad del rol 1', { exact: true })
-    .selectOption({ label: 'Condominio Demo Las Palmas' });
-  await page.getByLabel('Rol 1', { exact: true }).selectOption('ASISTENTE');
+  await elegir(
+    page.getByLabel('Copropiedad del rol 1', { exact: true }),
+    'Condominio Demo Las Palmas',
+  );
+  await elegir(page.getByLabel('Rol 1', { exact: true }), { valor: 'ASISTENTE' });
   await page.getByRole('button', { name: 'Crear y enviar invitación' }).click();
   await expect(page.getByRole('status')).toContainText(`Le enviamos a ${email} un correo`);
   const fila = page.getByRole('row').filter({ hasText: email });

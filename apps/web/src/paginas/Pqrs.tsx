@@ -11,6 +11,7 @@ import Tab from 'react-bootstrap/Tab';
 import Table from 'react-bootstrap/Table';
 import Tabs from 'react-bootstrap/Tabs';
 import { Link } from 'react-router';
+import { Combo } from '@/componentes/Combo';
 import { documentosApi } from '@/api/documentos';
 import { pqrsApi, type FiltrosPqrs } from '@/api/pqrs';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
@@ -101,9 +102,9 @@ export function Pqrs() {
           <h2 className="h5">Nueva solicitud</h2>
           <Form onSubmit={radicar} aria-label="Nueva solicitud PQRS">
             <Row className="g-3">
-              <Col md={3}><Form.Label htmlFor="q-tipo">Tipo</Form.Label><Form.Select id="q-tipo" name="tipo" required defaultValue=""><option value="" disabled>Seleccione</option>{TIPOS_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO_PQRS[x]}</option>)}</Form.Select></Col>
-              <Col md={3}><Form.Label htmlFor="q-canal">Canal de recepción</Form.Label><Form.Select id="q-canal" name="canal" defaultValue="WEB">{CANALES_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_CANAL[x]}</option>)}</Form.Select></Col>
-              <Col md={3}><Form.Label htmlFor="q-prio">Prioridad</Form.Label><Form.Select id="q-prio" name="prioridad" defaultValue="MEDIA">{PRIORIDADES_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_PRIORIDAD_PQRS[x]}</option>)}</Form.Select></Col>
+              <Col md={3}><Form.Label htmlFor="q-tipo">Tipo</Form.Label><Combo id="q-tipo" name="tipo" required defaultValue=""><option value="" disabled>Seleccione</option>{TIPOS_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO_PQRS[x]}</option>)}</Combo></Col>
+              <Col md={3}><Form.Label htmlFor="q-canal">Canal de recepción</Form.Label><Combo id="q-canal" name="canal" defaultValue="WEB">{CANALES_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_CANAL[x]}</option>)}</Combo></Col>
+              <Col md={3}><Form.Label htmlFor="q-prio">Prioridad</Form.Label><Combo id="q-prio" name="prioridad" defaultValue="MEDIA">{PRIORIDADES_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_PRIORIDAD_PQRS[x]}</option>)}</Combo></Col>
               <Col md={3}><SelectorBuscable id="q-unidad" etiqueta="Unidad (opcional)" name="unidadId" textoVacio="Sin unidad" opciones={(catalogos.data?.unidades ?? []).map((u) => ({ valor: u.id, texto: u.codigo }))} /></Col>
               <Col md={6}><Form.Label htmlFor="q-nombre">Nombre del solicitante</Form.Label><Form.Control id="q-nombre" name="solicitanteNombre" required minLength={2} /></Col>
               <Col md={3}><Form.Label htmlFor="q-correo">Correo</Form.Label><Form.Control id="q-correo" name="solicitanteCorreo" type="email" /></Col>
@@ -120,8 +121,8 @@ export function Pqrs() {
         <Tab eventKey="solicitudes" title="Solicitudes">
           <Form className="row g-2 mb-3" role="search" aria-label="Filtrar solicitudes" onSubmit={(e) => e.preventDefault()}>
             <Col md={6}><Form.Control aria-label="Buscar solicitud" placeholder="Buscar por asunto, solicitante o radicado (PQRS-0001)…" value={filtros.buscar ?? ''} onChange={(e) => setFiltros({ ...filtros, buscar: e.target.value })} /></Col>
-            <Col md={3}><Form.Select aria-label="Filtrar por estado" value={filtros.estado ?? ''} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}><option value="">Todos los estados</option>{ESTADOS_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_ESTADO_PQRS[x]}</option>)}</Form.Select></Col>
-            <Col md={3}><Form.Select aria-label="Filtrar por tipo" value={filtros.tipo ?? ''} onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })}><option value="">Todos los tipos</option>{TIPOS_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO_PQRS[x]}</option>)}</Form.Select></Col>
+            <Col md={3}><Combo aria-label="Filtrar por estado" value={filtros.estado ?? ''} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}><option value="">Todos los estados</option>{ESTADOS_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_ESTADO_PQRS[x]}</option>)}</Combo></Col>
+            <Col md={3}><Combo aria-label="Filtrar por tipo" value={filtros.tipo ?? ''} onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })}><option value="">Todos los tipos</option>{TIPOS_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO_PQRS[x]}</option>)}</Combo></Col>
           </Form>
           {lista.isError && <Alert variant="danger">{mensajeError(lista.error)}</Alert>}
           {lista.data && !lista.data.length ? <EstadoVacio icono="bi-chat-left-text" titulo="No hay solicitudes">Ninguna solicitud coincide con los filtros o aún no se ha radicado ninguna.</EstadoVacio> : (
@@ -146,9 +147,9 @@ export function Pqrs() {
               <h2 className="h5">Plazo por tipo</h2>
               {perms.includes('aprobar') && (
                 <Form onSubmit={altaPlazo} aria-label="Configurar plazo" className="row g-2 mb-3">
-                  <Col sm={4}><Form.Select aria-label="Tipo de solicitud" name="tipo" required defaultValue=""><option value="" disabled>Tipo</option>{TIPOS_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO_PQRS[x]}</option>)}</Form.Select></Col>
+                  <Col sm={4}><Combo aria-label="Tipo de solicitud" name="tipo" required defaultValue=""><option value="" disabled>Tipo</option>{TIPOS_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO_PQRS[x]}</option>)}</Combo></Col>
                   <Col sm={3}><Form.Control aria-label="Días" name="dias" type="number" min={1} max={365} placeholder="Días" required /></Col>
-                  <Col sm={3}><Form.Select aria-label="Tipo de días" name="tipoDias" defaultValue="HABILES"><option value="HABILES">Hábiles</option><option value="CALENDARIO">Calendario</option></Form.Select></Col>
+                  <Col sm={3}><Combo aria-label="Tipo de días" name="tipoDias" defaultValue="HABILES"><option value="HABILES">Hábiles</option><option value="CALENDARIO">Calendario</option></Combo></Col>
                   <Col sm={2}><Button type="submit" disabled={mutacion.isPending}>Guardar</Button></Col>
                 </Form>
               )}

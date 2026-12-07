@@ -1,3 +1,4 @@
+import { Combo } from '@/componentes/Combo';
 import {
   useId,
   type ButtonHTMLAttributes,
@@ -107,13 +108,13 @@ export function Selector({
   return (
     <Form.Group controlId={idCampo} className={className}>
       <Form.Label>{etiqueta}</Form.Label>
-      <Form.Select
+      <Combo
         {...(props as object)}
         isInvalid={!!error}
         aria-invalid={error ? true : undefined}
       >
         {children}
-      </Form.Select>
+      </Combo>
       {error && <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>}
     </Form.Group>
   );

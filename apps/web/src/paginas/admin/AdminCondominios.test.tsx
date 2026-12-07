@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { CondominioAdmin, GrupoAdmin } from '@/api/admin';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
+import { elegirOpcion } from '@/test/combo';
 
 const sesion = {
   'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
@@ -52,7 +53,7 @@ describe('Administración de copropiedades (superadmin)', () => {
     await u.click(screen.getAllByRole('button', { name: 'Crear copropiedad' })[0]!);
     await u.type(screen.getByLabelText('Razón social'), 'Torre Norte');
     await u.type(screen.getByLabelText('NIT'), '900123456-7');
-    await u.selectOptions(screen.getByLabelText('Condominio'), 'g1');
+    await elegirOpcion(u, screen.getByLabelText('Condominio'), 'g1');
     await u.click(screen.getByRole('button', { name: 'Guardar copropiedad' }));
     expect(await screen.findByText('Torre Norte')).toBeInTheDocument();
     expect(screen.getAllByText('Majagua Villa Campestre').length).toBeGreaterThan(0);
@@ -91,7 +92,7 @@ describe('Administración de copropiedades (superadmin)', () => {
     });
     renderApp('/admin/condominios');
     const u = userEvent.setup();
-    await u.selectOptions(await screen.findByLabelText('Condominio de Torre Norte'), 'g1');
+    await elegirOpcion(u, await screen.findByLabelText('Condominio de Torre Norte'), 'g1');
     expect(enviado).toEqual({ grupoId: 'g1' });
   });
 });

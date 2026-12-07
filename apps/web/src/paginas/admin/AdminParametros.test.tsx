@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { UsuarioAdmin } from '@/api/admin';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
+import { elegirOpcion } from '@/test/combo';
 
 // Datos ficticios.
 const yoSuper = yoDe({
@@ -126,7 +127,7 @@ describe('Parámetros generales · 2FA', () => {
     const s = servidor();
     renderApp('/admin/parametros');
     const u = userEvent.setup();
-    await u.selectOptions(
+    await elegirOpcion(u, 
       await screen.findByLabelText('Ajuste de 2FA de Andrés Asistente'),
       'OBLIGATORIO',
     );

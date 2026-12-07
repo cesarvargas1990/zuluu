@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Offcanvas from 'react-bootstrap/Offcanvas';
 import { Outlet } from 'react-router';
+import { Combo } from '@/componentes/Combo';
 import { NOMBRE_ROL } from '@/permisos/etiquetas';
 import { useSesion, useYo } from '@/sesion/useSesion';
 import { Boton } from '../ui';
@@ -87,11 +88,12 @@ export function AppShell() {
           </button>
 
           {yo.condominios.length > 1 ? (
-            <label className="d-flex align-items-center gap-2 mb-0">
+            <div className="d-flex align-items-center gap-2 min-w-0">
               <i className="bi bi-buildings text-body-secondary" aria-hidden="true" />
-              <span className="visually-hidden">Copropiedad</span>
-              <select
-                className="form-select form-select-sm"
+              <Combo
+                aria-label="Copropiedad"
+                size="sm"
+                className="min-w-0"
                 value={condominioActivo?.condominioId ?? ''}
                 onChange={(e) => elegirCondominio(e.target.value)}
               >
@@ -100,8 +102,8 @@ export function AppShell() {
                     {c.grupoNombre ? `${c.grupoNombre} · ${c.razonSocial}` : c.razonSocial}
                   </option>
                 ))}
-              </select>
-            </label>
+              </Combo>
+            </div>
           ) : (
             condominioActivo && (
               <span className="d-none d-sm-inline-flex align-items-center gap-2 text-body-secondary">

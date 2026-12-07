@@ -5,6 +5,7 @@ import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import Nav from 'react-bootstrap/Nav';
 import Table from 'react-bootstrap/Table';
+import { Combo } from '@/componentes/Combo';
 import { cuentasCobroApi, type CuentaCobro } from '@/api/cuentas-cobro';
 import { propietariosApi } from '@/api/propietarios';
 import { SelectorBuscable } from '@/componentes/SelectorBuscable';
@@ -521,7 +522,7 @@ export function CuentasCobro() {
                 <div className="col-lg-5">
                   <Form.Group>
                     <Form.Label htmlFor="cc-cuenta-real-para-previsualizar">Cuenta real para previsualizar</Form.Label>
-                    <Form.Select id="cc-cuenta-real-para-previsualizar"
+                    <Combo id="cc-cuenta-real-para-previsualizar"
                       value={seleccionada?.id ?? ''}
                       onChange={(e) => setCuentaId(e.target.value)}
                     >
@@ -531,7 +532,7 @@ export function CuentasCobro() {
                           {c.unidad.codigo} · {c.periodo} · {dinero(c.total)}
                         </option>
                       ))}
-                    </Form.Select>
+                    </Combo>
                   </Form.Group>
                 </div>
               </div>
@@ -694,14 +695,14 @@ export function CuentasCobro() {
             <div className="row g-3 align-items-end">
               <Form.Group className="col-md-4">
                 <Form.Label htmlFor="cc-periodo-configurado">Periodo configurado</Form.Label>
-                <Form.Select id="cc-periodo-configurado" value={periodoId} onChange={(e) => setPeriodoId(e.target.value)}>
+                <Combo id="cc-periodo-configurado" value={periodoId} onChange={(e) => setPeriodoId(e.target.value)}>
                   <option value="">Selecciona un periodo</option>
                   {periodos.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.periodo} · {TITULOS_PERIODO[p.estado] ?? p.estado}
                     </option>
                   ))}
-                </Form.Select>
+                </Combo>
               </Form.Group>
               <SelectorBuscable
                 className="col-md-4"

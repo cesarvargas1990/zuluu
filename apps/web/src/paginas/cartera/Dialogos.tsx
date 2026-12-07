@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import Button from 'react-bootstrap/Button';
 import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal';
+import { Combo } from '@/componentes/Combo';
 import { carteraApi, type Canal, type Obligacion } from '@/api/cartera';
 import { ErrorApi } from '@/api/cliente';
 import type { UnidadPrivada } from '@/api/propietarios';
@@ -243,7 +244,7 @@ export function NuevaGestion({
           <div className="col-md-3">
             <Form.Group controlId="gestion-canal">
               <Form.Label>Canal *</Form.Label>
-              <Form.Select
+              <Combo
                 value={d.canal}
                 onChange={(e) => setD({ ...d, canal: e.target.value as Canal })}
               >
@@ -252,7 +253,7 @@ export function NuevaGestion({
                     {nombre}
                   </option>
                 ))}
-              </Form.Select>
+              </Combo>
             </Form.Group>
           </div>
           <div className="col-md-6">
@@ -400,7 +401,7 @@ export function NuevaObligacion({
           <div className="col-md-6">
             <Form.Group controlId="obligacion-concepto">
               <Form.Label>Concepto *</Form.Label>
-              <Form.Select
+              <Combo
                 value={d.concepto}
                 onChange={(e) => setD({ ...d, concepto: e.target.value as ConceptoImputacion })}
               >
@@ -409,7 +410,7 @@ export function NuevaObligacion({
                     {nombre}
                   </option>
                 ))}
-              </Form.Select>
+              </Combo>
             </Form.Group>
           </div>
           <div className="col-md-3">
@@ -602,13 +603,13 @@ export function SolicitarAjuste({
           </p>
           <Form.Group controlId="ajuste-tipo">
             <Form.Label>Tipo de ajuste *</Form.Label>
-            <Form.Select
+            <Combo
               value={d.tipo}
               onChange={(e) => setD({ ...d, tipo: e.target.value as 'CREDITO' | 'DEBITO' })}
             >
               <option value="CREDITO">Crédito: disminuye la deuda</option>
               <option value="DEBITO">Débito: aumenta la deuda</option>
-            </Form.Select>
+            </Combo>
           </Form.Group>
           <CampoValor
             id="ajuste-valor"

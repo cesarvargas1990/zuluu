@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DetalleSolicitud, FilaSolicitud, Matriz } from '@/api/gastos';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
+import { elegirOpcion } from '@/test/combo';
 
 const yo = (rol: 'ADMINISTRADOR' | 'ASISTENTE' | 'OPERACIONES' | 'CONTADOR') =>
   yoDe({
@@ -126,9 +127,9 @@ describe('Gastos y presupuestos', () => {
     renderApp('/gastos');
     await userEvent.click(await screen.findByRole('tab', { name: 'Modificaciones y traslados' }));
     const form = await screen.findByRole('form', { name: 'Solicitar modificación' });
-    await within(form).findAllByRole('option', { name: '2 · Aseo' });
-    await userEvent.selectOptions(within(form).getByLabelText('Rubro de origen'), 'r1');
-    await userEvent.selectOptions(within(form).getByLabelText('Rubro de destino'), 'r2');
+    await within(form).findAllByRole('option', { name: '2 · Aseo', hidden: true });
+    await elegirOpcion(userEvent, within(form).getByLabelText('Rubro de origen'), 'r1');
+    await elegirOpcion(userEvent, within(form).getByLabelText('Rubro de destino'), 'r2');
     await userEvent.type(within(form).getByLabelText('Importe de la modificación'), '500.000');
     await userEvent.type(within(form).getByLabelText('Motivo de la modificación'), 'Refuerzo de aseo');
     await userEvent.click(within(form).getByRole('button', { name: 'Registrar modificación' }));
@@ -156,14 +157,14 @@ describe('Gastos y presupuestos', () => {
     await screen.findByRole('table', { name: 'Matriz presupuestal por rubro' });
     await userEvent.click(screen.getByRole('button', { name: 'Nueva solicitud' }));
     const form = screen.getByRole('form', { name: 'Nueva solicitud de gasto' });
-    await within(form).findByRole('option', { name: 'Proveedor Demo' });
-    await userEvent.selectOptions(within(form).getByLabelText('Rubro'), 'r2');
+    await within(form).findByRole('option', { name: 'Proveedor Demo', hidden: true });
+    await elegirOpcion(userEvent, within(form).getByLabelText('Rubro'), 'r2');
     await userEvent.type(within(form).getByLabelText('Importe (COP)'), '100.000');
-    await userEvent.selectOptions(within(form).getByLabelText('Responsable'), 'u2');
+    await elegirOpcion(userEvent, within(form).getByLabelText('Responsable'), 'u2');
     await userEvent.type(within(form).getByLabelText('Concepto'), 'Insumos');
-    await userEvent.selectOptions(within(form).getByLabelText('Proveedor (opcional)'), 'pv1');
-    await within(form).findByRole('option', { name: 'CT-1' });
-    await userEvent.selectOptions(within(form).getByLabelText('Contrato (opcional)'), 'ct1');
+    await elegirOpcion(userEvent, within(form).getByLabelText('Proveedor (opcional)'), 'pv1');
+    await within(form).findByRole('option', { name: 'CT-1', hidden: true });
+    await elegirOpcion(userEvent, within(form).getByLabelText('Contrato (opcional)'), 'ct1');
     await userEvent.click(within(form).getByRole('button', { name: 'Guardar borrador' }));
     await waitFor(() => expect(cuerpoDe(srv, 'POST /gastos/solicitudes')).toMatchObject({ proveedorId: 'pv1', contratoId: 'ct1', rubroId: 'r2' }));
   });
@@ -194,6 +195,6 @@ describe('Gastos y presupuestos', () => {
     await userEvent.type(within(form).getByLabelText('Año de la vigencia'), '2028');
     await userEvent.type(within(form).getByLabelText('Nombre del presupuesto'), 'Presupuesto 2028');
     await userEvent.click(within(form).getByRole('button', { name: 'Crear vigencia' }));
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Vigencia' })).toHaveValue('p2'));
+    await waitFor(() => expect((screen.getByRole('combobox', { name: 'Vigencia' }) as HTMLInputElement).value).toContain('2028'));
   });
 });

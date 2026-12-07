@@ -15,6 +15,7 @@ import {
   type TipoReporte,
   type VistaSaldos,
 } from '@/api/cartera';
+import { Combo } from '@/componentes/Combo';
 import { propietariosApi } from '@/api/propietarios';
 import { SelectorBuscable } from '@/componentes/SelectorBuscable';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
@@ -258,21 +259,21 @@ export function Cartera() {
             <Form.Group controlId="cartera-estado">
               <Form.Label>Estado</Form.Label>
               {vista === 'obligaciones' ? (
-                <Form.Select value={estadoObl} onChange={(e) => setEstadoObl(e.target.value)}>
+                <Combo value={estadoObl} onChange={(e) => setEstadoObl(e.target.value)}>
                   <option value="">Todos</option>
                   <option value="PENDIENTE">Pendiente</option>
                   <option value="PARCIAL">Pago parcial</option>
                   <option value="VENCIDA">Vencida</option>
                   <option value="PAGADA">Pagada</option>
-                </Form.Select>
+                </Combo>
               ) : (
-                <Form.Select value={f.estado} onChange={(e) => cambiar({ estado: e.target.value })}>
+                <Combo value={f.estado} onChange={(e) => cambiar({ estado: e.target.value })}>
                   <option value="">Todos</option>
                   <option value="CON_SALDO">Con saldo</option>
                   <option value="VENCIDA">Vencida</option>
                   <option value="CORRIENTE">Corriente</option>
                   <option value="AL_DIA">Al día</option>
-                </Form.Select>
+                </Combo>
               )}
             </Form.Group>
           </div>
@@ -280,14 +281,14 @@ export function Cartera() {
             <div className="col-6 col-lg-2">
               <Form.Group controlId="cartera-concepto">
                 <Form.Label>Concepto</Form.Label>
-                <Form.Select value={concepto} onChange={(e) => setConcepto(e.target.value)}>
+                <Combo value={concepto} onChange={(e) => setConcepto(e.target.value)}>
                   <option value="">Todos</option>
                   {CONCEPTOS.filter(([c]) => c !== 'CUOTA_VENCIDA').map(([c, n]) => (
                     <option key={c} value={c}>
                       {n}
                     </option>
                   ))}
-                </Form.Select>
+                </Combo>
               </Form.Group>
             </div>
           )}

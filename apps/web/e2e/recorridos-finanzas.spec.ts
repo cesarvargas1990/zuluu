@@ -206,8 +206,11 @@ test('REQ-007: actuación, obligación, documento, costo, relación y ficha de u
   await pestana('Procesos relacionados');
   const destino = page.getByLabel('Expediente relacionado');
   // Con los cinco expedientes ya vinculados (corridas anteriores) no queda a quién relacionar.
-  if ((await destino.locator('option').count()) > 1) {
-    await destino.selectOption({ index: 1 });
+  await destino.click();
+  const opciones = await page.getByRole('listbox').getByRole('option').count();
+  await destino.press('Escape');
+  if (opciones > 1) {
+    await elegir(destino, { index: 1 });
     await page.getByLabel('Motivo de relación').fill(`Vínculo ${marca}`);
     await page.getByRole('button', { name: 'Vincular' }).click();
     await expect(page.getByText(`Vínculo ${marca}`)).toBeVisible();

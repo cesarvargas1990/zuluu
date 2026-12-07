@@ -12,6 +12,7 @@ import Tab from 'react-bootstrap/Tab';
 import Table from 'react-bootstrap/Table';
 import Tabs from 'react-bootstrap/Tabs';
 import { Link, useParams } from 'react-router';
+import { Combo } from '@/componentes/Combo';
 import { contratosApi } from '@/api/contratos';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
@@ -112,9 +113,9 @@ export function ContratoDetalle() {
             <Card><Card.Body>
               <h2 className="h5">Agregar obligación</h2>
               <Form onSubmit={enviar((d) => contratosApi.crearObligacion(c.id, d))} aria-label="Agregar obligación"><Row className="g-2">
-                <Col md={3}><Form.Select aria-label="Parte responsable" name="parte" defaultValue="PROVEEDOR">{PARTES_OBLIGACION.map((x) => <option key={x} value={x}>{ETIQUETA_PARTE[x]}</option>)}</Form.Select></Col>
+                <Col md={3}><Combo aria-label="Parte responsable" name="parte" defaultValue="PROVEEDOR">{PARTES_OBLIGACION.map((x) => <option key={x} value={x}>{ETIQUETA_PARTE[x]}</option>)}</Combo></Col>
                 <Col md={4}><Form.Control aria-label="Obligación" name="descripcion" placeholder="Obligación" required minLength={3} /></Col>
-                <Col md={2}><Form.Select aria-label="Frecuencia" name="frecuencia" defaultValue="UNICA">{FRECUENCIAS_OBLIGACION.map((x) => <option key={x} value={x}>{ETIQUETA_FRECUENCIA[x]}</option>)}</Form.Select></Col>
+                <Col md={2}><Combo aria-label="Frecuencia" name="frecuencia" defaultValue="UNICA">{FRECUENCIAS_OBLIGACION.map((x) => <option key={x} value={x}>{ETIQUETA_FRECUENCIA[x]}</option>)}</Combo></Col>
                 <Col md={3}><Form.Control aria-label="Primera fecha límite" type="date" name="fechaInicio" required /></Col>
                 <Col md={12}><Button type="submit" size="sm" disabled={mutacion.isPending}>Agregar obligación</Button></Col>
               </Row></Form>
@@ -140,7 +141,7 @@ export function ContratoDetalle() {
           )}
           {c.estado !== 'ARCHIVADO' && perms.includes('crear') && (
             <Form onSubmit={enviar((d) => contratosApi.crearGarantia(c.id, d))} aria-label="Registrar garantía"><Row className="g-2">
-              <Col md={2}><Form.Select aria-label="Tipo de garantía" name="tipo" defaultValue="POLIZA"><option value="POLIZA">Póliza</option><option value="GARANTIA">Garantía</option></Form.Select></Col>
+              <Col md={2}><Combo aria-label="Tipo de garantía" name="tipo" defaultValue="POLIZA"><option value="POLIZA">Póliza</option><option value="GARANTIA">Garantía</option></Combo></Col>
               <Col md={2}><Form.Control aria-label="Número de garantía" name="numero" placeholder="Número" required minLength={2} /></Col>
               <Col md={3}><Form.Control aria-label="Entidad" name="entidad" placeholder="Aseguradora o entidad" /></Col>
               <Col md={2}><Form.Control aria-label="Inicio de vigencia" type="date" name="fechaInicio" required /></Col>
@@ -167,7 +168,7 @@ export function ContratoDetalle() {
             <Card className="mb-3"><Card.Body>
               <h2 className="h5">Registrar novedad u otrosí</h2>
               <Form onSubmit={enviar((d) => contratosApi.crearNovedad(c.id, { tipo: d.tipo, motivo: d.motivo, ...(d.tipo === 'OTROSI' ? { cambios: { ...(d.fechaFin ? { fechaFin: d.fechaFin } : {}), ...(d.valor ? { valor: d.valor } : {}) } } : {}) }))} aria-label="Registrar novedad"><Row className="g-2">
-                <Col md={3}><Form.Select aria-label="Tipo de novedad" name="tipo" defaultValue="NOVEDAD"><option value="NOVEDAD">Novedad</option><option value="INCUMPLIMIENTO">Incumplimiento</option><option value="OTROSI">Otrosí</option></Form.Select></Col>
+                <Col md={3}><Combo aria-label="Tipo de novedad" name="tipo" defaultValue="NOVEDAD"><option value="NOVEDAD">Novedad</option><option value="INCUMPLIMIENTO">Incumplimiento</option><option value="OTROSI">Otrosí</option></Combo></Col>
                 <Col md={3}><Form.Control aria-label="Nueva fecha final (otrosí)" type="date" name="fechaFin" /></Col>
                 <Col md={3}><Form.Control aria-label="Nuevo valor (otrosí)" name="valor" placeholder="Nuevo valor" /></Col>
                 <Col md={12}><Form.Control aria-label="Motivo o soporte de aprobación" as="textarea" rows={2} name="motivo" required minLength={3} placeholder="Motivo o soporte de aprobación" /></Col>

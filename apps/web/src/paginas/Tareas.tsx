@@ -13,6 +13,7 @@ import Tab from 'react-bootstrap/Tab';
 import Table from 'react-bootstrap/Table';
 import Tabs from 'react-bootstrap/Tabs';
 import { Link, useNavigate } from 'react-router';
+import { Combo } from '@/componentes/Combo';
 import { documentosApi } from '@/api/documentos';
 import { tareasApi, type FiltrosTareas } from '@/api/tareas';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
@@ -108,11 +109,11 @@ export function Tareas() {
           <h2 className="h5">Nueva tarea</h2>
           <Form onSubmit={alta} aria-label="Nueva tarea"><Row className="g-3">
             <Col md={8}><Form.Label htmlFor="t-titulo">Título</Form.Label><Form.Control id="t-titulo" name="titulo" required minLength={3} maxLength={240} /></Col>
-            <Col md={4}><Form.Label htmlFor="t-resp">Responsable</Form.Label><Form.Select id="t-resp" name="responsableId" required defaultValue=""><option value="" disabled>Seleccione</option>{responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Form.Select></Col>
+            <Col md={4}><Form.Label htmlFor="t-resp">Responsable</Form.Label><Combo id="t-resp" name="responsableId" required defaultValue=""><option value="" disabled>Seleccione</option>{responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Combo></Col>
             <Col md={12}><Form.Label htmlFor="t-desc">Descripción</Form.Label><Form.Control id="t-desc" name="descripcion" as="textarea" rows={2} maxLength={4000} /></Col>
-            <Col md={3}><Form.Label htmlFor="t-cat">Categoría</Form.Label><Form.Select id="t-cat" name="categoria" required defaultValue="ADMINISTRATIVA">{CATEGORIAS_TAREA.map((x) => <option key={x} value={x}>{ETIQUETA_CATEGORIA_TAREA[x]}</option>)}</Form.Select></Col>
-            <Col md={3}><Form.Label htmlFor="t-pri">Prioridad</Form.Label><Form.Select id="t-pri" name="prioridad" required defaultValue="MEDIA">{PRIORIDADES_TAREA.map((x) => <option key={x} value={x}>{ETIQUETA_PRIORIDAD_TAREA[x]}</option>)}</Form.Select></Col>
-            <Col md={3}><Form.Label htmlFor="t-sup">Supervisor</Form.Label><Form.Select id="t-sup" name="supervisorId" defaultValue=""><option value="">Sin supervisor</option>{responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Form.Select></Col>
+            <Col md={3}><Form.Label htmlFor="t-cat">Categoría</Form.Label><Combo id="t-cat" name="categoria" required defaultValue="ADMINISTRATIVA">{CATEGORIAS_TAREA.map((x) => <option key={x} value={x}>{ETIQUETA_CATEGORIA_TAREA[x]}</option>)}</Combo></Col>
+            <Col md={3}><Form.Label htmlFor="t-pri">Prioridad</Form.Label><Combo id="t-pri" name="prioridad" required defaultValue="MEDIA">{PRIORIDADES_TAREA.map((x) => <option key={x} value={x}>{ETIQUETA_PRIORIDAD_TAREA[x]}</option>)}</Combo></Col>
+            <Col md={3}><Form.Label htmlFor="t-sup">Supervisor</Form.Label><Combo id="t-sup" name="supervisorId" defaultValue=""><option value="">Sin supervisor</option>{responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Combo></Col>
             <Col md={3}><Form.Label htmlFor="t-venc">Fecha límite</Form.Label><Form.Control id="t-venc" name="vencimiento" type="date" required /></Col>
             <Col md={3}><Form.Label htmlFor="t-ini">Inicio</Form.Label><Form.Control id="t-ini" name="inicio" type="date" /></Col>
             <Col md={9} className="d-flex gap-4 align-items-end"><Form.Check name="requiereEvidencia" label="Exige evidencia para cerrar" /><Form.Check name="requiereValidacion" label="Exige validación del supervisor" /></Col>
@@ -125,8 +126,8 @@ export function Tareas() {
         <Tab eventKey="bandeja" title="Bandeja de tareas">
           <Form className="row g-2 mb-3" role="search" aria-label="Filtrar tareas" onSubmit={(e) => e.preventDefault()}>
             <Col md={4}><Form.Control aria-label="Buscar tarea" placeholder="Buscar por código o título…" value={filtros.buscar ?? ''} onChange={(e) => setFiltros({ ...filtros, buscar: e.target.value })} /></Col>
-            <Col md={2}><Form.Select aria-label="Filtrar por estado" value={filtros.estado ?? ''} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}><option value="">Todos los estados</option>{ESTADOS_TAREA.map((x) => <option key={x} value={x}>{ETIQUETA_ESTADO_TAREA[x]}</option>)}</Form.Select></Col>
-            <Col md={2}><Form.Select aria-label="Filtrar por origen" value={filtros.origen ?? ''} onChange={(e) => setFiltros({ ...filtros, origen: e.target.value })}><option value="">Todos los orígenes</option>{ORIGENES_TAREA.map((x) => <option key={x} value={x}>{ETIQUETA_ORIGEN_TAREA[x]}</option>)}</Form.Select></Col>
+            <Col md={2}><Combo aria-label="Filtrar por estado" value={filtros.estado ?? ''} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}><option value="">Todos los estados</option>{ESTADOS_TAREA.map((x) => <option key={x} value={x}>{ETIQUETA_ESTADO_TAREA[x]}</option>)}</Combo></Col>
+            <Col md={2}><Combo aria-label="Filtrar por origen" value={filtros.origen ?? ''} onChange={(e) => setFiltros({ ...filtros, origen: e.target.value })}><option value="">Todos los orígenes</option>{ORIGENES_TAREA.map((x) => <option key={x} value={x}>{ETIQUETA_ORIGEN_TAREA[x]}</option>)}</Combo></Col>
             <Col md={2}><Form.Control aria-label="Vence desde" type="date" value={filtros.desde ?? ''} onChange={(e) => setFiltros({ ...filtros, desde: e.target.value })} /></Col>
             <Col md={2}><Form.Control aria-label="Vence hasta" type="date" value={filtros.hasta ?? ''} onChange={(e) => setFiltros({ ...filtros, hasta: e.target.value })} /></Col>
           </Form>
@@ -182,11 +183,11 @@ export function Tareas() {
                 <h2 className="h5">Nueva serie recurrente</h2>
                 <Form onSubmit={altaSerie} aria-label="Nueva serie"><Row className="g-2">
                   <Col md={4}><Form.Control aria-label="Título de la serie" name="titulo" required minLength={3} placeholder="Título" /></Col>
-                  <Col md={2}><Form.Select aria-label="Frecuencia" name="frecuencia" required defaultValue="MENSUAL">{FRECUENCIAS_SERIE.map((x) => <option key={x} value={x}>{ETIQUETA_FRECUENCIA_SERIE[x]}</option>)}</Form.Select></Col>
+                  <Col md={2}><Combo aria-label="Frecuencia" name="frecuencia" required defaultValue="MENSUAL">{FRECUENCIAS_SERIE.map((x) => <option key={x} value={x}>{ETIQUETA_FRECUENCIA_SERIE[x]}</option>)}</Combo></Col>
                   <Col md={2}><Form.Control aria-label="Primera fecha" name="inicio" type="date" required /></Col>
-                  <Col md={2}><Form.Select aria-label="Categoría de la serie" name="categoria" defaultValue="ADMINISTRATIVA">{CATEGORIAS_TAREA.map((x) => <option key={x} value={x}>{ETIQUETA_CATEGORIA_TAREA[x]}</option>)}</Form.Select></Col>
-                  <Col md={2}><Form.Select aria-label="Prioridad de la serie" name="prioridad" defaultValue="MEDIA">{PRIORIDADES_TAREA.map((x) => <option key={x} value={x}>{ETIQUETA_PRIORIDAD_TAREA[x]}</option>)}</Form.Select></Col>
-                  <Col md={4}><Form.Select aria-label="Responsable de la serie" name="responsableId" required defaultValue=""><option value="" disabled>Responsable</option>{responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Form.Select></Col>
+                  <Col md={2}><Combo aria-label="Categoría de la serie" name="categoria" defaultValue="ADMINISTRATIVA">{CATEGORIAS_TAREA.map((x) => <option key={x} value={x}>{ETIQUETA_CATEGORIA_TAREA[x]}</option>)}</Combo></Col>
+                  <Col md={2}><Combo aria-label="Prioridad de la serie" name="prioridad" defaultValue="MEDIA">{PRIORIDADES_TAREA.map((x) => <option key={x} value={x}>{ETIQUETA_PRIORIDAD_TAREA[x]}</option>)}</Combo></Col>
+                  <Col md={4}><Combo aria-label="Responsable de la serie" name="responsableId" required defaultValue=""><option value="" disabled>Responsable</option>{responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Combo></Col>
                   <Col md={2}><Button type="submit" disabled={mutacion.isPending}>Crear serie</Button></Col>
                 </Row></Form>
               </Card.Body></Card>

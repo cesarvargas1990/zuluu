@@ -6,6 +6,7 @@ import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import Nav from 'react-bootstrap/Nav';
 import Table from 'react-bootstrap/Table';
+import { Combo } from '@/componentes/Combo';
 import { propietariosApi } from '@/api/propietarios';
 import {
   recaudosApi,
@@ -263,7 +264,7 @@ export function Recaudos() {
                 <div className="col-6 col-lg-2">
                   <Form.Group controlId="filtro-estado">
                     <Form.Label>Estado</Form.Label>
-                    <Form.Select
+                    <Combo
                       value={filtros.estado}
                       onChange={(e) => cambiar({ estado: e.target.value as EstadoRecaudo | '' })}
                     >
@@ -273,13 +274,13 @@ export function Recaudos() {
                           {nombre}
                         </option>
                       ))}
-                    </Form.Select>
+                    </Combo>
                   </Form.Group>
                 </div>
                 <div className="col-6 col-lg-2">
                   <Form.Group controlId="filtro-medio">
                     <Form.Label>Medio de pago</Form.Label>
-                    <Form.Select
+                    <Combo
                       value={filtros.medio}
                       onChange={(e) => cambiar({ medio: e.target.value as MedioPago | '' })}
                     >
@@ -289,7 +290,7 @@ export function Recaudos() {
                           {nombre}
                         </option>
                       ))}
-                    </Form.Select>
+                    </Combo>
                   </Form.Group>
                 </div>
                 <div className="col-6 col-lg-2">

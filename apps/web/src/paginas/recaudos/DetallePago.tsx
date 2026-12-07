@@ -5,6 +5,7 @@ import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal';
 import Nav from 'react-bootstrap/Nav';
 import Table from 'react-bootstrap/Table';
+import { Combo } from '@/componentes/Combo';
 import { carteraApi, type Obligacion } from '@/api/cartera';
 import type { UnidadPrivada } from '@/api/propietarios';
 import { recaudosApi, type ConceptoImputacion, type RecaudoDetalle } from '@/api/recaudos';
@@ -577,7 +578,7 @@ function EditorImputacion({
             {calculadas.map((l, i) => (
               <tr key={l.clave}>
                 <td style={{ minWidth: '13rem' }}>
-                  <Form.Select
+                  <Combo
                     aria-label={`Concepto de la fila ${i + 1}`}
                     value={l.concepto}
                     onChange={(e) =>
@@ -589,7 +590,7 @@ function EditorImputacion({
                         {nombre}
                       </option>
                     ))}
-                  </Form.Select>
+                  </Combo>
                 </td>
                 <td>
                   <Form.Control

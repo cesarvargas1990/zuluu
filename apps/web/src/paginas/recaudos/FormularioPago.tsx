@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import Button from 'react-bootstrap/Button';
 import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal';
+import { Combo } from '@/componentes/Combo';
 import { ErrorApi } from '@/api/cliente';
 import type { Propietario, UnidadPrivada } from '@/api/propietarios';
 import { recaudosApi, type MedioPago, type PosibleDuplicado } from '@/api/recaudos';
@@ -197,7 +198,7 @@ export function FormularioPago({ unidades, propietarios, alCerrar, alRegistrar }
             <div className="col-md-4">
               <Form.Group controlId="pago-medio">
                 <Form.Label>Medio de pago *</Form.Label>
-                <Form.Select
+                <Combo
                   required
                   value={datos.medio}
                   onChange={(e) => cambiar({ medio: e.target.value as MedioPago })}
@@ -207,7 +208,7 @@ export function FormularioPago({ unidades, propietarios, alCerrar, alRegistrar }
                       {nombre}
                     </option>
                   ))}
-                </Form.Select>
+                </Combo>
               </Form.Group>
             </div>
             <div className="col-md-4">

@@ -12,6 +12,7 @@ import Tab from 'react-bootstrap/Tab';
 import Table from 'react-bootstrap/Table';
 import Tabs from 'react-bootstrap/Tabs';
 import { Link, useNavigate } from 'react-router';
+import { Combo } from '@/componentes/Combo';
 import { gastosApi } from '@/api/gastos';
 import { contratosApi } from '@/api/contratos';
 import { documentosApi } from '@/api/documentos';
@@ -113,9 +114,9 @@ export function Gastos() {
         titulo="Gastos y presupuestos"
         descripcion="Presupuesto por vigencia y rubro, solicitudes de gasto, autorizaciones y ejecución."
         acciones={<>
-          <Form.Select aria-label="Vigencia" value={actualId} onChange={(e) => setElegido(e.target.value)} className="w-auto">
+          <Combo aria-label="Vigencia" value={actualId} onChange={(e) => setElegido(e.target.value)} className="w-auto">
             {presupuestos.data?.map((p) => <option key={p.id} value={p.id}>Vigencia {p.vigencia} · {ETIQUETA_ESTADO_PRESUPUESTO[p.estado]}</option>)}
-          </Form.Select>
+          </Combo>
           <Button variant="outline-primary" onClick={() => void exportar()} disabled={!perms.includes('exportar') || !actualId}><i className="bi bi-file-earmark-excel me-2" aria-hidden="true" />Exportar matriz</Button>
           <Button onClick={() => setNueva(!nueva)} disabled={!perms.includes('crear') || !abierto}><i className="bi bi-plus-circle me-2" aria-hidden="true" />Nueva solicitud</Button>
         </>}
@@ -134,12 +135,12 @@ export function Gastos() {
         <Card className="mb-4"><Card.Body>
           <h2 className="h5">Nueva solicitud de gasto</h2>
           <Form onSubmit={altaSolicitud} aria-label="Nueva solicitud de gasto"><Row className="g-3">
-            <Col md={4}><Form.Label htmlFor="s-rubro">Rubro</Form.Label><Form.Select id="s-rubro" name="rubroId" required defaultValue=""><option value="" disabled>Seleccione un rubro</option>{hojas.map((r) => <option key={r.id} value={r.id}>{r.codigo} · {r.nombre}</option>)}</Form.Select></Col>
+            <Col md={4}><Form.Label htmlFor="s-rubro">Rubro</Form.Label><Combo id="s-rubro" name="rubroId" required defaultValue=""><option value="" disabled>Seleccione un rubro</option>{hojas.map((r) => <option key={r.id} value={r.id}>{r.codigo} · {r.nombre}</option>)}</Combo></Col>
             <Col md={4}><Form.Label htmlFor="s-monto">Importe (COP)</Form.Label><Form.Control id="s-monto" name="monto" required inputMode="decimal" placeholder="1.500.000" /></Col>
-            <Col md={4}><Form.Label htmlFor="s-resp">Responsable</Form.Label><Form.Select id="s-resp" name="responsableId" required defaultValue=""><option value="" disabled>Seleccione</option>{catalogos.data?.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Form.Select></Col>
+            <Col md={4}><Form.Label htmlFor="s-resp">Responsable</Form.Label><Combo id="s-resp" name="responsableId" required defaultValue=""><option value="" disabled>Seleccione</option>{catalogos.data?.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Combo></Col>
             <Col md={12}><Form.Label htmlFor="s-concepto">Concepto</Form.Label><Form.Control id="s-concepto" name="concepto" required minLength={3} maxLength={500} /></Col>
-            <Col md={6}><Form.Label htmlFor="s-prov">Proveedor (opcional)</Form.Label><Form.Select id="s-prov" name="proveedorId" value={proveedorId} onChange={(e) => setProveedorId(e.target.value)}><option value="">Sin proveedor</option>{proveedores.data?.filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</Form.Select></Col>
-            <Col md={6}><Form.Label htmlFor="s-contrato">Contrato (opcional)</Form.Label><Form.Select id="s-contrato" name="contratoId" defaultValue="" disabled={!proveedorId}><option value="">Sin contrato</option>{proveedorId && contratos.data?.filter((c) => c.estadoEfectivo === 'VIGENTE').map((c) => <option key={c.id} value={c.id}>{c.numero}</option>)}</Form.Select></Col>
+            <Col md={6}><Form.Label htmlFor="s-prov">Proveedor (opcional)</Form.Label><Combo id="s-prov" name="proveedorId" value={proveedorId} onChange={(e) => setProveedorId(e.target.value)}><option value="">Sin proveedor</option>{proveedores.data?.filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</Combo></Col>
+            <Col md={6}><Form.Label htmlFor="s-contrato">Contrato (opcional)</Form.Label><Combo id="s-contrato" name="contratoId" defaultValue="" disabled={!proveedorId}><option value="">Sin contrato</option>{proveedorId && contratos.data?.filter((c) => c.estadoEfectivo === 'VIGENTE').map((c) => <option key={c.id} value={c.id}>{c.numero}</option>)}</Combo></Col>
             <Col md={12}><Button type="submit">Guardar borrador</Button> <Button variant="link" onClick={() => setNueva(false)}>Cancelar</Button><span className="ms-2 text-body-secondary small">Después adjunte el soporte y envíe a aprobación.</span></Col>
           </Row></Form>
         </Card.Body></Card>
@@ -174,7 +175,7 @@ export function Gastos() {
               <Form onSubmit={altaRubro} aria-label="Agregar rubro"><Row className="g-2">
                 <Col md={2}><Form.Control aria-label="Código del rubro" name="codigo" required placeholder="1.1" /></Col>
                 <Col md={4}><Form.Control aria-label="Nombre del rubro" name="nombre" required minLength={2} placeholder="Vigilancia" /></Col>
-                <Col md={3}><Form.Select aria-label="Rubro padre" name="padreId" defaultValue=""><option value="">Sin rubro padre</option>{matriz.data?.rubros.map((r) => <option key={r.id} value={r.id}>{r.codigo} · {r.nombre}</option>)}</Form.Select></Col>
+                <Col md={3}><Combo aria-label="Rubro padre" name="padreId" defaultValue=""><option value="">Sin rubro padre</option>{matriz.data?.rubros.map((r) => <option key={r.id} value={r.id}>{r.codigo} · {r.nombre}</option>)}</Combo></Col>
                 <Col md={2}><Form.Control aria-label="Presupuesto inicial" name="inicial" inputMode="decimal" placeholder="Inicial (COP)" /></Col>
                 <Col md={1}><Button type="submit" disabled={mutacion.isPending}>Agregar</Button></Col>
               </Row></Form>
@@ -202,7 +203,7 @@ export function Gastos() {
 
         <Tab eventKey="solicitudes" title="Solicitudes y aprobación">
           <Form className="row g-2 mb-3" role="search" aria-label="Filtrar solicitudes" onSubmit={(e) => e.preventDefault()}>
-            <Col md={4}><Form.Select aria-label="Filtrar por estado" value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}><option value="">Todos los estados</option>{ESTADOS_SOLICITUD_GASTO.map((x) => <option key={x} value={x}>{ETIQUETA_ESTADO_SOLICITUD[x]}</option>)}</Form.Select></Col>
+            <Col md={4}><Combo aria-label="Filtrar por estado" value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}><option value="">Todos los estados</option>{ESTADOS_SOLICITUD_GASTO.map((x) => <option key={x} value={x}>{ETIQUETA_ESTADO_SOLICITUD[x]}</option>)}</Combo></Col>
           </Form>
           {solicitudes.isError && <Alert variant="danger">{mensajeError(solicitudes.error)}</Alert>}
           {solicitudes.data && !solicitudes.data.length ? <EstadoVacio icono="bi-receipt" titulo="Sin solicitudes">No hay solicitudes para esta vigencia y filtro.</EstadoVacio> : (
@@ -224,9 +225,9 @@ export function Gastos() {
             <Card className="mb-3"><Card.Body>
               <h2 className="h5">Solicitar modificación</h2>
               <Form onSubmit={altaModificacion} aria-label="Solicitar modificación"><Row className="g-2">
-                <Col md={2}><Form.Select aria-label="Tipo de modificación" name="tipo" required defaultValue="TRASLADO">{TIPOS_MODIFICACION.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO_MODIFICACION[x]}</option>)}</Form.Select></Col>
-                <Col md={3}><Form.Select aria-label="Rubro de origen" name="rubroOrigenId" defaultValue=""><option value="">Rubro de origen (reducción o traslado)</option>{hojas.map((r) => <option key={r.id} value={r.id}>{r.codigo} · {r.nombre}</option>)}</Form.Select></Col>
-                <Col md={3}><Form.Select aria-label="Rubro de destino" name="rubroDestinoId" defaultValue=""><option value="">Rubro de destino (adición o traslado)</option>{hojas.map((r) => <option key={r.id} value={r.id}>{r.codigo} · {r.nombre}</option>)}</Form.Select></Col>
+                <Col md={2}><Combo aria-label="Tipo de modificación" name="tipo" required defaultValue="TRASLADO">{TIPOS_MODIFICACION.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO_MODIFICACION[x]}</option>)}</Combo></Col>
+                <Col md={3}><Combo aria-label="Rubro de origen" name="rubroOrigenId" defaultValue=""><option value="">Rubro de origen (reducción o traslado)</option>{hojas.map((r) => <option key={r.id} value={r.id}>{r.codigo} · {r.nombre}</option>)}</Combo></Col>
+                <Col md={3}><Combo aria-label="Rubro de destino" name="rubroDestinoId" defaultValue=""><option value="">Rubro de destino (adición o traslado)</option>{hojas.map((r) => <option key={r.id} value={r.id}>{r.codigo} · {r.nombre}</option>)}</Combo></Col>
                 <Col md={2}><Form.Control aria-label="Importe de la modificación" name="importe" required inputMode="decimal" placeholder="Importe" /></Col>
                 <Col md={12}><Form.Control aria-label="Motivo de la modificación" name="motivo" required minLength={3} placeholder="Motivo" /></Col>
                 <Col md={12}><Button type="submit" disabled={mutacion.isPending}>Registrar modificación</Button></Col>
@@ -281,7 +282,7 @@ export function Gastos() {
               <Form onSubmit={altaNivel} aria-label="Agregar nivel"><Row className="g-2">
                 <Col md={2}><Form.Control aria-label="Orden del nivel" name="orden" type="number" min={1} max={20} required placeholder="Orden" /></Col>
                 <Col md={3}><Form.Control aria-label="Monto desde" name="montoDesde" required inputMode="decimal" placeholder="Monto desde (COP)" /></Col>
-                <Col md={4}><Form.Select aria-label="Rol que aprueba" name="rol" required defaultValue=""><option value="" disabled>Rol que aprueba</option>{ROLES.map((r) => <option key={r} value={r}>{ETIQUETA_ROL[r]}</option>)}</Form.Select></Col>
+                <Col md={4}><Combo aria-label="Rol que aprueba" name="rol" required defaultValue=""><option value="" disabled>Rol que aprueba</option>{ROLES.map((r) => <option key={r} value={r}>{ETIQUETA_ROL[r]}</option>)}</Combo></Col>
                 <Col md={3}><Button type="submit" disabled={mutacion.isPending}>Agregar nivel</Button></Col>
               </Row></Form>
             </Card.Body></Card>

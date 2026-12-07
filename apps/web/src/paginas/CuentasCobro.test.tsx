@@ -42,7 +42,7 @@ describe('Cuentas de cobro', () => {
   it('muestra etiquetas de envío aceptado y periodo legibles, y consulta el filtro en el API', async () => {
     const s = servidor();
     renderApp('/cuentas-cobro');
-    expect(await screen.findByRole('option', { name: '2026-12 · En revisión' })).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: '2026-12 · En revisión', hidden: true })).toBeInTheDocument();
 
     const user = userEvent.setup();
     await user.click(screen.getByText('Historial y envíos'));

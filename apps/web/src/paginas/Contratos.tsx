@@ -12,6 +12,7 @@ import Tab from 'react-bootstrap/Tab';
 import Table from 'react-bootstrap/Table';
 import Tabs from 'react-bootstrap/Tabs';
 import { Link, useNavigate } from 'react-router';
+import { Combo } from '@/componentes/Combo';
 import { contratosApi, type FiltrosContratos } from '@/api/contratos';
 import { documentosApi } from '@/api/documentos';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
@@ -95,8 +96,8 @@ export function Contratos() {
           <Form onSubmit={alta} aria-label="Registrar contrato">
             <Row className="g-3">
               <Col md={3}><Form.Label htmlFor="c-numero">Número contractual</Form.Label><Form.Control id="c-numero" name="numero" required minLength={2} maxLength={40} /></Col>
-              <Col md={5}><Form.Label htmlFor="c-prov">Proveedor</Form.Label><Form.Select id="c-prov" name="proveedorId" required defaultValue=""><option value="" disabled>Seleccione un proveedor</option>{proveedores.data?.filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {p.nit}</option>)}</Form.Select></Col>
-              <Col md={4}><Form.Label htmlFor="c-sup">Supervisor</Form.Label><Form.Select id="c-sup" name="supervisorId" defaultValue=""><option value="">Sin supervisor</option>{catalogos.data?.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Form.Select></Col>
+              <Col md={5}><Form.Label htmlFor="c-prov">Proveedor</Form.Label><Combo id="c-prov" name="proveedorId" required defaultValue=""><option value="" disabled>Seleccione un proveedor</option>{proveedores.data?.filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {p.nit}</option>)}</Combo></Col>
+              <Col md={4}><Form.Label htmlFor="c-sup">Supervisor</Form.Label><Combo id="c-sup" name="supervisorId" defaultValue=""><option value="">Sin supervisor</option>{catalogos.data?.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Combo></Col>
               <Col md={12}><Form.Label htmlFor="c-objeto">Objeto</Form.Label><Form.Control id="c-objeto" name="objeto" required minLength={3} maxLength={1000} /></Col>
               <Col md={3}><Form.Label htmlFor="c-valor">Valor (COP)</Form.Label><Form.Control id="c-valor" name="valor" required inputMode="decimal" placeholder="48.000.000" /></Col>
               <Col md={3}><Form.Label htmlFor="c-inicio">Inicio</Form.Label><Form.Control id="c-inicio" name="fechaInicio" type="date" required /></Col>
@@ -113,7 +114,7 @@ export function Contratos() {
         <Tab eventKey="contratos" title="Contratos">
           <Form className="row g-2 mb-3" role="search" aria-label="Filtrar contratos" onSubmit={(e) => e.preventDefault()}>
             <Col md={8}><Form.Control aria-label="Buscar contrato" placeholder="Buscar por número, proveedor u objeto…" value={filtros.buscar ?? ''} onChange={(e) => setFiltros({ ...filtros, buscar: e.target.value })} /></Col>
-            <Col md={4}><Form.Select aria-label="Filtrar por estado" value={filtros.estado ?? ''} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}><option value="">Todos los estados</option>{ESTADOS_CONTRATO.map((x) => <option key={x} value={x}>{ETIQUETA_ESTADO_CONTRATO[x]}</option>)}</Form.Select></Col>
+            <Col md={4}><Combo aria-label="Filtrar por estado" value={filtros.estado ?? ''} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}><option value="">Todos los estados</option>{ESTADOS_CONTRATO.map((x) => <option key={x} value={x}>{ETIQUETA_ESTADO_CONTRATO[x]}</option>)}</Combo></Col>
           </Form>
           {lista.isError && <Alert variant="danger">{mensajeError(lista.error)}</Alert>}
           {lista.data && !lista.data.length ? <EstadoVacio icono="bi-file-earmark-text" titulo="No hay contratos">Ningún contrato coincide con los filtros o aún no se ha registrado ninguno.</EstadoVacio> : (

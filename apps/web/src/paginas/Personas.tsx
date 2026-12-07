@@ -15,6 +15,7 @@ import Col from 'react-bootstrap/Col';
 import Form from 'react-bootstrap/Form';
 import Row from 'react-bootstrap/Row';
 import Table from 'react-bootstrap/Table';
+import { Combo } from '@/componentes/Combo';
 import { ErrorApi } from '@/api/cliente';
 import {
   membresiasApi,
@@ -201,7 +202,7 @@ export function Personas() {
                         {propia ? (
                           NOMBRE_ROL[m.rol]
                         ) : (
-                          <Form.Select
+                          <Combo
                             size="sm"
                             aria-label={`Rol de ${m.usuario.nombre}`}
                             value={m.rol}
@@ -218,7 +219,7 @@ export function Personas() {
                                 {NOMBRE_ROL[r]}
                               </option>
                             ))}
-                          </Form.Select>
+                          </Combo>
                         )}
                       </td>
                       <td>

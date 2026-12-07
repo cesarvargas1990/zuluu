@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { configurarMfa, ingresar, salir, verificarMfa } from './ayudas';
+import { configurarMfa, ingresar, salir, verificarMfa, elegir } from './ayudas';
 
 const marca = `E2E-${Date.now()}`;
 // La vigencia es única por copropiedad: se toma la siguiente a las que ya existan.
@@ -35,7 +35,7 @@ test('REQ-011: presupuesto, solicitud con soporte, aprobación, ejecución, tras
   await alta.getByLabel('Año de la vigencia').fill(String(vigencia));
   await alta.getByLabel('Nombre del presupuesto').fill(`Presupuesto ${marca}`);
   await alta.getByRole('button', { name: 'Crear vigencia' }).click();
-  await expect(page.getByRole('combobox', { name: 'Vigencia' }).locator('option:checked')).toHaveText(`Vigencia ${vigencia} · En formulación`);
+  await expect(page.getByRole('combobox', { name: 'Vigencia' })).toHaveValue(`Vigencia ${vigencia} · En formulación`);
 
   const rubro = page.getByRole('form', { name: 'Agregar rubro' });
   for (const [codigo, nombre, inicial] of [['1', 'Mantenimiento', '10.000.000'], ['2', 'Servicios', '5.000.000']] as const) {
@@ -50,9 +50,9 @@ test('REQ-011: presupuesto, solicitud con soporte, aprobación, ejecución, tras
 
   await page.getByRole('button', { name: 'Nueva solicitud' }).click();
   const solicitud = page.getByRole('form', { name: 'Nueva solicitud de gasto' });
-  await solicitud.getByLabel('Rubro').selectOption({ label: '1 · Mantenimiento' });
+  await elegir(solicitud.getByLabel('Rubro'), '1 · Mantenimiento');
   await solicitud.getByLabel('Importe (COP)').fill('3.000.000');
-  await solicitud.getByLabel('Responsable').selectOption({ label: 'Ana Gómez' });
+  await elegir(solicitud.getByLabel('Responsable'), 'Ana Gómez');
   await solicitud.getByLabel('Concepto').fill(`Reparación de bomba ${marca}`);
   await solicitud.getByRole('button', { name: 'Guardar borrador' }).click();
   await expect(page.getByRole('heading', { name: new RegExp(marca) })).toBeVisible();
@@ -68,7 +68,7 @@ test('REQ-011: presupuesto, solicitud con soporte, aprobación, ejecución, tras
   await expect(page.getByText(`Cotización ${marca}`).first()).toBeVisible();
 
   await irAGastos(page);
-  await page.getByRole('combobox', { name: 'Vigencia' }).selectOption({ label: `Vigencia ${vigencia} · Aprobado` });
+  await elegir(page.getByRole('combobox', { name: 'Vigencia' }), `Vigencia ${vigencia} · Aprobado`);
   await page.getByRole('tab', { name: 'Solicitudes y aprobación' }).click();
   await page.getByRole('link', { name: codigo }).click();
   await page.getByRole('button', { name: 'Enviar a aprobación' }).click();
@@ -79,7 +79,7 @@ test('REQ-011: presupuesto, solicitud con soporte, aprobación, ejecución, tras
   // Otra persona aprueba, ejecuta parcialmente y registra un traslado.
   await entrar(page, 'contador@demo.test');
   await irAGastos(page);
-  await page.getByRole('combobox', { name: 'Vigencia' }).selectOption({ label: `Vigencia ${vigencia} · Aprobado` });
+  await elegir(page.getByRole('combobox', { name: 'Vigencia' }), `Vigencia ${vigencia} · Aprobado`);
   await page.getByRole('tab', { name: 'Solicitudes y aprobación' }).click();
   await page.getByRole('link', { name: codigo }).click();
   expect(new URL(page.url()).pathname).toBe(urlSolicitud);
@@ -92,11 +92,11 @@ test('REQ-011: presupuesto, solicitud con soporte, aprobación, ejecución, tras
   await expect(page.getByText('Ejecución registrada')).toBeVisible();
 
   await irAGastos(page);
-  await page.getByRole('combobox', { name: 'Vigencia' }).selectOption({ label: `Vigencia ${vigencia} · Aprobado` });
+  await elegir(page.getByRole('combobox', { name: 'Vigencia' }), `Vigencia ${vigencia} · Aprobado`);
   await page.getByRole('tab', { name: 'Modificaciones y traslados' }).click();
   const traslado = page.getByRole('form', { name: 'Solicitar modificación' });
-  await traslado.getByLabel('Rubro de origen').selectOption({ label: '2 · Servicios' });
-  await traslado.getByLabel('Rubro de destino').selectOption({ label: '1 · Mantenimiento' });
+  await elegir(traslado.getByLabel('Rubro de origen'), '2 · Servicios');
+  await elegir(traslado.getByLabel('Rubro de destino'), '1 · Mantenimiento');
   await traslado.getByLabel('Importe de la modificación').fill('500.000');
   await traslado.getByLabel('Motivo de la modificación').fill(`Refuerzo ${marca}`);
   await traslado.getByRole('button', { name: 'Registrar modificación' }).click();

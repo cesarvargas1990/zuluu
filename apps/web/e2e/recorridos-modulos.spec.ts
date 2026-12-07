@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { configurarMfa, ingresar, verificarMfa } from './ayudas';
+import { configurarMfa, ingresar, verificarMfa, elegir } from './ayudas';
 
 const marca = `E2E-${Date.now()}`;
 const hoyBogota = () =>
@@ -35,7 +35,7 @@ test.describe.serial('recorridos autenticados de módulos', () => {
     await expect(page.getByRole('heading', { name: 'PQRS' })).toBeVisible();
     await page.getByRole('button', { name: 'Nueva solicitud' }).click();
     const pqrs = page.getByRole('form', { name: 'Nueva solicitud PQRS' });
-    await pqrs.getByLabel('Tipo').selectOption({ label: 'Petición' });
+    await elegir(pqrs.getByLabel('Tipo'), 'Petición');
     await pqrs.getByLabel('Nombre del solicitante').fill(`Solicitante ${marca}`);
     await pqrs.getByLabel('Asunto').fill(`Consulta ${marca}`);
     await pqrs.getByLabel('Descripción').fill(`Solicitud ficticia para recorrido E2E ${marca}.`);
@@ -44,13 +44,13 @@ test.describe.serial('recorridos autenticados de módulos', () => {
     const codigoPqrs = (await page.getByRole('alert').innerText()).match(/PQRS-\d+/)?.[0];
     expect(codigoPqrs).toBeTruthy();
     await page.getByRole('link', { name: codigoPqrs! }).click();
-    await page.getByLabel('Responsable', { exact: true }).selectOption({ label: 'Ana Gómez' });
+    await elegir(page.getByLabel('Responsable', { exact: true }), 'Ana Gómez');
     const asignar = page.getByRole('form', { name: 'Asignar responsable' });
     await asignar.getByLabel('Motivo').fill(`Asignación de prueba ${marca}`);
     await asignar.getByRole('button', { name: 'Asignar' }).click();
     await expect(page.locator('dd').filter({ hasText: 'Ana Gómez' })).toBeVisible();
     const responder = page.getByRole('form', { name: 'Responder solicitud' });
-    await responder.getByLabel('Canal de respuesta').selectOption('FISICO');
+    await elegir(responder.getByLabel('Canal de respuesta'), { valor: 'FISICO' });
     await responder.getByRole('textbox', { name: 'Respuesta' }).fill(`Respuesta ficticia de prueba ${marca}.`);
     await responder.getByLabel('Evidencia (obligatoria si no es correo)').fill(`Constancia de entrega ${marca}`);
     await responder.getByRole('button', { name: 'Enviar respuesta' }).click();
@@ -74,7 +74,7 @@ test.describe.serial('recorridos autenticados de módulos', () => {
     await page.getByRole('button', { name: 'Nuevo contrato' }).click();
     const contrato = page.getByRole('form', { name: 'Registrar contrato' });
     await contrato.getByLabel('Número contractual').fill(`CT-${marca}`);
-    await contrato.getByLabel('Proveedor').selectOption({ label: `Proveedor ${marca} · ${nitProveedor}` });
+    await elegir(contrato.getByLabel('Proveedor'), `Proveedor ${marca} · ${nitProveedor}`);
     await contrato.getByLabel('Objeto').fill(`Mantenimiento ficticio ${marca}`);
     await contrato.getByLabel('Valor (COP)').fill('100000');
     await contrato.getByLabel('Inicio').fill(fechaEn(1));
@@ -87,7 +87,7 @@ test.describe.serial('recorridos autenticados de módulos', () => {
     await expect(page.getByRole('heading', { name: 'Gestión jurídica' })).toBeVisible();
     await page.getByRole('button', { name: 'Nuevo expediente' }).click();
     const expediente = page.getByRole('form', { name: 'Nuevo expediente jurídico' });
-    await expediente.getByLabel('Tipo').selectOption({ index: 1 });
+    await elegir(expediente.getByLabel('Tipo'), { index: 1 });
     await expediente.getByLabel('Asunto').fill(`Consulta jurídica ${marca}`);
     await expediente.getByLabel('Descripción').fill(`Expediente ficticio ${marca}`);
     await expediente.getByRole('button', { name: 'Crear expediente' }).click();
@@ -114,7 +114,7 @@ test.describe.serial('recorridos autenticados de módulos', () => {
     await expect(page.getByRole('cell', { name: `Salón ${marca}`, exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Nueva solicitud' }).click();
     const reserva = page.getByRole('form', { name: 'Nueva solicitud' });
-    await reserva.locator('[name="zonaId"]').selectOption({ label: `Salón ${marca}` });
+    await elegir(reserva.locator('.combo:has(select[name="zonaId"]) input'), `Salón ${marca}`);
     await reserva.locator('[name="solicitante"]').fill(`Residente ${marca}`);
     await reserva.locator('[name="solicitanteCorreo"]').fill('residente@demo.test');
     await reserva.locator('[name="fecha"]').fill(fechaEn(3));
@@ -149,9 +149,8 @@ test.describe.serial('recorridos autenticados de módulos', () => {
     await page.getByRole('tab', { name: 'Casos' }).click();
     await page.locator('input[name="involucrados"]').fill(`Residente ${marca}`);
     await page.locator('input[name="fechaHechos"]').fill(hoyBogota());
-    const articulo = page.locator('select[name="articuloId"] option').filter({ hasText: `Norma ${marca}` });
-    await expect(articulo).toHaveCount(1);
-    await page.locator('select[name="articuloId"]').selectOption(await articulo.getAttribute('value') ?? '');
+    const articulo = new RegExp(`Norma ${marca}`);
+    await elegir(page.locator('.combo:has(select[name="articuloId"]) input'), articulo);
     await page.locator('textarea[name="hechos"]').fill(`Hechos ficticios para el caso de prueba ${marca}.`);
     await page.getByRole('button', { name: 'Radicar denuncia' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Caso radicado' })).toBeVisible();

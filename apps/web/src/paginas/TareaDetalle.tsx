@@ -9,6 +9,7 @@ import ProgressBar from 'react-bootstrap/ProgressBar';
 import Row from 'react-bootstrap/Row';
 import Table from 'react-bootstrap/Table';
 import { Link, useParams } from 'react-router';
+import { Combo } from '@/componentes/Combo';
 import { documentosApi } from '@/api/documentos';
 import { tareasApi } from '@/api/tareas';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
@@ -96,7 +97,7 @@ export function TareaDetalle() {
         </div>
         {motivo && (
           <Form className="row g-2 mt-2" aria-label="Indicar motivo del cambio" onSubmit={confirmar}>
-            {motivo === 'reasignar' && <Col md={3}><Form.Select aria-label="Nuevo responsable" name="responsableId" required defaultValue=""><option value="" disabled>Nuevo responsable</option>{catalogos.data?.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Form.Select></Col>}
+            {motivo === 'reasignar' && <Col md={3}><Combo aria-label="Nuevo responsable" name="responsableId" required defaultValue=""><option value="" disabled>Nuevo responsable</option>{catalogos.data?.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Combo></Col>}
             {motivo === 'reprogramar' && <Col md={3}><Form.Control aria-label="Nueva fecha límite" name="vencimiento" type="date" required /></Col>}
             <Col md={6}><Form.Control aria-label="Motivo del cambio" name="motivo" required minLength={3} maxLength={1000} placeholder="Indique motivo del cambio" /></Col>
             <Col md={3}><Button type="submit" disabled={mutacion.isPending}>Confirmar</Button> <Button variant="link" onClick={() => setMotivo(null)}>Cancelar</Button></Col>

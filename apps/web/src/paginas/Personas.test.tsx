@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Membresia } from '@/api/membresias';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
+import { elegirOpcion } from '@/test/combo';
 
 const yoAdmin = yoDe({
   id: 'admin',
@@ -84,7 +85,7 @@ describe('Personas y permisos', () => {
     await u.click(await screen.findByRole('button', { name: 'Agregar persona' }));
     await u.type(screen.getByLabelText('Nombre completo'), 'Nora Nueva');
     await u.type(screen.getByLabelText('Email'), 'nora@demo.test');
-    await u.selectOptions(screen.getByLabelText('Rol'), 'CONTADOR');
+    await elegirOpcion(u, screen.getByLabelText('Rol'), 'CONTADOR');
     await u.click(screen.getByRole('button', { name: 'Guardar persona' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Nora Nueva recibirá un correo');
     expect(await screen.findByText('Nora Nueva')).toBeInTheDocument();
@@ -184,8 +185,8 @@ describe('Personas y permisos', () => {
     expect(within(panel).getByRole('row', { name: /04 Jurídica y convivencia/ })).toHaveTextContent(
       'Sin acceso',
     );
-    await u.selectOptions(within(panel).getByLabelText('Área'), '04');
-    await u.selectOptions(within(panel).getByLabelText('Acción'), 'leer');
+    await elegirOpcion(u, within(panel).getByLabelText('Área'), '04');
+    await elegirOpcion(u, within(panel).getByLabelText('Acción'), 'leer');
     await u.click(within(panel).getByRole('button', { name: 'Conceder' }));
 
     await waitFor(() =>

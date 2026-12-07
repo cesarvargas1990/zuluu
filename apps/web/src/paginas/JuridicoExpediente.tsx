@@ -12,6 +12,7 @@ import Tab from 'react-bootstrap/Tab';
 import Table from 'react-bootstrap/Table';
 import Tabs from 'react-bootstrap/Tabs';
 import { Link, useParams } from 'react-router';
+import { Combo } from '@/componentes/Combo';
 import { documentosApi } from '@/api/documentos';
 import { juridicoApi, type DetalleJuridico, type ObligacionJuridica } from '@/api/juridico';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
@@ -88,7 +89,7 @@ function Actuaciones({ d, puedeCrear, ejecutar, cargando }: { d: DetalleJuridico
       {puedeCrear && (
         <Card className="mb-3"><Card.Body>
           <Form onSubmit={alta} aria-label="Registrar actuación"><Row className="g-2">
-            <Col md={3}><Form.Select aria-label="Tipo de actuación" name="tipo" defaultValue="ACTUACION">{TIPOS_ACTUACION_MANUAL.map((t) => <option key={t} value={t}>{ETIQUETA_ACTUACION[t]}</option>)}</Form.Select></Col>
+            <Col md={3}><Combo aria-label="Tipo de actuación" name="tipo" defaultValue="ACTUACION">{TIPOS_ACTUACION_MANUAL.map((t) => <option key={t} value={t}>{ETIQUETA_ACTUACION[t]}</option>)}</Combo></Col>
             <Col md={2}><Form.Control aria-label="Fecha de la actuación" type="date" name="fecha" required /></Col>
             <Col md={4}><Form.Control aria-label="Descripción de la actuación" name="descripcion" placeholder="Descripción" required minLength={2} /></Col>
             <Col md={3}><Form.Control aria-label="Radicado" name="radicado" placeholder="Radicado (opcional)" /></Col>
@@ -128,7 +129,7 @@ function Compromisos({ d, cerrado, puedeCrear, puedeEditar, ejecutar, cargando }
           <Form onSubmit={alta} aria-label="Nuevo compromiso"><Row className="g-2 align-items-end">
             <Col md={4}><Form.Control aria-label="Título del compromiso" name="titulo" placeholder="Compromiso o término" required minLength={2} /></Col>
             <Col md={2}><Form.Control aria-label="Fecha límite" type="date" name="fechaLimite" /></Col>
-            <Col md={2}><Form.Select aria-label="Prioridad del compromiso" name="prioridad" defaultValue="MEDIA">{PRIORIDADES_JURIDICAS.map((p) => <option key={p} value={p}>{ETIQUETA_PRIORIDAD[p]}</option>)}</Form.Select></Col>
+            <Col md={2}><Combo aria-label="Prioridad del compromiso" name="prioridad" defaultValue="MEDIA">{PRIORIDADES_JURIDICAS.map((p) => <option key={p} value={p}>{ETIQUETA_PRIORIDAD[p]}</option>)}</Combo></Col>
             <Col md={3}><Form.Check type="checkbox" id="c-confirmada" name="confirmada" label="La fecha está confirmada" /></Col>
             <Col md={1}><Button type="submit" size="sm" disabled={cargando}>Agregar</Button></Col>
           </Row></Form>
@@ -194,7 +195,7 @@ function Documentos({ digitalId, puedeCrear, onError }: { digitalId: string; pue
         <Card className="mb-3"><Card.Body>
           <Form onSubmit={alta} aria-label="Adjuntar documento"><Row className="g-2">
             <Col md={3}><Form.Control aria-label="Nombre del documento" name="nombre" placeholder="Nombre del documento" required minLength={2} /></Col>
-            <Col md={2}><Form.Select aria-label="Categoría del documento" name="categoria" defaultValue="Poder">{CATEGORIAS_DOCUMENTO_JURIDICO.map((c) => <option key={c} value={c}>{c}</option>)}</Form.Select></Col>
+            <Col md={2}><Combo aria-label="Categoría del documento" name="categoria" defaultValue="Poder">{CATEGORIAS_DOCUMENTO_JURIDICO.map((c) => <option key={c} value={c}>{c}</option>)}</Combo></Col>
             <Col md={2}><Form.Control aria-label="Radicado del documento" name="radicado" placeholder="Radicado" /></Col>
             <Col md={3}><Form.Control aria-label="Archivo" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp" onChange={(ev) => setArchivo((ev.target as HTMLInputElement).files?.[0] ?? null)} /></Col>
             <Col md={2}><Button type="submit" size="sm" disabled={!archivo || subir.isPending}>Adjuntar</Button></Col>
@@ -242,7 +243,7 @@ function Gestion({ d, puedeEditar, puedeAprobar, ejecutar, cargando }: { d: Deta
           {!siguientes.length ? <p className="text-body-secondary mb-0">No hay transiciones disponibles desde «{ETIQUETA_ESTADO[e.estado]}».</p> : (
             <Form onSubmit={cambiar} aria-label="Cambiar estado">
               <Form.Label htmlFor="g-estado">Nuevo estado</Form.Label>
-              <Form.Select id="g-estado" name="estado" required value={destino} onChange={(ev) => setDestino(ev.target.value)}><option value="" disabled>Seleccione</option>{siguientes.map((s) => <option key={s} value={s}>{ETIQUETA_ESTADO[s]}</option>)}</Form.Select>
+              <Combo id="g-estado" name="estado" required value={destino} onChange={(ev) => setDestino(ev.target.value)}><option value="" disabled>Seleccione</option>{siguientes.map((s) => <option key={s} value={s}>{ETIQUETA_ESTADO[s]}</option>)}</Combo>
               <Form.Label htmlFor="g-motivo" className="mt-2">Motivo</Form.Label>
               <Form.Control id="g-motivo" name="motivo" required minLength={3} maxLength={1000} />
               {destino === 'CERRADO' && <>
@@ -266,7 +267,7 @@ function Gestion({ d, puedeEditar, puedeAprobar, ejecutar, cargando }: { d: Deta
           {puedeAprobar && (
             <Form onSubmit={reasignar} aria-label="Asignar abogado">
               <Form.Label htmlFor="g-abogado">Asignar a</Form.Label>
-              <Form.Select id="g-abogado" name="abogadoId" required defaultValue=""><option value="" disabled>Seleccione</option>{abogados.data?.filter((a) => a.activo).map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}</Form.Select>
+              <Combo id="g-abogado" name="abogadoId" required defaultValue=""><option value="" disabled>Seleccione</option>{abogados.data?.filter((a) => a.activo).map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}</Combo>
               <Form.Label htmlFor="g-motivo-as" className="mt-2">Motivo</Form.Label>
               <Form.Control id="g-motivo-as" name="motivo" required minLength={3} maxLength={500} />
               <Form.Text>Reasignar conserva el historial y retira el acceso al abogado anterior.</Form.Text>

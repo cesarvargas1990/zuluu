@@ -170,6 +170,7 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - React 19 + React Router 7 + TanStack Query. Estilos: Bootstrap 5 + React-Bootstrap con tema Sass en `src/estilos/` (skill `dashboard-bootstrap`). Layout en `src/componentes/layout/` (AppShell, Sidebar, menú en `navegacion.ts`). Rutas en `src/rutas.tsx`; sesión en `src/sesion/` (token solo en memoria, renovación con cookie y Web Locks).
 - Llamar al API siempre con `api()` de `src/api/cliente.ts` (agrega token y `X-Condominio-Id`, renueva ante 401). Endpoints donde 401 es una respuesta válida usan `renovarEn401: false`.
 - Componentes base en `src/componentes/ui.tsx` sobre React-Bootstrap (`Campo`, `Boton`, `Alerta`, `Etiqueta`, `Tarjeta`) + `DialogoConfirmacion` (Modal) + `dashboard/` (`PageHeader`, `KpiCard`, `Semaforo`, `EstadoVacio`). Estados siempre con texto, no solo color.
+- **Listas desplegables: siempre `Combo`** (`src/componentes/Combo.tsx`), nunca `Form.Select` ni `<select>`. Mismas propiedades y `<option>` como hijos (no insertar opciones por DOM); buscador en escritorio y pantalla completa en celular. En pruebas: `elegirOpcion` (`src/test/combo.ts`) y `elegir` (`e2e/ayudas.ts`).
 - Áreas en orden: usar `AREA_CODIGOS` de `@zulu/shared`, nunca `Object.keys(AREAS)`.
 
 ## Flujo de trabajo: Spec-Driven Development

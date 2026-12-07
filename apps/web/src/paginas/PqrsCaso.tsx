@@ -9,6 +9,7 @@ import Col from 'react-bootstrap/Col';
 import Form from 'react-bootstrap/Form';
 import Row from 'react-bootstrap/Row';
 import { Link, useParams } from 'react-router';
+import { Combo } from '@/componentes/Combo';
 import { documentosApi } from '@/api/documentos';
 import { pqrsApi } from '@/api/pqrs';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
@@ -101,7 +102,7 @@ export function PqrsCaso() {
               <h2 className="h5">Asignar responsable</h2>
               <Form onSubmit={enviar((d) => pqrsApi.asignar(casoId, d))} aria-label="Asignar responsable">
                 <Form.Label htmlFor="p-resp">Responsable</Form.Label>
-                <Form.Select id="p-resp" name="responsableId" required defaultValue=""><option value="" disabled>Seleccione un responsable</option>{catalogos.data?.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Form.Select>
+                <Combo id="p-resp" name="responsableId" required defaultValue=""><option value="" disabled>Seleccione un responsable</option>{catalogos.data?.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Combo>
                 <Form.Label htmlFor="p-motivo" className="mt-2">Motivo</Form.Label>
                 <Form.Control id="p-motivo" name="motivo" required minLength={3} />
                 <Button type="submit" className="mt-2" disabled={mutacion.isPending}>Asignar</Button>
@@ -115,7 +116,7 @@ export function PqrsCaso() {
                 <h2 className="h5">Responder</h2>
                 <Form onSubmit={enviar((d) => pqrsApi.responder(casoId, d))} aria-label="Responder solicitud">
                   <Form.Label htmlFor="r-canal">Canal de respuesta</Form.Label>
-                  <Form.Select id="r-canal" name="canal" defaultValue="CORREO"><option value="CORREO">Correo electrónico</option><option value="FISICO">Carta física</option><option value="PRESENCIAL">Presencial</option></Form.Select>
+                  <Combo id="r-canal" name="canal" defaultValue="CORREO"><option value="CORREO">Correo electrónico</option><option value="FISICO">Carta física</option><option value="PRESENCIAL">Presencial</option></Combo>
                   <Form.Label htmlFor="r-contenido" className="mt-2">Respuesta</Form.Label>
                   <Form.Control id="r-contenido" as="textarea" rows={4} name="contenido" required minLength={5} />
                   <Form.Label htmlFor="r-evidencia" className="mt-2">Evidencia (obligatoria si no es correo)</Form.Label>
