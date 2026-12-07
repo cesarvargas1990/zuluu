@@ -7,6 +7,7 @@ import Nav from 'react-bootstrap/Nav';
 import Table from 'react-bootstrap/Table';
 import { cuentasCobroApi, type CuentaCobro } from '@/api/cuentas-cobro';
 import { propietariosApi } from '@/api/propietarios';
+import { SelectorBuscable } from '@/componentes/SelectorBuscable';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { DialogoConfirmacion } from '@/componentes/Dialogo';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
@@ -702,17 +703,17 @@ export function CuentasCobro() {
                   ))}
                 </Form.Select>
               </Form.Group>
-              <Form.Group className="col-md-4">
-                <Form.Label htmlFor="cc-unidad-para-cuenta-individual">Unidad para cuenta individual</Form.Label>
-                <Form.Select id="cc-unidad-para-cuenta-individual" value={unidadId} onChange={(e) => setUnidadId(e.target.value)}>
-                  <option value="">Selecciona una unidad</option>
-                  {(unidades.data ?? []).map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.tipo === 'VILLA' ? 'Villa' : 'Lote'} {u.codigo}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <SelectorBuscable
+                className="col-md-4"
+                etiqueta="Unidad para cuenta individual"
+                opciones={(unidades.data ?? []).map((u) => ({
+                  valor: u.id,
+                  texto: `${u.tipo === 'VILLA' ? 'Villa' : 'Lote'} ${u.codigo}`,
+                }))}
+                valor={unidadId}
+                alCambiar={setUnidadId}
+                textoVacio="Selecciona una unidad"
+              />
               <div className="col-md-4 d-flex flex-wrap gap-2">
                 <Boton
                   onClick={() => generar.mutate()}

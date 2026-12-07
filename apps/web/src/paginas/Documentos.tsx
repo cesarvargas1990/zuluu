@@ -9,6 +9,7 @@ import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import Table from 'react-bootstrap/Table';
 import { documentosApi, type ComparacionVersiones, type DetalleDocumento } from '@/api/documentos';
+import { SelectorBuscable } from '@/componentes/SelectorBuscable';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
 import { permisosPorDefecto } from '@zulu/shared';
@@ -73,8 +74,24 @@ export function Documentos() {
       <Form.Group className="col-md-6"><Form.Label>Título</Form.Label><Form.Control name="titulo" required maxLength={240}/></Form.Group>
       <Form.Group className="col-md-6"><Form.Label>Asunto</Form.Label><Form.Control name="asunto"/></Form.Group>
       <Form.Group className="col-md-3"><Form.Label>Responsable</Form.Label><Form.Select name="responsableId" defaultValue=""><option value="">Seleccione un responsable</option>{(catalogos.data?.responsables ?? []).map((r)=><option key={r.id} value={r.id}>{r.nombre} · {r.roles.join(', ')}</option>)}</Form.Select></Form.Group>
-      <Form.Group className="col-md-3"><Form.Label>Propietario</Form.Label><Form.Select name="propietarioId" value={propietarioId} onChange={(e)=>{const value=e.target.value;setPropietarioId(value);if(unidadId&&value&&!catalogos.data?.unidades.find((u)=>u.id===unidadId)?.propietarios.some((p)=>p.id===value))setUnidadId('');}}><option value="">Seleccione un propietario</option>{propietariosDisponibles.map((p)=><option key={p.id} value={p.id}>{p.nombre}</option>)}</Form.Select></Form.Group>
-      <Form.Group className="col-md-3"><Form.Label>Villa / unidad</Form.Label><Form.Select name="unidadId" value={unidadId} onChange={(e)=>{const value=e.target.value;setUnidadId(value);if(propietarioId&&value&&!catalogos.data?.unidades.find((u)=>u.id===value)?.propietarios.some((p)=>p.id===propietarioId))setPropietarioId('');}}><option value="">Seleccione una unidad</option>{unidadesDisponibles.map((u)=><option key={u.id} value={u.id}>{u.codigo} · {u.tipo}</option>)}</Form.Select></Form.Group>
+      <SelectorBuscable
+className="col-md-3"
+name="propietarioId"
+etiqueta="Propietario"
+opciones={propietariosDisponibles.map((p) => ({ valor: p.id, texto: p.nombre }))}
+valor={propietarioId}
+alCambiar={(value) => { setPropietarioId(value); if (unidadId && value && !catalogos.data?.unidades.find((u) => u.id === unidadId)?.propietarios.some((p) => p.id === value)) setUnidadId(''); }}
+textoVacio="Seleccione un propietario"
+/>
+      <SelectorBuscable
+className="col-md-3"
+name="unidadId"
+etiqueta="Villa / unidad"
+opciones={unidadesDisponibles.map((u) => ({ valor: u.id, texto: `${u.codigo} · ${u.tipo}` }))}
+valor={unidadId}
+alCambiar={(value) => { setUnidadId(value); if (propietarioId && value && !catalogos.data?.unidades.find((u) => u.id === value)?.propietarios.some((p) => p.id === propietarioId)) setPropietarioId(''); }}
+textoVacio="Seleccione una unidad"
+/>
       <Form.Group className="col-md-3"><Form.Label>Vencimiento</Form.Label><Form.Control name="fechaVencimiento" type="date"/></Form.Group>
       <Form.Group className="col-md-3 d-flex align-items-end"><Form.Check name="vencimientoVerificado" label="Fecha verificada por responsable"/></Form.Group>
       <Form.Group className="col-md-3 d-flex align-items-end"><Form.Check name="confidencial" label="Expediente confidencial"/></Form.Group>

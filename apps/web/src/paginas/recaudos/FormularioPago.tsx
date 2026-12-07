@@ -5,6 +5,7 @@ import Modal from 'react-bootstrap/Modal';
 import { ErrorApi } from '@/api/cliente';
 import type { Propietario, UnidadPrivada } from '@/api/propietarios';
 import { recaudosApi, type MedioPago, type PosibleDuplicado } from '@/api/recaudos';
+import { SelectorBuscable } from '@/componentes/SelectorBuscable';
 import { Alerta, Boton } from '@/componentes/ui';
 import { MEDIOS, centavosDe, decimalDe, dinero, fecha, hoy, nombreEstado } from './formato';
 
@@ -242,33 +243,27 @@ export function FormularioPago({ unidades, propietarios, alCerrar, alRegistrar }
               </Form.Group>
             </div>
             <div className="col-md-6">
-              <Form.Group controlId="pago-unidad">
-                <Form.Label>Villa o lote</Form.Label>
-                <Form.Select value={datos.unidadId} onChange={(e) => elegirUnidad(e.target.value)}>
-                  <option value="">Sin identificar (pendiente)</option>
-                  {unidades.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.tipo === 'VILLA' ? 'Villa' : 'Lote'} · {u.codigo}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <SelectorBuscable
+                id="pago-unidad"
+                etiqueta="Villa o lote"
+                opciones={unidades.map((u) => ({
+                  valor: u.id,
+                  texto: `${u.tipo === 'VILLA' ? 'Villa' : 'Lote'} · ${u.codigo}`,
+                }))}
+                valor={datos.unidadId}
+                alCambiar={elegirUnidad}
+                textoVacio="Sin identificar (pendiente)"
+              />
             </div>
             <div className="col-md-6">
-              <Form.Group controlId="pago-propietario">
-                <Form.Label>Propietario</Form.Label>
-                <Form.Select
-                  value={datos.propietarioId}
-                  onChange={(e) => cambiar({ propietarioId: e.target.value })}
-                >
-                  <option value="">Sin identificar</option>
-                  {opcionesPropietario.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <SelectorBuscable
+                id="pago-propietario"
+                etiqueta="Propietario"
+                opciones={opcionesPropietario.map((p) => ({ valor: p.id, texto: p.nombre }))}
+                valor={datos.propietarioId}
+                alCambiar={(propietarioId) => cambiar({ propietarioId })}
+                textoVacio="Sin identificar"
+              />
             </div>
             {!datos.unidadId && (
               <div className="col-12">

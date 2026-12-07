@@ -16,6 +16,7 @@ import { pqrsApi, type FiltrosPqrs } from '@/api/pqrs';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
+import { SelectorBuscable } from '@/componentes/SelectorBuscable';
 import { useTitulo } from '@/componentes/useTitulo';
 import { useSesion } from '@/sesion/useSesion';
 import { datosDeFormulario, guardarArchivo, mensajeError } from './juridicoEtiquetas';
@@ -103,7 +104,7 @@ export function Pqrs() {
               <Col md={3}><Form.Label htmlFor="q-tipo">Tipo</Form.Label><Form.Select id="q-tipo" name="tipo" required defaultValue=""><option value="" disabled>Seleccione</option>{TIPOS_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_TIPO_PQRS[x]}</option>)}</Form.Select></Col>
               <Col md={3}><Form.Label htmlFor="q-canal">Canal de recepción</Form.Label><Form.Select id="q-canal" name="canal" defaultValue="WEB">{CANALES_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_CANAL[x]}</option>)}</Form.Select></Col>
               <Col md={3}><Form.Label htmlFor="q-prio">Prioridad</Form.Label><Form.Select id="q-prio" name="prioridad" defaultValue="MEDIA">{PRIORIDADES_PQRS.map((x) => <option key={x} value={x}>{ETIQUETA_PRIORIDAD_PQRS[x]}</option>)}</Form.Select></Col>
-              <Col md={3}><Form.Label htmlFor="q-unidad">Unidad (opcional)</Form.Label><Form.Select id="q-unidad" name="unidadId" defaultValue=""><option value="">Sin unidad</option>{catalogos.data?.unidades.map((u) => <option key={u.id} value={u.id}>{u.codigo}</option>)}</Form.Select></Col>
+              <Col md={3}><SelectorBuscable id="q-unidad" etiqueta="Unidad (opcional)" name="unidadId" textoVacio="Sin unidad" opciones={(catalogos.data?.unidades ?? []).map((u) => ({ valor: u.id, texto: u.codigo }))} /></Col>
               <Col md={6}><Form.Label htmlFor="q-nombre">Nombre del solicitante</Form.Label><Form.Control id="q-nombre" name="solicitanteNombre" required minLength={2} /></Col>
               <Col md={3}><Form.Label htmlFor="q-correo">Correo</Form.Label><Form.Control id="q-correo" name="solicitanteCorreo" type="email" /></Col>
               <Col md={3}><Form.Label htmlFor="q-tel">Teléfono</Form.Label><Form.Control id="q-tel" name="solicitanteTelefono" /></Col>

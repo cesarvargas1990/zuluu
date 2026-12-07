@@ -18,6 +18,7 @@ import {
   type UnidadPrivada,
   type FilaImportacion,
 } from '@/api/propietarios';
+import { SelectorBuscable } from '@/componentes/SelectorBuscable';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
@@ -411,8 +412,24 @@ export function Propietarios() {
         <Form onSubmit={(e) => void guardarTitularidad(e)}>
           <Modal.Body>
             <p className="small text-body-secondary">La nueva vinculación queda pendiente de validación y conserva la fuente indicada.</p>
-            <Form.Group className="mb-3"><Form.Label htmlFor="prop-propietario">Propietario *</Form.Label><Form.Select id="prop-propietario" required value={titularidadForm?.propietarioId ?? ''} onChange={(e) => setTitularidadForm((v) => v && ({ ...v, propietarioId: e.target.value }))}><option value="">Selecciona un propietario</option>{personasActivas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</Form.Select></Form.Group>
-            <Form.Group className="mb-3"><Form.Label htmlFor="prop-unidad">Unidad *</Form.Label><Form.Select id="prop-unidad" required value={titularidadForm?.unidadId ?? ''} onChange={(e) => setTitularidadForm((v) => v && ({ ...v, unidadId: e.target.value }))}><option value="">Selecciona una unidad</option>{unidadesActivas.map((u) => <option key={u.id} value={u.id}>{nombreTipoUnidad(u.tipo)} · {u.codigo}</option>)}</Form.Select></Form.Group>
+            <SelectorBuscable
+className="mb-3"
+required
+etiqueta="Propietario *"
+opciones={personasActivas.map((p) => ({ valor: p.id, texto: p.nombre }))}
+valor={titularidadForm?.propietarioId ?? ''}
+alCambiar={(propietarioId) => setTitularidadForm((v) => v && ({ ...v, propietarioId }))}
+textoVacio="Selecciona un propietario"
+/>
+            <SelectorBuscable
+className="mb-3"
+required
+etiqueta="Unidad *"
+opciones={unidadesActivas.map((u) => ({ valor: u.id, texto: `${nombreTipoUnidad(u.tipo)} · ${u.codigo}` }))}
+valor={titularidadForm?.unidadId ?? ''}
+alCambiar={(unidadId) => setTitularidadForm((v) => v && ({ ...v, unidadId }))}
+textoVacio="Selecciona una unidad"
+/>
             <Form.Group className="mb-3"><Form.Label htmlFor="prop-relacion">Relación *</Form.Label><Form.Select id="prop-relacion" required value={titularidadForm?.tipo ?? 'TITULAR'} onChange={(e) => setTitularidadForm((v) => v && ({ ...v, tipo: e.target.value as TipoTitularidad }))}><option value="TITULAR">Titular</option><option value="COTITULAR">Cotitular</option></Form.Select></Form.Group>
             <Form.Group className="mb-3"><Form.Label htmlFor="prop-fecha-de-inicio">Fecha de inicio</Form.Label><Form.Control id="prop-fecha-de-inicio" type="date" value={titularidadForm?.desde ?? ''} onChange={(e) => setTitularidadForm((v) => v && ({ ...v, desde: e.target.value }))} /></Form.Group>
             <Form.Group className="mb-3"><Form.Label htmlFor="prop-fuente">Fuente</Form.Label><Form.Control id="prop-fuente" maxLength={240} value={titularidadForm?.fuente ?? ''} onChange={(e) => setTitularidadForm((v) => v && ({ ...v, fuente: e.target.value }))} placeholder="Listado, fecha, documento…" /></Form.Group>

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
-import { configurarMfa, ingresar, verificarMfa } from './ayudas';
+import { configurarMfa, ingresar, verificarMfa, elegir } from './ayudas';
 
 const marca = `E2E-${Date.now()}`;
 const unidad = `E2E-${String(Date.now()).slice(-7)}`;
@@ -85,9 +85,8 @@ test('REQ-002 a REQ-005: propietario, unidad, obligación, pago, gestión y cuen
     await expect(d).toBeHidden();
     await page.getByRole('button', { name: 'Vinculaciones' }).click();
     await page.getByRole('button', { name: 'Vincular propietario' }).click();
-    await d.getByRole('combobox').filter({ hasText: propietario }).selectOption({ label: propietario });
-    const selUnidad = d.getByRole('combobox').filter({ hasText: unidad });
-    await selUnidad.selectOption((await selUnidad.locator('option', { hasText: unidad }).getAttribute('value'))!);
+    await elegir(d.getByLabel('Propietario *'), propietario);
+    await elegir(d.getByLabel('Unidad *'), unidad);
     await d.getByRole('button', { name: 'Crear vinculación' }).click();
     await expect(d).toBeHidden();
     const fila = page.getByRole('row').filter({ hasText: unidad });
@@ -100,8 +99,7 @@ test('REQ-002 a REQ-005: propietario, unidad, obligación, pago, gestión y cuen
     await page.getByRole('button', { name: 'Obligaciones', exact: true }).click();
     await page.getByRole('button', { name: 'Registrar obligación' }).first().click();
     const d = page.getByRole('dialog');
-    const sel = d.getByLabel('Villa o lote *');
-    await sel.selectOption((await sel.locator('option', { hasText: unidad }).getAttribute('value'))!);
+    await elegir(d.getByLabel('Villa o lote *'), unidad);
     await d.getByLabel('Periodo *').fill(hoy.slice(0, 7));
     await d.getByLabel('Emisión *').fill(hoy);
     await d.getByLabel('Vencimiento *').fill(hoy);
@@ -117,8 +115,7 @@ test('REQ-002 a REQ-005: propietario, unidad, obligación, pago, gestión y cuen
     const d = page.getByRole('dialog');
     await d.getByLabel('Valor recibido (COP) *').fill('200.000');
     await d.getByLabel('Referencia de la operación').fill(marca);
-    const sel = d.getByLabel('Villa o lote');
-    await sel.selectOption((await sel.locator('option', { hasText: unidad }).getAttribute('value'))!);
+    await elegir(d.getByLabel('Villa o lote'), unidad);
     await d.getByRole('button', { name: 'Guardar pago' }).click();
     await expect(d).toBeHidden();
     await page.getByRole('row').filter({ hasText: unidad }).first().getByRole('button', { name: /Ver detalle|Revisar/ }).click();
@@ -133,8 +130,7 @@ test('REQ-002 a REQ-005: propietario, unidad, obligación, pago, gestión y cuen
     await expect(page.getByRole('row').filter({ hasText: unidad }).first()).toContainText('380.000');
     await page.getByRole('button', { name: 'Registrar gestión' }).first().click();
     const d = page.getByRole('dialog');
-    const sel = d.getByLabel('Villa o lote *');
-    await sel.selectOption((await sel.locator('option', { hasText: unidad }).getAttribute('value'))!);
+    await elegir(d.getByLabel('Villa o lote *'), unidad);
     await d.getByLabel('Resultado u observaciones *').fill(`Llamada ${marca}`);
     await d.locator('button[type="submit"]').click();
     await expect(d).toBeHidden();
@@ -153,8 +149,7 @@ test('REQ-002 a REQ-005: propietario, unidad, obligación, pago, gestión y cuen
     await page.getByRole('button', { name: 'Guardar periodo' }).click();
     await expect(page.getByText(`Periodo ${periodo} configurado`)).toBeVisible();
     await page.getByRole('button', { name: 'Resumen y lotes' }).click();
-    const sel = page.getByLabel('Unidad para cuenta individual');
-    await sel.selectOption((await sel.locator('option', { hasText: unidad }).getAttribute('value'))!);
+    await elegir(page.getByLabel('Unidad para cuenta individual'), unidad);
     await page.getByRole('button', { name: /individual/i }).click();
     const fila = page.getByRole('row').filter({ hasText: unidad });
     await fila.getByRole('button', { name: 'Aprobar' }).click();

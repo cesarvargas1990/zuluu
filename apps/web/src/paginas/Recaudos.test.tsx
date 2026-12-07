@@ -168,7 +168,8 @@ describe('Pagos y recaudos', () => {
     await u.type(screen.getByLabelText('Valor recibido (COP) *'), '580.000');
     expect(screen.getByText(/Se registrará \$\s?580\.000/)).toBeInTheDocument();
     await u.type(screen.getByLabelText('Referencia de la operación'), 'TRX-10291');
-    await u.selectOptions(within(screen.getByRole('dialog')).getByLabelText('Villa o lote'), 'u1');
+    await u.click(within(screen.getByRole('dialog')).getByLabelText('Villa o lote'));
+    await u.click(screen.getByRole('option', { name: /101-1/ }));
     await u.click(guardar);
 
     const alerta = await screen.findByText(

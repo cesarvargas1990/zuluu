@@ -8,6 +8,7 @@ import Table from 'react-bootstrap/Table';
 import { carteraApi, type Obligacion } from '@/api/cartera';
 import type { UnidadPrivada } from '@/api/propietarios';
 import { recaudosApi, type ConceptoImputacion, type RecaudoDetalle } from '@/api/recaudos';
+import { SelectorBuscable } from '@/componentes/SelectorBuscable';
 import { Alerta, Boton, Etiqueta } from '@/componentes/ui';
 import {
   CONCEPTOS,
@@ -250,17 +251,19 @@ function General({
             <h2 className="h6">Identificar el pago</h2>
             {permisos.editar ? (
               <>
-                <Form.Group controlId="detalle-unidad" className="mb-2">
-                  <Form.Label>Villa o lote al que corresponde</Form.Label>
-                  <Form.Select value={unidadId} onChange={(e) => setUnidadId(e.target.value)}>
-                    <option value="">Seleccione la unidad</option>
-                    {unidades.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.tipo === 'VILLA' ? 'Villa' : 'Lote'} · {u.codigo}
-                      </option>
-                    ))}
-                  </Form.Select>
-                </Form.Group>
+                <SelectorBuscable
+                  id="detalle-unidad"
+                  className="mb-2"
+                  required
+                  etiqueta="Villa o lote al que corresponde"
+                  opciones={unidades.map((u) => ({
+                    valor: u.id,
+                    texto: `${u.tipo === 'VILLA' ? 'Villa' : 'Lote'} · ${u.codigo}`,
+                  }))}
+                  valor={unidadId}
+                  alCambiar={setUnidadId}
+                  textoVacio="Seleccione la unidad"
+                />
                 <Boton
                   disabled={!unidadId}
                   cargando={ocupado}

@@ -17,6 +17,7 @@ import { juridicoApi, type Filtros } from '@/api/juridico';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
+import { SelectorBuscable } from '@/componentes/SelectorBuscable';
 import { useTitulo } from '@/componentes/useTitulo';
 import { useSesion } from '@/sesion/useSesion';
 import { datosDeFormulario, ETIQUETA_ESTADO, ETIQUETA_PRIORIDAD, ETIQUETA_TIPO, guardarArchivo, mensajeError } from './juridicoEtiquetas';
@@ -81,8 +82,8 @@ export function Juridico() {
               <Col md={6}><Form.Label htmlFor="j-asunto">Asunto</Form.Label><Form.Control id="j-asunto" name="asunto" required minLength={3} maxLength={240} /></Col>
               <Col md={3}><Form.Label htmlFor="j-prioridad">Prioridad</Form.Label><Form.Select id="j-prioridad" name="prioridad" defaultValue="MEDIA">{PRIORIDADES_JURIDICAS.map((x) => <option key={x} value={x}>{ETIQUETA_PRIORIDAD[x]}</option>)}</Form.Select></Col>
               <Col md={12}><Form.Label htmlFor="j-desc">Descripción</Form.Label><Form.Control id="j-desc" as="textarea" rows={2} name="descripcion" maxLength={4000} /></Col>
-              <Col md={4}><Form.Label htmlFor="j-unidad">Unidad</Form.Label><Form.Select id="j-unidad" name="unidadId" defaultValue=""><option value="">Sin unidad</option>{catalogos.data?.unidades.map((u) => <option key={u.id} value={u.id}>{u.codigo}</option>)}</Form.Select></Col>
-              <Col md={4}><Form.Label htmlFor="j-prop">Propietario</Form.Label><Form.Select id="j-prop" name="propietarioId" defaultValue=""><option value="">Sin propietario</option>{catalogos.data?.propietarios.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</Form.Select></Col>
+              <Col md={4}><SelectorBuscable id="j-unidad" etiqueta="Unidad" name="unidadId" textoVacio="Sin unidad" opciones={(catalogos.data?.unidades ?? []).map((u) => ({ valor: u.id, texto: u.codigo }))} /></Col>
+              <Col md={4}><SelectorBuscable id="j-prop" etiqueta="Propietario" name="propietarioId" textoVacio="Sin propietario" opciones={(catalogos.data?.propietarios ?? []).map((p) => ({ valor: p.id, texto: p.nombre }))} /></Col>
               <Col md={4}><Form.Label htmlFor="j-resp">Responsable</Form.Label><Form.Select id="j-resp" name="responsableId" defaultValue=""><option value="">Sin responsable</option>{catalogos.data?.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</Form.Select></Col>
               <Col md={4}><Form.Label htmlFor="j-abogado">Abogado</Form.Label><Form.Select id="j-abogado" name="abogadoId" defaultValue=""><option value="">Sin asignar</option>{abogados.data?.filter((a) => a.activo).map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}</Form.Select><Form.Text>Si es abogado interno, se le asigna automáticamente.</Form.Text></Col>
               <Col md={4}><Form.Label htmlFor="j-autoridad">Autoridad</Form.Label><Form.Control id="j-autoridad" name="autoridad" maxLength={160} /></Col>

@@ -16,6 +16,7 @@ import {
   type VistaSaldos,
 } from '@/api/cartera';
 import { propietariosApi } from '@/api/propietarios';
+import { SelectorBuscable } from '@/componentes/SelectorBuscable';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
@@ -234,36 +235,24 @@ export function Cartera() {
             </Form.Group>
           </div>
           <div className="col-6 col-lg-4">
-            <Form.Group controlId="cartera-unidad">
-              <Form.Label>Villa o lote</Form.Label>
-              <Form.Select
-                value={f.unidadId}
-                onChange={(e) => cambiar({ unidadId: e.target.value })}
-              >
-                <option value="">Todas</option>
-                {unidades.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {nombreUnidad(u)}
-                  </option>
-                ))}
-              </Form.Select>
-            </Form.Group>
+            <SelectorBuscable
+              id="cartera-unidad"
+              etiqueta="Villa o lote"
+              opciones={unidades.map((u) => ({ valor: u.id, texto: nombreUnidad(u) }))}
+              valor={f.unidadId}
+              alCambiar={(unidadId) => cambiar({ unidadId })}
+              textoVacio="Todas"
+            />
           </div>
           <div className="col-6 col-lg-4">
-            <Form.Group controlId="cartera-propietario">
-              <Form.Label>Propietario</Form.Label>
-              <Form.Select
-                value={f.propietarioId}
-                onChange={(e) => cambiar({ propietarioId: e.target.value })}
-              >
-                <option value="">Todos</option>
-                {propietarios.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nombre}
-                  </option>
-                ))}
-              </Form.Select>
-            </Form.Group>
+            <SelectorBuscable
+              id="cartera-propietario"
+              etiqueta="Propietario"
+              opciones={propietarios.map((p) => ({ valor: p.id, texto: p.nombre }))}
+              valor={f.propietarioId}
+              alCambiar={(propietarioId) => cambiar({ propietarioId })}
+              textoVacio="Todos"
+            />
           </div>
           <div className="col-6 col-lg-2">
             <Form.Group controlId="cartera-estado">

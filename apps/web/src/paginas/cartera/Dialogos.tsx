@@ -6,6 +6,7 @@ import { carteraApi, type Canal, type Obligacion } from '@/api/cartera';
 import { ErrorApi } from '@/api/cliente';
 import type { UnidadPrivada } from '@/api/propietarios';
 import type { ConceptoImputacion } from '@/api/recaudos';
+import { SelectorBuscable } from '@/componentes/SelectorBuscable';
 import { Alerta, Boton } from '@/componentes/ui';
 import {
   CONCEPTOS,
@@ -152,17 +153,15 @@ function SelectorUnidad({
   alCambiar: (v: string) => void;
 }) {
   return (
-    <Form.Group controlId={id}>
-      <Form.Label>Villa o lote *</Form.Label>
-      <Form.Select required value={valor} onChange={(e) => alCambiar(e.target.value)}>
-        <option value="">Seleccione la unidad</option>
-        {unidades.map((u) => (
-          <option key={u.id} value={u.id}>
-            {nombreUnidad(u)}
-          </option>
-        ))}
-      </Form.Select>
-    </Form.Group>
+    <SelectorBuscable
+      id={id}
+      required
+      etiqueta="Villa o lote *"
+      opciones={unidades.map((u) => ({ valor: u.id, texto: nombreUnidad(u) }))}
+      valor={valor}
+      alCambiar={alCambiar}
+      textoVacio="Seleccione la unidad"
+    />
   );
 }
 

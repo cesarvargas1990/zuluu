@@ -14,6 +14,7 @@ import {
   type MedioPago,
   type RecaudoListado,
 } from '@/api/recaudos';
+import { SelectorBuscable } from '@/componentes/SelectorBuscable';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
@@ -314,36 +315,27 @@ export function Recaudos() {
                   </Form.Group>
                 </div>
                 <div className="col-6 col-lg-4">
-                  <Form.Group controlId="filtro-unidad">
-                    <Form.Label>Villa o lote</Form.Label>
-                    <Form.Select
-                      value={filtros.unidadId}
-                      onChange={(e) => cambiar({ unidadId: e.target.value })}
-                    >
-                      <option value="">Todas</option>
-                      {unidades.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.tipo === 'VILLA' ? 'Villa' : 'Lote'} · {u.codigo}
-                        </option>
-                      ))}
-                    </Form.Select>
-                  </Form.Group>
+                  <SelectorBuscable
+                    id="filtro-unidad"
+                    etiqueta="Villa o lote"
+                    opciones={unidades.map((u) => ({
+                      valor: u.id,
+                      texto: `${u.tipo === 'VILLA' ? 'Villa' : 'Lote'} · ${u.codigo}`,
+                    }))}
+                    valor={filtros.unidadId}
+                    alCambiar={(unidadId) => cambiar({ unidadId })}
+                    textoVacio="Todas"
+                  />
                 </div>
                 <div className="col-6 col-lg-4">
-                  <Form.Group controlId="filtro-propietario">
-                    <Form.Label>Propietario</Form.Label>
-                    <Form.Select
-                      value={filtros.propietarioId}
-                      onChange={(e) => cambiar({ propietarioId: e.target.value })}
-                    >
-                      <option value="">Todos</option>
-                      {propietarios.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.nombre}
-                        </option>
-                      ))}
-                    </Form.Select>
-                  </Form.Group>
+                  <SelectorBuscable
+                    id="filtro-propietario"
+                    etiqueta="Propietario"
+                    opciones={propietarios.map((p) => ({ valor: p.id, texto: p.nombre }))}
+                    valor={filtros.propietarioId}
+                    alCambiar={(propietarioId) => cambiar({ propietarioId })}
+                    textoVacio="Todos"
+                  />
                 </div>
                 <div className="col-12 col-lg-4 d-flex justify-content-lg-end">
                   <Button

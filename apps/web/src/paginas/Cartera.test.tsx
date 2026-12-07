@@ -160,7 +160,8 @@ describe('Gestión de cartera', () => {
     const u = userEvent.setup();
     await u.click(await screen.findByRole('button', { name: 'Registrar gestión' }));
     const dlg = within(screen.getByRole('dialog'));
-    await u.selectOptions(dlg.getByLabelText('Villa o lote *'), 'u1');
+    await u.click(dlg.getByLabelText('Villa o lote *'));
+    await u.click(screen.getByRole('option', { name: 'Villa · 01' }));
     await u.selectOptions(dlg.getByLabelText('Canal *'), 'WHATSAPP');
     await u.type(dlg.getByLabelText('Resultado u observaciones *'), 'Acepta pagar el viernes');
     await u.click(dlg.getByLabelText('La persona se comprometió a pagar'));

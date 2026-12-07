@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { authenticator } from 'otplib';
 
 export const PASSWORD = process.env.SEED_PASSWORD ?? '';
@@ -37,4 +37,10 @@ export async function verificarMfa(page: Page, email: string) {
 export async function salir(page: Page) {
   await page.getByRole('button', { name: 'Salir' }).click();
   await expect(page.getByRole('heading', { name: 'Ingresar' })).toBeVisible();
+}
+
+/** Selector con buscador: escribe y elige la opción que coincide. */
+export async function elegir(campo: Locator, texto: string) {
+  await campo.fill(texto);
+  await campo.page().getByRole('option', { name: texto }).click();
 }
