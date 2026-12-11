@@ -16,6 +16,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { RequiereCondominio, RequierePermiso } from '../autorizacion/decoradores';
+import { AuditarConsulta } from '../auditoria/auditar-consulta';
 import { ZodPipe } from '../common/zod.pipe';
 import { hoyEnBogota } from '../recaudos/recaudos.reglas';
 import {
@@ -87,12 +88,14 @@ export class CarteraController {
 
   @Get('obligaciones/:id')
   @RequierePermiso('02', 'leer')
+  @AuditarConsulta('cartera.obligacion_consultada', 'obligacion')
   detalleObligacion(@Param('id', ParseUUIDPipe) id: string) {
     return this.cartera.detalleObligacion(id);
   }
 
   @Get('unidades/:id')
   @RequierePermiso('02', 'leer')
+  @AuditarConsulta('cartera.estado_cuenta_consultado', 'unidad_privada')
   estadoDeCuenta(
     @Param('id', ParseUUIDPipe) id: string,
     @Query(new ZodPipe(consultaCorte)) q: z.infer<typeof consultaCorte>,

@@ -16,6 +16,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import type { z } from 'zod';
 import { RequiereCondominio, RequierePermiso } from '../autorizacion/decoradores';
 import { ZodPipe } from '../common/zod.pipe';
+import { AuditarConsulta } from '../auditoria/auditar-consulta';
 import {
   anularRecaudo,
   confirmarImportacion,
@@ -92,6 +93,7 @@ export class RecaudosController {
 
   @Get(':id')
   @RequierePermiso('02', 'leer')
+  @AuditarConsulta('recaudo.consultado', 'recaudo')
   detalle(@Param('id', ParseUUIDPipe) id: string) {
     return this.recaudos.detalle(id);
   }

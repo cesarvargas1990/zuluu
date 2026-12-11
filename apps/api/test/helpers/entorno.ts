@@ -8,6 +8,7 @@ import { AppModule } from '../../src/app.module';
 import { cifrar } from '../../src/auth/cifrado';
 import { Mailer, type Correo } from '../../src/auth/mailer';
 import { hashPassword } from '../../src/auth/password';
+import { AuditarConsulta } from '../../src/auditoria/auditar-consulta';
 import { RequierePermiso } from '../../src/autorizacion/decoradores';
 import { cargarEnv } from '../../src/config/env';
 import { configurarApp } from '../../src/configurar-app';
@@ -21,6 +22,10 @@ class PruebaController {
     return { ok: true };
   }
   @Get('finanzas') @RequierePermiso('02', 'leer') leerFinanzas() {
+    return { ok: true };
+  }
+  @Get('finanzas/detalle/:id') @RequierePermiso('02', 'leer') @AuditarConsulta('prueba.detalle_consultado', 'prueba_registro')
+  detalleFinanciero() {
     return { ok: true };
   }
   @Get('juridico') @RequierePermiso('04', 'leer') leerJuridico() {

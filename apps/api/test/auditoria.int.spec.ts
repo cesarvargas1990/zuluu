@@ -83,6 +83,21 @@ describe('Requisito: clasificación y huella encadenada al registrar', () => {
   });
 });
 
+describe('Requisito: consultas sensibles auditadas', () => {
+  it('consultar el detalle de un registro financiero queda como CONSULTA con su identificador; si falla no se registra', async () => {
+    const id = crypto.randomUUID();
+    const ok = await e.http.get(`/api/v1/prueba/finanzas/detalle/${id}`).set(bearer(asis.token)).set('x-condominio-id', A);
+    expect(ok.status).toBe(200);
+    const h = await get(admin.token, A, `/objetos/prueba_registro/${id}/historial`);
+    expect(h.body).toHaveLength(1);
+    expect(h.body[0]).toMatchObject({ accion: 'prueba.detalle_consultado', tipoOperacion: 'CONSULTA', actor: { id: asis.id } });
+    const sin = await e.http.get(`/api/v1/prueba/finanzas/detalle/${crypto.randomUUID()}`).set(bearer(consejo.token)).set('x-condominio-id', A);
+    expect(sin.status).toBe(403);
+    const otro = await get(admin.token, A, '/eventos?objetoTipo=prueba_registro');
+    expect(otro.body.total).toBe(1);
+  });
+});
+
 describe('Requisito: registros no alterables ni eliminables', () => {
   it('el propietario de la tabla tampoco puede actualizar, borrar ni truncar', async () => {
     const [f] = await e.owner.auditoria.findMany({ where: { condominioId: A }, take: 1 });

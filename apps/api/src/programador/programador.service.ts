@@ -10,6 +10,7 @@ import { MantenimientoService } from '../mantenimiento/mantenimiento.service';
 import { ReservasService } from '../reservas/reservas.service';
 import { InformesService } from '../informes/informes.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import { AuditoriaAlertasService } from '../auditoria/auditoria-alertas.service';
 
 const LOCK_ID = 7_260_120_071;
 type Tenant = { id: string };
@@ -30,6 +31,7 @@ export class ProgramadorService implements OnModuleInit, OnModuleDestroy {
     private readonly reservas: ReservasService,
     private readonly informes: InformesService,
     private readonly auditoria: AuditoriaService,
+    private readonly alertasAuditoria: AuditoriaAlertasService,
   ) {}
 
   onModuleInit() {
@@ -87,6 +89,7 @@ export class ProgramadorService implements OnModuleInit, OnModuleDestroy {
     await ejecutar('tareas.alertas', () => this.tareas.procesarAlertas());
     await ejecutar('mantenimiento.alertas', () => this.mantenimiento.procesarAlertas());
     await ejecutar('reservas.recordatorios', () => this.reservas.procesarRecordatorios());
+    await ejecutar('auditoria.alertas', () => this.alertasAuditoria.procesar());
     const informes = await this.ejecutarInformesDeCreadores(condominioId);
     errores += informes.errores;
     conteos['informes.programaciones'] = informes;

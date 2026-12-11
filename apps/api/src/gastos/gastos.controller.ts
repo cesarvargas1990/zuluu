@@ -3,6 +3,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { RequiereCondominio, RequierePermiso } from '../autorizacion/decoradores';
 import { ZodPipe } from '../common/zod.pipe';
+import { AuditarConsulta } from '../auditoria/auditar-consulta';
 import {
   actualizarRubroDto, cerrarPresupuestoDto, crearModificacionDto, crearNivelDto, crearPresupuestoDto, crearRubroDto, crearSolicitudDto,
   decisionDto, ejecutarDto, filtrosSolicitudDto, motivoDto,
@@ -99,7 +100,7 @@ export class GastosController {
   @Post('solicitudes') @RequierePermiso('02', 'crear')
   crearSolicitud(@Body(new ZodPipe(crearSolicitudDto)) dto: z.infer<typeof crearSolicitudDto>) { return this.gastos.crearSolicitud(dto); }
 
-  @Get('solicitudes/:solicitudId') @RequierePermiso('02', 'leer')
+  @Get('solicitudes/:solicitudId') @RequierePermiso('02', 'leer') @AuditarConsulta('gasto.solicitud_consultada', 'gasto_solicitud', 'solicitudId')
   solicitud(@uuid('solicitudId') id: string) { return this.gastos.detalleSolicitud(id); }
 
   @Post('solicitudes/:solicitudId/enviar') @RequierePermiso('02', 'crear')
