@@ -22,6 +22,7 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 | REQ-015 Informes | TT-43 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
 | REQ-016 Reservas | TT-44 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
 | REQ-011 Gastos y presupuestos | TT-39 Finalizada* | Sí (2026-12-06) | **Sí (2026-12-06)** | No | **Archivado 2026-12-06** |
+| REQ-023 Auditoría | TT-51 | API Sí (2026-12-11); web en curso | No | No | Activo (`openspec/changes/req023-auditoria/`) |
 
 \* «Finalizada» en TodoTask se marcó por decisión del usuario sin aceptación de ZULU en producción.
 
@@ -133,6 +134,18 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-REG-3** Sin portal de residentes ni rol Auditor: la administración radica a nombre del denunciante; todo el área 04 se consulta con `leer`. Falta restringir por caso y reservar la identidad del denunciante.
 - **P-REG-4** Sanciones económicas no generan cobro en cartera ni restringen el uso de bienes comunes; los compromisos no crean tareas automáticas (indicador visual por semáforo). Reincidencia solo por referencia manual a un caso firme (misma unidad y artículo, verificada por el servicio).
 - **P-REG-5** Evidencias y constancias son texto/referencias; las pruebas se cargan al expediente digital del caso (área 04, confidencial). Sin recorrido autenticado en producción ni E2E.
+
+### REQ-023 Auditoría (`openspec/changes/req023-auditoria/verify-report.md`)
+- **P-AUD-1** El mínimo de conservación (60 meses; 120 por defecto) es un supuesto: asesoría jurídica de ZULU debe fijarlo (Ley 675/2001, Ley 1581/2012). La política solo se configura e informa; **no hay depuración** (la inmutabilidad lo impide a propósito). Depurar o archivar requiere un procedimiento aprobado fuera de la aplicación (p. ej. particiones).
+- **P-AUD-2** No existe rol Auditor/Revisoría Fiscal (P-GEN-1). Quien tiene `leer` en el área 01 (ADMINISTRADOR, ASISTENTE y CONTADOR por defecto) ve toda la bitácora de la copropiedad, con IP y actores; `exportar` y `aprobar` los tienen solo ADMINISTRADOR. Falta un permiso/área propio y restringir la visibilidad por módulo.
+- **P-AUD-3** La cadena SHA-256 y el trigger detectan alteraciones, eliminaciones y truncados respecto de la última verificación, pero quien administre la base de datos (DDL) podría desactivar el trigger y recalcular toda la cadena. Falta un anclaje externo (envío periódico de la última huella, almacenamiento WORM/object lock o firma).
+- **P-AUD-4** Consultas auditadas: bitácora, detalle de obligación, estado de cuenta, recaudo y solicitud de gasto, más lo que ya registraban documentos, jurídico e informes. Los listados no se auditan (volumen) y otros detalles sensibles (PQRS, contratos, reglamento, propietarios) no registran consulta todavía; usar `@AuditarConsulta`.
+- **P-AUD-5** Alertas: ventanas fijas (no deslizantes); «movimiento inusual» = anulaciones/reversos financieros reiterados (no hay detección por monto ni horario); sin notificación por correo; se procesan por botón o con el programador (desactivado por defecto, P-GEN-5).
+- **P-AUD-6** Los eventos de autenticación no pertenecen a una copropiedad: se muestran a todas las copropiedades donde el usuario tiene membresía (incluida su IP). Validar el aviso de privacidad (Ley 1581). Un intento fallido con un correo inexistente solo queda en la cadena global (no es visible en la web).
+- **P-AUD-7** La numeración y la huella toman un candado por copropiedad hasta el commit: una transacción larga que audite (p. ej. importaciones) serializa a las demás de esa copropiedad y, en teoría, podría provocar interbloqueos si se audita antes de bloquear otras filas. Medido: 100.000 inserciones ≈ 3 s.
+- **P-AUD-8** El histórico previo a REQ-023 se numeró y encadenó en la migración (génesis) con una clasificación aproximada; la huella lo certifica desde esa fecha, no antes. La clasificación se basa en la convención de nombres de las acciones (`modulo.verbo_participio`): una acción nueva sin prefijo conocido cae en «Otro» (ajustar `auditoria-clasificacion.ts`).
+- **P-AUD-9** Exportación limitada a los 20.000 eventos más recientes del filtro; sin firma del informe ni sellado de tiempo.
+- **P-AUD-10** Sin recorrido E2E ni verificación en producción; sin aceptación de ZULU.
 
 ## 3. Orden sugerido para cerrar deuda
 

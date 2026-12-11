@@ -153,9 +153,22 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Permisos: `leer` consulta · `crear` radica, actuaciones y notificaciones · `editar` normativa en borrador, recursos y compromisos · `aprobar` aprueba/publica normativa, revisa garantías, decide, resuelve recursos, firmeza y cierra · `exportar` Excel.
 - Reglas puras en `packages/shared/src/reglamento.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 
+## Auditoría (REQ-023, API implementada el 2026-12-11)
+
+- API `apps/api/src/auditoria/` (`/api/v1/auditoria`), web `/auditoria`; área de permisos **01** (sin área nueva). Estado: `openspec/changes/req023-auditoria/` (brechas `P-AUD-*`).
+- `AuditoriaService.registrar*` sigue igual para todos los módulos y ahora clasifica cada evento (`clasificarEvento` en `packages/shared/src/auditoria-clasificacion.ts`: módulo, tipo de operación, criticidad; las acciones nuevas deben seguir la convención `modulo.verbo_participio` o caen en «Otro»). `criticidad` opcional en el evento para forzarla.
+- **La numeración y la huella SHA-256 encadenada por copropiedad las asigna el trigger `auditoria_encadenar`** (candado `pg_advisory_xact_lock`; la función SQL `auditoria_calcular_hash` sirve también para verificar). **Trigger de inmutabilidad**: ni el propietario puede UPDATE/DELETE/TRUNCATE. Las pruebas que limpian la bitácora usan `borrarAuditoria`/`manipularAuditoria` (`test/helpers/entorno.ts`: DDL con el rol propietario).
+- Eventos globales de autenticación (sin `condominio_id`) los lee cada copropiedad donde el actor tiene membresía (política RLS); forman su propia cadena.
+- **Nunca** guardar ni devolver credenciales: `sanitizar.ts` (claves sensibles y valores tipo JWT/Bearer); también se sanea al leer.
+- Consultas sensibles: `@AuditarConsulta(accion, objetoTipo, parametro)` (interceptor global) en los detalles de cartera, recaudos y gastos; la consulta de la bitácora y su exportación se auditan (`auditoria.consultada`, `auditoria.exportada`).
+- Endpoints: `GET eventos` (filtros, cursor) · `GET objetos/:tipo/:id/historial` · `GET resumen` · `GET exportar?formato=xlsx|pdf` · `GET|PUT alertas/reglas` · `POST alertas/procesar` · `GET alertas?estado` · `POST alertas/:id/atender` (nota obligatoria, una sola vez) · `POST integridad/verificar` · `GET integridad/ultima` (JSON `null` si nunca) · `GET|PUT retencion`. Alertas idempotentes por (regla, actor, ventana fija); el programador también las procesa.
+- Permisos: `leer` consulta, historial, resumen, alertas y reglas · `exportar` informes · `aprobar` procesar/atender alertas, configurar reglas y conservación, verificar integridad. Superadmin solo con acceso excepcional. Sin rol Auditor (P-GEN-1).
+- Conservación: solo configurable (mínimo 60 meses, supuesto; por defecto 120); **no hay depuración**.
+- Pruebas: `test/auditoria.int.spec.ts`; reglas puras en `packages/shared/src/auditoria-clasificacion.spec.ts`.
+
 ## Scheduler de alertas (P-GEN-5, implementado el 2026-12-06)
 
-- `apps/api/src/programador/`: intervalo en proceso, **desactivado por defecto** (`SCHEDULER_ACTIVO=true`, `SCHEDULER_INTERVALO_MIN`, en producción `ZULU_SCHEDULER_*` en `~/zuluu/.env`). Ejecuta alertas de contratos, tareas, mantenimiento, recordatorios de reservas e informes programados por copropiedad, con `pg_try_advisory_lock` y auditoría `programador.*`.
+- `apps/api/src/programador/`: intervalo en proceso, **desactivado por defecto** (`SCHEDULER_ACTIVO=true`, `SCHEDULER_INTERVALO_MIN`, en producción `ZULU_SCHEDULER_*` en `~/zuluu/.env`). Ejecuta alertas de contratos, tareas, mantenimiento, recordatorios de reservas, alertas de auditoría e informes programados por copropiedad, con `pg_try_advisory_lock` y auditoría `programador.*`.
 - Enumera copropiedades con `app_programador_copropiedades()` (SECURITY DEFINER, solo con el setting `app.programador`). Sin usuario de sistema: cada acción se atribuye al destinatario o creador (P-GEN-5b).
 - E2E locales: `apps/web/e2e/recorridos-modulos.spec.ts` (`pnpm test:e2e`).
 
