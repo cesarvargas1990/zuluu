@@ -11,3 +11,4 @@ export * from './informes';
 export * from './reservas';
 export * from './reglamento';
 export * from './auditoria';
+export * from './auditoria-clasificacion';
