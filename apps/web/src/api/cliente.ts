@@ -49,7 +49,7 @@ export function configurarCliente(c: ConfigCliente) {
 }
 
 export interface OpcionesApi {
-  metodo?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  metodo?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   cuerpo?: unknown;
   /** false en login/MFA/refresh: un 401 ahí es la respuesta, no una sesión vencida. */
   renovarEn401?: boolean;
