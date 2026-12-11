@@ -30,6 +30,30 @@ describe('sanitizar', () => {
     });
   });
 
+  it('elimina otras credenciales por nombre (contraseña, clave de API, cookie, authorization, TOTP)', () => {
+    const r = sanitizar({
+      contraseña: 'x',
+      contrasena: 'x',
+      apiKey: 'k',
+      api_key: 'k',
+      claveAcceso: 'k',
+      clave: 'k',
+      credenciales: { a: 1 },
+      cookie: 'c',
+      Authorization: 'Bearer abc',
+      totp: '123456',
+      claveIdempotencia: 'ok-123',
+      nombre: 'n',
+    });
+    expect(r).toEqual({ claveIdempotencia: 'ok-123', nombre: 'n' });
+  });
+
+  it('redacta valores que parecen JWT o encabezado Bearer aunque la clave sea inocente', () => {
+    const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.firma_abc-123';
+    const r = sanitizar({ nota: jwt, detalle: 'Bearer abc.def', lista: [jwt], texto: 'hola' });
+    expect(r).toEqual({ nota: '[REDACTADO]', detalle: '[REDACTADO]', lista: ['[REDACTADO]'], texto: 'hola' });
+  });
+
   it('devuelve undefined para entradas vacías', () => {
     expect(sanitizar(undefined)).toBeUndefined();
   });

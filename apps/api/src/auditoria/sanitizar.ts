@@ -1,7 +1,10 @@
 import { Prisma } from '@prisma/client';
 
-const PATRON_SENSIBLE = /(password|secret|secreto|token)/i;
-const CLAVES_SENSIBLES = new Set(['hash', 'refreshhash', 'codigo', 'codigosrespaldo']);
+const PATRON_SENSIBLE =
+  /(password|secret|secreto|token|contrase[nñ]a|credencial|authorization|cookie|api[_-]?key|private[_-]?key|totp|clave(acceso|secreta|privada|api))/i;
+const CLAVES_SENSIBLES = new Set(['hash', 'refreshhash', 'codigo', 'codigosrespaldo', 'clave', 'pin', 'otp', 'cvv']);
+/** Valores que parecen credenciales (JWT o encabezado Bearer) aunque la clave sea inocente. */
+const VALOR_CREDENCIAL = /^(eyJ[\w-]+\.[\w-]+\.[\w-]+|Bearer\s+\S+)$/;
 
 const esSensible = (clave: string) =>
   PATRON_SENSIBLE.test(clave) || CLAVES_SENSIBLES.has(clave.toLowerCase());
@@ -19,5 +22,6 @@ export function sanitizar<T>(valor: T): T {
         .map(([k, v]) => [k, sanitizar(v)]),
     ) as T;
   }
+  if (typeof valor === 'string' && VALOR_CREDENCIAL.test(valor)) return '[REDACTADO]' as T;
   return valor;
 }

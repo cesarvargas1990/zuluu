@@ -189,6 +189,15 @@ export interface ResultadoIntegridadDto {
   primerRotoId: string | null;
   verificadoEn: string;
   verificadoPor: { id: string; nombre: string } | null;
+  /** Explicación cuando `ok` es falso (p. ej. «Faltan registros respecto de la verificación anterior»). */
+  detalle?: string | null;
+}
+
+/** Respuesta de `POST /alertas/procesar`. */
+export interface ResultadoProcesoAlertasDto {
+  nuevas: number;
+  /** Alertas abiertas tras el proceso. */
+  abiertas: number;
 }
 
 export interface PoliticaRetencionDto {

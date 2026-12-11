@@ -94,7 +94,7 @@ const REGLAS_TIPO: readonly (readonly [RegExp, TipoOperacionAuditoria])[] = [
   [/(desactivad|eliminad|revocad|liberad)/, 'ELIMINACION'],
   [/(aprobad|verificad|rechazad|revisad|confirmad|validad)/, 'APROBACION'],
   [/(cread|registrad|radicad|cargad|generad|importad|emitid|enviad|identificad|relacionad)/, 'CREACION'],
-  [/(actualizad|modificad|cambiad|configurad|asignad|cerrad|terminad|archivad|activad|renombrad|compartid|solicitad|observad)/, 'MODIFICACION'],
+  [/(actualizad|modificad|cambiad|configurad|asignad|cerrad|terminad|archivad|activad|renombrad|compartid|solicitad|observad|atendid)/, 'MODIFICACION'],
 ];
 
 export function tipoOperacionDeEvento(accion: string): TipoOperacionAuditoria {

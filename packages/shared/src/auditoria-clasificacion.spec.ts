@@ -55,6 +55,12 @@ describe('clasificarEvento', () => {
   });
 });
 
+describe('atención de alertas', () => {
+  it('«alerta_atendida» se clasifica como modificación del módulo de auditoría', () => {
+    expect(clasificarEvento('auditoria.alerta_atendida', 'auditoria_alerta')).toMatchObject({ modulo: 'AUDITORIA', tipoOperacion: 'MODIFICACION' });
+  });
+});
+
 describe('resumenEvento', () => {
   it('usa frases conocidas y, si no, una frase genérica en español', () => {
     expect(resumenEvento('auth.login_exitoso', 'sesion')).toBe('Inicio de sesión exitoso');
