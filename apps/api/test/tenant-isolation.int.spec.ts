@@ -5,6 +5,7 @@
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { borrarAuditoria } from './helpers/entorno';
 
 const owner = new PrismaClient({ datasourceUrl: process.env.DATABASE_URL });
 const app = new PrismaService();
@@ -21,7 +22,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await owner.$executeRaw`DELETE FROM auditoria WHERE condominio_id IN (${a}::uuid, ${b}::uuid)`;
+  await borrarAuditoria(owner, { condominioId: { in: [a, b] } });
   await owner.condominio.deleteMany({ where: { id: { in: [a, b] } } });
   await Promise.all([owner.$disconnect(), app.$disconnect()]);
 });

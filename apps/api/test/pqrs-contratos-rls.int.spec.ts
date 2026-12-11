@@ -1,7 +1,7 @@
 /** RLS de PQRS y contratos, y permisos de solo inserción de sus historiales. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Prisma } from '@prisma/client';
-import { bearer, crearCondominio, crearEntorno, crearUsuario, iniciarSesion, type Entorno } from './helpers/entorno';
+import { bearer, borrarAuditoria, crearCondominio, crearEntorno, crearUsuario, iniciarSesion, type Entorno } from './helpers/entorno';
 
 type Sesion = { token: string; id: string };
 let e: Entorno;
@@ -87,7 +87,7 @@ afterAll(async () => {
   await e.owner.actuacionDigital.deleteMany({ where: enC });
   await e.owner.obligacionDigital.deleteMany({ where: enC });
   await e.owner.expedienteDigital.deleteMany({ where: enC });
-  await e.owner.auditoria.deleteMany({ where: enC });
+  await borrarAuditoria(e.owner, enC);
   await e.cerrar();
 });
 

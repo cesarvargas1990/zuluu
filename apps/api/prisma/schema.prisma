@@ -101,6 +101,10 @@ model Condominio {
 
   membresias                Membresia[]
   auditoria                 Auditoria[]
+  auditoriaAlertas          AuditoriaAlerta[]
+  auditoriaReglas           AuditoriaRegla[]
+  auditoriaVerificaciones   AuditoriaVerificacion[]
+  auditoriaRetencion        AuditoriaRetencion?
   permisos                  Permiso[]
   accesosExcepcionales      AccesoExcepcional[]
   propietarios              Propietario[]
@@ -258,10 +262,98 @@ model Auditoria {
   ip           String?
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
+  // REQ-023: clasificación calculada al registrar y huella encadenada (la calcula el trigger auditoria_encadenar).
+  modulo        String? @db.VarChar(30)
+  tipoOperacion String? @map("tipo_operacion") @db.VarChar(30)
+  criticidad    String? @db.VarChar(20)
+  seq           BigInt?
+  hashPrevio    String? @map("hash_previo") @db.VarChar(64)
+  hash          String? @db.VarChar(64)
+
   condominio Condominio? @relation(fields: [condominioId], references: [id])
 
   @@index([condominioId, createdAt])
+  @@index([condominioId, modulo, createdAt])
+  @@index([condominioId, criticidad, createdAt])
+  @@index([condominioId, objetoTipo, objetoId])
+  @@index([condominioId, actorId, createdAt])
   @@map("auditoria")
+}
+
+// ───────────── REQ-023 · Auditoría ─────────────
+
+/// Alerta de auditoría (solo se actualiza el estado de atención; cada cambio queda en `auditoria`).
+model AuditoriaAlerta {
+  id           String    @id @default(uuid()) @db.Uuid
+  condominioId String    @map("condominio_id") @db.Uuid
+  /// Clave de idempotencia (regla + actor + ventana): la misma detección no duplica alertas.
+  clave        String    @db.VarChar(200)
+  regla        String    @db.VarChar(40)
+  criticidad   String    @db.VarChar(20)
+  estado       String    @default("ABIERTA") @db.VarChar(20)
+  descripcion  String    @db.VarChar(500)
+  actorId      String?   @map("actor_id") @db.Uuid
+  eventoIds    Json      @default("[]") @map("evento_ids")
+  atendidaPor  String?   @map("atendida_por") @db.Uuid
+  atendidaEn   DateTime? @map("atendida_en") @db.Timestamptz(3)
+  nota         String?   @db.VarChar(1000)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+
+  @@unique([condominioId, clave])
+  @@index([condominioId, estado, createdAt])
+  @@map("auditoria_alerta")
+}
+
+/// Regla de alerta configurable por copropiedad; si no hay fila rige la de fábrica (`REGLAS_ALERTA_POR_DEFECTO`).
+model AuditoriaRegla {
+  id             String   @id @default(uuid()) @db.Uuid
+  condominioId   String   @map("condominio_id") @db.Uuid
+  regla          String   @db.VarChar(40)
+  activa         Boolean  @default(true)
+  criticidad     String   @db.VarChar(20)
+  umbral         Int
+  ventanaMinutos Int      @map("ventana_minutos")
+  actualizadoPor String?  @map("actualizado_por") @db.Uuid
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+
+  @@unique([condominioId, regla])
+  @@map("auditoria_regla")
+}
+
+/// Resultado de cada verificación de integridad (solo inserción).
+model AuditoriaVerificacion {
+  id            String   @id @default(uuid()) @db.Uuid
+  condominioId  String   @map("condominio_id") @db.Uuid
+  ok            Boolean
+  verificados   Int
+  primerRotoId  BigInt?  @map("primer_roto_id")
+  detalle       String?  @db.VarChar(300)
+  ultimoSeq     BigInt?  @map("ultimo_seq")
+  ultimoHash    String?  @map("ultimo_hash") @db.VarChar(64)
+  verificadoPor String?  @map("verificado_por") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+
+  @@index([condominioId, createdAt])
+  @@map("auditoria_verificacion")
+}
+
+/// Política de conservación de la bitácora por copropiedad (solo se configura; no hay depuración automática).
+model AuditoriaRetencion {
+  id             String   @id @default(uuid()) @db.Uuid
+  condominioId   String   @unique @map("condominio_id") @db.Uuid
+  meses          Int
+  actualizadoPor String?  @map("actualizado_por") @db.Uuid
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+
+  @@map("auditoria_retencion")
 }
 
 /// Ajuste individual de la verificación en dos pasos. Solo aplica si el control global está encendido.

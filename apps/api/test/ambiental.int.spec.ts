@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bearer, crearCondominio, crearEntorno, crearUsuario, eventos, iniciarSesion, type Entorno } from './helpers/entorno';
+import { bearer, borrarAuditoria, crearCondominio, crearEntorno, crearUsuario, eventos, iniciarSesion, type Entorno } from './helpers/entorno';
 
 type S = { token: string; id: string; email: string };
 type Proceso = { id: string; codigo: string; titulo: string };
@@ -56,7 +56,7 @@ beforeAll(async () => {
 afterAll(async () => {
   if (!e) return;
   const where = { condominioId: { in: e.condominios } };
-  await e.owner.auditoria.deleteMany({ where });
+  await borrarAuditoria(e.owner, where);
   await e.owner.movimientoFinancieroAmbiental.deleteMany({ where });
   await e.owner.relacionProcesoAmbiental.deleteMany({ where });
   await e.owner.relacionDocumentoAmbiental.deleteMany({ where });

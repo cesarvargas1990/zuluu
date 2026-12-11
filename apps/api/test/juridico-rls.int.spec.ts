@@ -1,7 +1,7 @@
 /** P-JUR-3 · comprobación directa de RLS con zulu_app y protección del historial jurídico. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Prisma } from '@prisma/client';
-import { bearer, crearCondominio, crearEntorno, crearUsuario, iniciarSesion, type Entorno } from './helpers/entorno';
+import { bearer, borrarAuditoria, crearCondominio, crearEntorno, crearUsuario, iniciarSesion, type Entorno } from './helpers/entorno';
 
 type S = { token: string; id: string };
 type Expediente = { id: string; expedienteDigitalId: string };
@@ -82,7 +82,7 @@ afterAll(async () => {
   await e.owner.actuacionDigital.deleteMany({ where: enC });
   await e.owner.obligacionDigital.deleteMany({ where: enC });
   await e.owner.expedienteDigital.deleteMany({ where: enC });
-  await e.owner.auditoria.deleteMany({ where: enC });
+  await borrarAuditoria(e.owner, enC);
   await e.cerrar();
 });
 

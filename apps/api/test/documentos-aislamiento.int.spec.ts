@@ -1,7 +1,7 @@
 /** P-DOC-2 · aislamiento documental entre copropiedades y perfiles restringidos. */
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bearer, crearCondominio, crearEntorno, crearUsuario, iniciarSesion, type Entorno } from './helpers/entorno';
+import { bearer, borrarAuditoria, crearCondominio, crearEntorno, crearUsuario, iniciarSesion, type Entorno } from './helpers/entorno';
 
 type Sesion = { token: string; id: string };
 let e: Entorno;
@@ -58,7 +58,7 @@ afterAll(async () => {
   await e.owner.documentoDigital.deleteMany({ where: enC });
   await e.owner.accesoDocumento.deleteMany({ where: enC });
   await e.owner.expedienteDigital.deleteMany({ where: enC });
-  await e.owner.auditoria.deleteMany({ where: enC });
+  await borrarAuditoria(e.owner, enC);
   await e.cerrar();
 });
 
