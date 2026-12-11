@@ -101,6 +101,12 @@ export const MENU: SeccionMenu[] = [
     titulo: 'Configuración',
     items: [
       {
+        ruta: '/auditoria',
+        texto: 'Auditoría',
+        icono: 'bi-shield-check',
+        roles: ['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR'],
+      },
+      {
         ruta: '/personas',
         texto: 'Personas y permisos',
         icono: 'bi-people',
