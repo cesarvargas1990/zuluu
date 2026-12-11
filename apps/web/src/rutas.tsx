@@ -29,6 +29,7 @@ import { Tareas } from '@/paginas/Tareas';
 import { Mantenimiento } from '@/paginas/Mantenimiento';
 import { MantenimientoOrden } from '@/paginas/MantenimientoOrden';
 import { Informes } from '@/paginas/Informes';
+import { Auditoria } from '@/paginas/Auditoria';
 import { InformeDetalle } from '@/paginas/InformeDetalle';
 import { Pqrs } from '@/paginas/Pqrs';
 import { PqrsCaso } from '@/paginas/PqrsCaso';
@@ -200,6 +201,10 @@ export const rutas: RouteObject[] = [
           { path: '/reservas/:reservaId', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReservaDetalle /></RequiereRol> },
           { path: '/reglamento', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><Reglamento /></RequiereRol> },
           { path: '/reglamento/casos/:casoId', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReglamentoCaso /></RequiereRol> },
+          {
+            path: '/auditoria',
+            element: <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR']}><Auditoria /></RequiereRol>,
+          },
           {
             path: '/informes',
             element: <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}><Informes /></RequiereRol>,
