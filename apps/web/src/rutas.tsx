@@ -203,7 +203,7 @@ export const rutas: RouteObject[] = [
           { path: '/reglamento/casos/:casoId', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReglamentoCaso /></RequiereRol> },
           {
             path: '/auditoria',
-            element: <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR']}><Auditoria /></RequiereRol>,
+            element: <RequiereRol roles={['ADMINISTRADOR']}><Auditoria /></RequiereRol>,
           },
           {
             path: '/informes',

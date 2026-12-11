@@ -65,7 +65,13 @@ const alerta = (extra: Partial<AlertaAuditoriaDto> = {}): AlertaAuditoriaDto => 
 });
 
 const reglas: ReglaAlertaDto[] = [
-  { regla: 'ACCESOS_FALLIDOS_REITERADOS', activa: true, criticidad: 'ALTO', umbral: 5, ventanaMinutos: 10 },
+  {
+    regla: 'ACCESOS_FALLIDOS_REITERADOS',
+    activa: true,
+    criticidad: 'ALTO',
+    umbral: 5,
+    ventanaMinutos: 10,
+  },
   { regla: 'OPERACION_MASIVA', activa: false, criticidad: 'MEDIO', umbral: 50, ventanaMinutos: 60 },
 ];
 
@@ -109,7 +115,10 @@ function servidor(rol: 'ADMINISTRADOR' | 'CONTADOR' = 'ADMINISTRADOR', extra: Ma
     }),
     'GET /auditoria/alertas?estado=ABIERTA': () => ({ status: 200, cuerpo: [alerta()] }),
     'GET /auditoria/alertas/reglas': () => ({ status: 200, cuerpo: reglas }),
-    'GET /auditoria/integridad/ultima': () => ({ status: 404, cuerpo: { message: 'Sin verificaciones' } }),
+    'GET /auditoria/integridad/ultima': () => ({
+      status: 404,
+      cuerpo: { message: 'Sin verificaciones' },
+    }),
     'GET /auditoria/retencion': () => ({ status: 200, cuerpo: retencion }),
     ...extra,
   });
@@ -141,7 +150,9 @@ describe('Auditoría · Resumen', () => {
   });
 
   it('muestra error con reintento cuando el resumen falla', async () => {
-    servidor('ADMINISTRADOR', { [RESUMEN_URL]: () => ({ status: 500, cuerpo: { message: 'Fallo interno' } }) });
+    servidor('ADMINISTRADOR', {
+      [RESUMEN_URL]: () => ({ status: 500, cuerpo: { message: 'Fallo interno' } }),
+    });
     renderApp('/auditoria');
     expect(await screen.findByRole('alert')).toHaveTextContent('Fallo interno');
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
@@ -208,7 +219,9 @@ describe('Auditoría · Eventos', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cargar más' }));
     expect(await screen.findByText('Se anuló el pago PAG-0002')).toBeInTheDocument();
     expect(screen.getByText('Se verificó el pago PAG-0001')).toBeInTheDocument();
-    expect(s.llamadas.some((l) => l.clave === 'GET /auditoria/eventos?limite=25&cursor=cur1')).toBe(true);
+    expect(s.llamadas.some((l) => l.clave === 'GET /auditoria/eventos?limite=25&cursor=cur1')).toBe(
+      true,
+    );
     expect(screen.queryByRole('button', { name: 'Cargar más' })).not.toBeInTheDocument();
   });
 
@@ -216,7 +229,9 @@ describe('Auditoría · Eventos', () => {
     servidor();
     renderApp('/auditoria');
     await irAPestana('Eventos');
-    await userEvent.click(await screen.findByRole('button', { name: 'Ver detalle de recaudo.verificado' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Ver detalle de recaudo.verificado' }),
+    );
     const detalle = await screen.findByRole('region', { name: 'Detalle del evento' });
     expect(within(detalle).getByText('estado')).toBeInTheDocument();
     expect(within(detalle).getByText('PENDIENTE')).toBeInTheDocument();
@@ -229,16 +244,29 @@ describe('Auditoría · Eventos', () => {
     const s = servidor('ADMINISTRADOR', {
       'GET /auditoria/objetos/recaudo/r1/historial': () => ({
         status: 200,
-        cuerpo: [evento({ id: 'e0', accion: 'recaudo.creado', resumen: 'Se registró el pago PAG-0001', antes: null, despues: { estado: 'PENDIENTE' } }), evento()],
+        cuerpo: [
+          evento({
+            id: 'e0',
+            accion: 'recaudo.creado',
+            resumen: 'Se registró el pago PAG-0001',
+            antes: null,
+            despues: { estado: 'PENDIENTE' },
+          }),
+          evento(),
+        ],
       }),
     });
     renderApp('/auditoria');
     await irAPestana('Eventos');
-    await userEvent.click(await screen.findByRole('button', { name: 'Ver detalle de recaudo.verificado' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Ver detalle de recaudo.verificado' }),
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Ver historial del registro' }));
     const dlg = await screen.findByRole('dialog', { name: /Historial del registro/ });
     expect(await within(dlg).findByText('Se registró el pago PAG-0001')).toBeInTheDocument();
-    expect(s.llamadas.some((l) => l.clave === 'GET /auditoria/objetos/recaudo/r1/historial')).toBe(true);
+    expect(s.llamadas.some((l) => l.clave === 'GET /auditoria/objetos/recaudo/r1/historial')).toBe(
+      true,
+    );
   });
 
   it('exportar pide el formato con los filtros vigentes', async () => {
@@ -258,23 +286,19 @@ describe('Auditoría · Eventos', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Exportar PDF' }));
     await waitFor(() =>
       expect(
-        s.llamadas.some((l) => l.clave === 'GET /auditoria/exportar?formato=pdf&criticidad=CRITICO'),
+        s.llamadas.some(
+          (l) => l.clave === 'GET /auditoria/exportar?formato=pdf&criticidad=CRITICO',
+        ),
       ).toBe(true),
     );
   });
 
-  it('sin permiso de exportar oculta los botones de exportación', async () => {
-    servidor('CONTADOR');
-    renderApp('/auditoria');
-    await irAPestana('Eventos');
-    await screen.findByText('Se verificó el pago PAG-0001');
-    expect(screen.queryByRole('button', { name: 'Exportar Excel' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Exportar PDF' })).not.toBeInTheDocument();
-  });
-
   it('estado de error con reintento y estado vacío', async () => {
     servidor('ADMINISTRADOR', {
-      'GET /auditoria/eventos?limite=25': () => ({ status: 500, cuerpo: { message: 'Fallo interno' } }),
+      'GET /auditoria/eventos?limite=25': () => ({
+        status: 500,
+        cuerpo: { message: 'Fallo interno' },
+      }),
     });
     renderApp('/auditoria');
     await irAPestana('Eventos');
@@ -286,11 +310,16 @@ describe('Auditoría · Eventos', () => {
 describe('Auditoría · Alertas', () => {
   it('atender exige una nota y envía estado y nota', async () => {
     const s = servidor('ADMINISTRADOR', {
-      'POST /auditoria/alertas/a1/atender': () => ({ status: 201, cuerpo: alerta({ estado: 'ATENDIDA' }) }),
+      'POST /auditoria/alertas/a1/atender': () => ({
+        status: 201,
+        cuerpo: alerta({ estado: 'ATENDIDA' }),
+      }),
     });
     renderApp('/auditoria');
     await irAPestana('Alertas');
-    expect(await screen.findByText('5 intentos fallidos de acceso en 10 minutos')).toBeInTheDocument();
+    expect(
+      await screen.findByText('5 intentos fallidos de acceso en 10 minutos'),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Atender' }));
     const dlg = await screen.findByRole('dialog');
     const confirmar = within(dlg).getByRole('button', { name: 'Confirmar atención' });
@@ -301,7 +330,9 @@ describe('Auditoría · Alertas', () => {
     expect(confirmar).toBeEnabled();
     await userEvent.click(confirmar);
     await waitFor(() =>
-      expect(s.llamadas.find((l) => l.clave === 'POST /auditoria/alertas/a1/atender')?.cuerpo).toEqual({
+      expect(
+        s.llamadas.find((l) => l.clave === 'POST /auditoria/alertas/a1/atender')?.cuerpo,
+      ).toEqual({
         estado: 'ATENDIDA',
         nota: 'Se llamó al usuario',
       }),
@@ -310,7 +341,10 @@ describe('Auditoría · Alertas', () => {
 
   it('descartar envía DESCARTADA', async () => {
     const s = servidor('ADMINISTRADOR', {
-      'POST /auditoria/alertas/a1/atender': () => ({ status: 201, cuerpo: alerta({ estado: 'DESCARTADA' }) }),
+      'POST /auditoria/alertas/a1/atender': () => ({
+        status: 201,
+        cuerpo: alerta({ estado: 'DESCARTADA' }),
+      }),
     });
     renderApp('/auditoria');
     await irAPestana('Alertas');
@@ -319,7 +353,9 @@ describe('Auditoría · Alertas', () => {
     await userEvent.type(within(dlg).getByLabelText('Nota de atención'), 'Falsa alarma');
     await userEvent.click(within(dlg).getByRole('button', { name: 'Confirmar descarte' }));
     await waitFor(() =>
-      expect(s.llamadas.find((l) => l.clave === 'POST /auditoria/alertas/a1/atender')?.cuerpo).toEqual({
+      expect(
+        s.llamadas.find((l) => l.clave === 'POST /auditoria/alertas/a1/atender')?.cuerpo,
+      ).toEqual({
         estado: 'DESCARTADA',
         nota: 'Falsa alarma',
       }),
@@ -334,30 +370,28 @@ describe('Auditoría · Alertas', () => {
     renderApp('/auditoria');
     await irAPestana('Alertas');
     await userEvent.click(await screen.findByRole('button', { name: 'Ejecutar detección' }));
-    await waitFor(() => expect(s.llamadas.some((l) => l.clave === 'POST /auditoria/alertas/procesar')).toBe(true));
+    await waitFor(() =>
+      expect(s.llamadas.some((l) => l.clave === 'POST /auditoria/alertas/procesar')).toBe(true),
+    );
     const umbral = await screen.findByLabelText('Umbral de Accesos fallidos reiterados');
     await userEvent.clear(umbral);
     await userEvent.type(umbral, '8');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar reglas' }));
     await waitFor(() => {
-      const cuerpo = s.llamadas.find((l) => l.clave === 'PUT /auditoria/alertas/reglas')?.cuerpo as ReglaAlertaDto[];
-      expect(cuerpo[0]).toMatchObject({ regla: 'ACCESOS_FALLIDOS_REITERADOS', umbral: 8, activa: true });
+      const cuerpo = s.llamadas.find((l) => l.clave === 'PUT /auditoria/alertas/reglas')
+        ?.cuerpo as ReglaAlertaDto[];
+      expect(cuerpo[0]).toMatchObject({
+        regla: 'ACCESOS_FALLIDOS_REITERADOS',
+        umbral: 8,
+        activa: true,
+      });
     });
   });
 
-  it('sin permiso «aprobar» no hay acciones sobre alertas ni reglas editables', async () => {
-    servidor('CONTADOR');
-    renderApp('/auditoria');
-    await irAPestana('Alertas');
-    await screen.findByText('5 intentos fallidos de acceso en 10 minutos');
-    expect(screen.queryByRole('button', { name: 'Atender' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Descartar' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ejecutar detección' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Guardar reglas' })).not.toBeInTheDocument();
-  });
-
   it('estado vacío cuando no hay alertas', async () => {
-    servidor('ADMINISTRADOR', { 'GET /auditoria/alertas?estado=ABIERTA': () => ({ status: 200, cuerpo: [] }) });
+    servidor('ADMINISTRADOR', {
+      'GET /auditoria/alertas?estado=ABIERTA': () => ({ status: 200, cuerpo: [] }),
+    });
     renderApp('/auditoria');
     await irAPestana('Alertas');
     expect(await screen.findByText('Sin alertas')).toBeInTheDocument();
@@ -374,7 +408,9 @@ describe('Auditoría · Integridad y conservación', () => {
   };
 
   it('sin verificaciones previas lo dice y permite verificar (íntegro)', async () => {
-    servidor('ADMINISTRADOR', { 'POST /auditoria/integridad/verificar': () => ({ status: 201, cuerpo: integro }) });
+    servidor('ADMINISTRADOR', {
+      'POST /auditoria/integridad/verificar': () => ({ status: 201, cuerpo: integro }),
+    });
     renderApp('/auditoria');
     await irAPestana('Integridad y conservación');
     expect(await screen.findByText('Aún no se ha verificado la integridad.')).toBeInTheDocument();
@@ -415,17 +451,17 @@ describe('Auditoría · Integridad y conservación', () => {
     await userEvent.type(campo, '72');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar política' }));
     await waitFor(() =>
-      expect(s.llamadas.find((l) => l.clave === 'PUT /auditoria/retencion')?.cuerpo).toEqual({ meses: 72 }),
+      expect(s.llamadas.find((l) => l.clave === 'PUT /auditoria/retencion')?.cuerpo).toEqual({
+        meses: 72,
+      }),
     );
   });
 
-  it('sin permiso «aprobar» no se puede verificar ni cambiar la retención', async () => {
+  it('solo el administrador accede: un contador no ve el menú ni la pantalla', async () => {
     servidor('CONTADOR');
     renderApp('/auditoria');
-    await irAPestana('Integridad y conservación');
-    await screen.findByLabelText('Meses de conservación');
-    expect(screen.queryByRole('button', { name: 'Verificar integridad' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Guardar política' })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Meses de conservación')).toBeDisabled();
+    await screen.findByRole('heading', { name: 'No tiene acceso a esta sección' });
+    expect(screen.queryByRole('link', { name: 'Auditoría' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Eventos' })).not.toBeInTheDocument();
   });
 });

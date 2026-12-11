@@ -153,7 +153,7 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Permisos: `leer` consulta · `crear` radica, actuaciones y notificaciones · `editar` normativa en borrador, recursos y compromisos · `aprobar` aprueba/publica normativa, revisa garantías, decide, resuelve recursos, firmeza y cierra · `exportar` Excel.
 - Reglas puras en `packages/shared/src/reglamento.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 
-## Auditoría (REQ-023, API implementada el 2026-12-11)
+## Auditoría (REQ-023, implementada el 2026-12-11)
 
 - API `apps/api/src/auditoria/` (`/api/v1/auditoria`), web `/auditoria`; área de permisos **01** (sin área nueva). Estado: `openspec/changes/req023-auditoria/` (brechas `P-AUD-*`).
 - `AuditoriaService.registrar*` sigue igual para todos los módulos y ahora clasifica cada evento (`clasificarEvento` en `packages/shared/src/auditoria-clasificacion.ts`: módulo, tipo de operación, criticidad; las acciones nuevas deben seguir la convención `modulo.verbo_participio` o caen en «Otro»). `criticidad` opcional en el evento para forzarla.
@@ -162,7 +162,7 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - **Nunca** guardar ni devolver credenciales: `sanitizar.ts` (claves sensibles y valores tipo JWT/Bearer); también se sanea al leer.
 - Consultas sensibles: `@AuditarConsulta(accion, objetoTipo, parametro)` (interceptor global) en los detalles de cartera, recaudos y gastos; la consulta de la bitácora y su exportación se auditan (`auditoria.consultada`, `auditoria.exportada`).
 - Endpoints: `GET eventos` (filtros, cursor) · `GET objetos/:tipo/:id/historial` · `GET resumen` · `GET exportar?formato=xlsx|pdf` · `GET|PUT alertas/reglas` · `POST alertas/procesar` · `GET alertas?estado` · `POST alertas/:id/atender` (nota obligatoria, una sola vez) · `POST integridad/verificar` · `GET integridad/ultima` (JSON `null` si nunca) · `GET|PUT retencion`. Alertas idempotentes por (regla, actor, ventana fija); el programador también las procesa.
-- Permisos: `leer` consulta, historial, resumen, alertas y reglas · `exportar` informes · `aprobar` procesar/atender alertas, configurar reglas y conservación, verificar integridad. Superadmin solo con acceso excepcional. Sin rol Auditor (P-GEN-1).
+- **Solo el ADMINISTRADOR** accede (`@RequiereCondominio({ roles: ['ADMINISTRADOR'] })`, opción `roles` del guard; ruta y menú web igual). Dentro de eso: `leer` consulta, historial, resumen, alertas y reglas · `exportar` informes · `aprobar` procesar/atender alertas, configurar reglas y conservación, verificar integridad. Superadmin solo con acceso excepcional. Sin rol Auditor/Revisoría Fiscal ni acceso del Consejo (P-GEN-1, P-AUD-2).
 - Conservación: solo configurable (mínimo 60 meses, supuesto; por defecto 120); **no hay depuración**.
 - Pruebas: `test/auditoria.int.spec.ts`; reglas puras en `packages/shared/src/auditoria-clasificacion.spec.ts`.
 

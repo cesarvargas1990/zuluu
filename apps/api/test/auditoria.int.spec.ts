@@ -140,13 +140,16 @@ describe('Requisito: aislamiento por copropiedad y permisos', () => {
     expect(ajena.status).toBe(404);
   });
 
-  it('leer lo tiene el asistente (área 01); exportar y aprobar no; el consejo no tiene nada', async () => {
-    expect((await get(asis.token, A, '/eventos')).status).toBe(200);
-    expect((await get(asis.token, A, '/exportar?formato=xlsx')).status).toBe(403);
-    expect((await post(asis.token, A, '/alertas/procesar')).status).toBe(403);
-    expect((await post(asis.token, A, '/integridad/verificar')).status).toBe(403);
-    expect((await put(asis.token, A, '/retencion', { meses: 120 })).status).toBe(403);
-    expect((await get(consejo.token, A, '/eventos')).status).toBe(403);
+  it('solo el administrador accede a la bitácora: asistente y consejo reciben 403 y el intento queda registrado', async () => {
+    for (const quien of [asis, consejo]) {
+      expect((await get(quien.token, A, '/eventos')).status).toBe(403);
+      expect((await get(quien.token, A, '/resumen')).status).toBe(403);
+      expect((await get(quien.token, A, '/exportar?formato=xlsx')).status).toBe(403);
+      expect((await post(quien.token, A, '/alertas/procesar')).status).toBe(403);
+      expect((await post(quien.token, A, '/integridad/verificar')).status).toBe(403);
+      expect((await put(quien.token, A, '/retencion', { meses: 120 })).status).toBe(403);
+    }
+    expect((await get(admin.token, A, '/eventos')).status).toBe(200);
   });
 
   it('el acceso no autorizado queda registrado como ACCESO_NO_AUTORIZADO con módulo SEGURIDAD', async () => {

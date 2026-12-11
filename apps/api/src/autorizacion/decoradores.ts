@@ -1,5 +1,5 @@
 import { SetMetadata } from '@nestjs/common';
-import type { Accion, AreaCodigo } from '@zulu/shared';
+import type { Accion, AreaCodigo, Rol } from '@zulu/shared';
 
 export const REQUIERE_PERMISO = 'zulu:requiere-permiso';
 export const REQUIERE_CONDOMINIO = 'zulu:requiere-condominio';
@@ -12,6 +12,8 @@ export interface MetaPermiso {
 export interface MetaCondominio {
   /** Gestión de membresías/permisos: solo ADMINISTRADOR del condominio o superadmin. */
   gestion?: boolean;
+  /** Solo estos roles del condominio (el superadmin sigue su flujo de acceso excepcional). */
+  roles?: readonly Rol[];
 }
 
 /**

@@ -25,7 +25,8 @@ const consulta = <T>(esquema: z.ZodType<T>, q: unknown): T => {
  * No existe ningún endpoint que modifique o elimine eventos. Las rutas estáticas van antes que las parametrizadas.
  */
 @Controller('auditoria')
-@RequiereCondominio()
+// La bitácora expone actores e IP: solo el administrador (el rol Auditor/Revisoría Fiscal está pendiente, P-GEN-1).
+@RequiereCondominio({ roles: ['ADMINISTRADOR'] })
 export class AuditoriaController {
   constructor(
     private readonly consultas: AuditoriaConsultaService,
