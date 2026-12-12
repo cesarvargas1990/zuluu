@@ -15,19 +15,38 @@ export interface SeccionMenu {
   items: ItemMenu[];
 }
 
+const PERSONAL: Rol[] = ['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO'];
+
 /** Menú lateral. Los módulos M01–M10 se agregan aquí a medida que se construyan. */
 export const MENU: SeccionMenu[] = [
   {
     titulo: 'General',
     items: [
       { ruta: '/', texto: 'Inicio', icono: 'bi-speedometer2' },
-      { ruta: '/panel-copropiedades', texto: 'Panel de copropiedades', icono: 'bi-grid-1x2' },
-      { ruta: '/copropiedad', texto: 'Perfil de la copropiedad', icono: 'bi-building-gear' },
+      { ruta: '/panel-copropiedades', texto: 'Panel de copropiedades', icono: 'bi-grid-1x2', roles: PERSONAL },
+      { ruta: '/copropiedad', texto: 'Perfil de la copropiedad', icono: 'bi-building-gear', roles: PERSONAL },
+    ],
+  },
+  {
+    titulo: 'Mi portal',
+    items: [
+      { ruta: '/portal', texto: 'Inicio', icono: 'bi-house-heart', roles: ['PROPIETARIO'] },
+      { ruta: '/portal/cuenta', texto: 'Estado de cuenta', icono: 'bi-wallet2', roles: ['PROPIETARIO'] },
+      { ruta: '/portal/pqrs', texto: 'Mis solicitudes', icono: 'bi-chat-left-text', roles: ['PROPIETARIO'] },
+      { ruta: '/portal/reservas', texto: 'Reservas', icono: 'bi-calendar-check', roles: ['PROPIETARIO'] },
+      { ruta: '/portal/visitantes', texto: 'Visitantes', icono: 'bi-person-badge', roles: ['PROPIETARIO'] },
+      { ruta: '/portal/comunicados', texto: 'Comunicados', icono: 'bi-megaphone', roles: ['PROPIETARIO'] },
     ],
   },
   {
     titulo: 'Gestión de la copropiedad',
     items: [
+      {
+        ruta: '/portal-admin',
+        texto: 'Portal de propietarios',
+        icono: 'bi-door-open',
+        roles: ['ADMINISTRADOR', 'ASISTENTE'],
+      },
       {
         ruta: '/propietarios',
         texto: 'Propietarios y unidades',
@@ -148,8 +167,13 @@ export const MENU: SeccionMenu[] = [
 ];
 
 export function menuPara(rol: Rol | undefined, esSuperadmin = false): SeccionMenu[] {
+  // El propietario del portal solo ve lo que lista su rol de forma explícita; el resto es del personal.
   const visible = (i: ItemMenu) =>
-    i.soloSuperadmin ? esSuperadmin : !i.roles || (rol !== undefined && i.roles.includes(rol));
+    i.soloSuperadmin
+      ? esSuperadmin
+      : i.roles
+        ? rol !== undefined && i.roles.includes(rol)
+        : rol !== 'PROPIETARIO';
   return MENU.map((s) => ({ ...s, items: s.items.filter(visible) })).filter(
     (s) => s.items.length > 0,
   );

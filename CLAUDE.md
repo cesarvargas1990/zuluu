@@ -175,6 +175,17 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - `/auth/yo` devuelve `estado`, `logoData` y `colorPrimario` por copropiedad; el encabezado oculta las inactivas y `/elegir-condominio` las muestra deshabilitadas. Las funciones `app_condominios()` y `app_membresias_de_usuario()` se ampliaron con esos campos.
 - Pruebas: `test/multicondominio.int.spec.ts` y `src/paginas/Multicondominio.test.tsx`.
 
+## Portal de propietarios (REQ-021, implementado el 2026-12-11)
+
+- API `apps/api/src/portal/` (`/api/v1/portal` para el propietario, `/api/v1/portal-admin` para la Administración), web `/portal/*` y `/portal-admin`. Brechas `P-POR-*` en `docs/PENDIENTES-GENERAL.md`.
+- Nuevo rol **`PROPIETARIO`** (sin permisos de área, matriz vacía) con membresía en la copropiedad. Todo lo que ve o hace se acota en `PortalService` a sus unidades vinculadas en `portal_acceso` (usuario + unidad + perfil PROPIETARIO/ARRENDATARIO/RESIDENTE); lo ajeno responde **404** sin revelar que existe. El perfil propietario además exige titularidad VALIDADA y vigente: al terminar la titularidad pierde esa unidad.
+- Capacidades por perfil en `packages/shared/src/portal.ts` (`puedeEnPortal`; supuesto, P-POR-2). El portal **reutiliza** CarteraService (proyección explícita, sin gestiones de cobro), RecaudosService (reportar pago = recaudo PENDIENTE que verifica la Administración; no baja el saldo), PqrsService y ReservasService; no duplica reglas.
+- Acceso: lo otorga el personal (`@RequierePermiso('01', …)`) en `/portal-admin` (crea el usuario si no existe y envía la invitación; solo propietario exige un titular validado). No hay autoregistro. Revocar desactiva el vínculo y, si no quedan otros, la membresía.
+- Tablas RLS: `portal_acceso`, `portal_comunicado` (anulable, nunca se borra), `portal_visitante`. Medios de pago autorizados: `condominio.config.mediosPago` (informativos).
+- El menú solo muestra a `PROPIETARIO` los ítems que listan su rol; `/` lo redirige a `/portal`. Los módulos internos responden 403 al rol.
+- Demo: `PORTAL_DEMO_PASSWORD='…' pnpm --filter @zulu/api exec tsx prisma/seed-portal-demo.ts` crea «Conjunto Demo Portal (datos ficticios)» (NIT `DEMO-PORTAL-001`) con usuarios `propietario.demo@`, `arrendatario.demo@`, `residente.demo@` y `admin.demo@portal.test` (la contraseña NO está en el código). Idempotente: si existe, solo restablece las contraseñas.
+- Pruebas: `test/portal.int.spec.ts` y `src/paginas/portal/Portal.test.tsx`.
+
 ## Scheduler de alertas (P-GEN-5, implementado el 2026-12-06)
 
 - `apps/api/src/programador/`: intervalo en proceso, **desactivado por defecto** (`SCHEDULER_ACTIVO=true`, `SCHEDULER_INTERVALO_MIN`, en producción `ZULU_SCHEDULER_*` en `~/zuluu/.env`). Ejecuta alertas de contratos, tareas, mantenimiento, recordatorios de reservas, alertas de auditoría e informes programados por copropiedad, con `pg_try_advisory_lock` y auditoría `programador.*`.

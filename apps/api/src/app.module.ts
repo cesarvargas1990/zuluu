@@ -4,6 +4,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminModule } from './admin/admin.module';
 import { CarteraModule } from './cartera/cartera.module';
 import { AuditoriaModule } from './auditoria/auditoria.module';
+import { PortalModule } from './portal/portal.module';
 import { MulticondominioModule } from './multicondominio/multicondominio.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtGuard } from './auth/jwt.guard';
@@ -42,6 +43,7 @@ import { ProgramadorModule } from './programador/programador.module';
     AutorizacionModule,
     AdminModule,
     MulticondominioModule,
+    PortalModule,
     CarteraModule,
     PropietariosModule,
     RecaudosModule,

@@ -9,6 +9,8 @@ export const ROLES = [
   'ASESOR_JURIDICO',
   'OPERACIONES',
   'CONSEJO',
+  /** Portal de propietarios (REQ-021): sin permisos de áreas; solo ve lo de sus unidades vinculadas. */
+  'PROPIETARIO',
 ] as const;
 export type Rol = (typeof ROLES)[number];
 

@@ -18,6 +18,7 @@ enum Rol {
   ASESOR_JURIDICO
   OPERACIONES
   CONSEJO
+  PROPIETARIO
 }
 
 enum TipoPersonaPropietaria {
@@ -91,26 +92,29 @@ enum EstadoEnvioCuentaCobro {
 
 /// Copropiedad: unidad de aislamiento (RLS). En pantalla se llama "copropiedad"; el "condominio" es su agrupador.
 model Condominio {
-  id          String   @id @default(uuid()) @db.Uuid
-  razonSocial String   @map("razon_social")
-  nit         String   @unique
-  grupoId     String?  @map("grupo_id") @db.Uuid
-  config      Json     @default("{}")
-  estado            String    @default("ACTIVO")
-  direccion         String?
-  ciudad            String?
-  representanteLegal String?  @map("representante_legal")
-  telefono          String?
-  correoContacto    String?   @map("correo_contacto")
-  colorPrimario     String?   @map("color_primario")
-  logoData          String?   @map("logo_data")
-  membrete          String?
-  inactivadoEn      DateTime? @map("inactivado_en") @db.Timestamptz(3)
-  inactivadoMotivo  String?   @map("inactivado_motivo")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                 String    @id @default(uuid()) @db.Uuid
+  razonSocial        String    @map("razon_social")
+  nit                String    @unique
+  grupoId            String?   @map("grupo_id") @db.Uuid
+  config             Json      @default("{}")
+  estado             String    @default("ACTIVO")
+  direccion          String?
+  ciudad             String?
+  representanteLegal String?   @map("representante_legal")
+  telefono           String?
+  correoContacto     String?   @map("correo_contacto")
+  colorPrimario      String?   @map("color_primario")
+  logoData           String?   @map("logo_data")
+  membrete           String?
+  inactivadoEn       DateTime? @map("inactivado_en") @db.Timestamptz(3)
+  inactivadoMotivo   String?   @map("inactivado_motivo")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   membresias                Membresia[]
+  portalAccesos             PortalAcceso[]
+  portalComunicados         PortalComunicado[]
+  portalVisitantes          PortalVisitante[]
   auditoria                 Auditoria[]
   auditoriaAlertas          AuditoriaAlerta[]
   auditoriaReglas           AuditoriaRegla[]
@@ -228,6 +232,7 @@ model Usuario {
   updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   membresias                       Membresia[]
+  portalAccesos                    PortalAcceso[]
   sesiones                         Sesion[]
   codigosRespaldo                  CodigoRespaldo[]
   tokensRecuperacion               TokenRecuperacion[]
@@ -557,6 +562,8 @@ model UnidadPrivada {
 
   condominio           Condominio           @relation(fields: [condominioId], references: [id])
   titularidades        Titularidad[]
+  portalAccesos        PortalAcceso[]
+  portalVisitantes     PortalVisitante[]
   recaudos             Recaudo[]
   obligaciones         Obligacion[]
   cuentasCobro         CuentaCobro[]
@@ -2986,4 +2993,67 @@ model RegCompromiso {
 
   @@index([condominioId, casoId])
   @@map("reg_compromiso")
+}
+
+/// Portal de propietarios (REQ-021): vincula a un usuario con una unidad y su perfil (propietario, arrendatario o residente).
+model PortalAcceso {
+  id            String   @id @default(uuid()) @db.Uuid
+  condominioId  String   @map("condominio_id") @db.Uuid
+  usuarioId     String   @map("usuario_id") @db.Uuid
+  unidadId      String   @map("unidad_id") @db.Uuid
+  /// Solo para el perfil PROPIETARIO (debe ser titular validado de la unidad).
+  propietarioId String?  @map("propietario_id") @db.Uuid
+  perfil        String   @db.VarChar(20)
+  activo        Boolean  @default(true)
+  creadoPor     String   @map("creado_por") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio    @relation(fields: [condominioId], references: [id])
+  usuario    Usuario       @relation(fields: [usuarioId], references: [id])
+  unidad     UnidadPrivada @relation(fields: [condominioId, unidadId], references: [condominioId, id])
+
+  @@unique([condominioId, usuarioId, unidadId])
+  @@index([condominioId, usuarioId, activo])
+  @@map("portal_acceso")
+}
+
+/// Circulares, comunicados y convocatorias que la Administración publica a los propietarios.
+model PortalComunicado {
+  id            String    @id @default(uuid()) @db.Uuid
+  condominioId  String    @map("condominio_id") @db.Uuid
+  tipo          String    @db.VarChar(20)
+  titulo        String    @db.VarChar(200)
+  cuerpo        String    @db.VarChar(8000)
+  publicadoEn   DateTime  @default(now()) @map("publicado_en") @db.Timestamptz(3)
+  anuladoEn     DateTime? @map("anulado_en") @db.Timestamptz(3)
+  anuladoMotivo String?   @map("anulado_motivo") @db.VarChar(500)
+  creadoPor     String    @map("creado_por") @db.Uuid
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+
+  @@index([condominioId, publicadoEn])
+  @@map("portal_comunicado")
+}
+
+/// Autorización de ingreso de un visitante a una unidad.
+model PortalVisitante {
+  id            String    @id @default(uuid()) @db.Uuid
+  condominioId  String    @map("condominio_id") @db.Uuid
+  unidadId      String    @map("unidad_id") @db.Uuid
+  solicitanteId String    @map("solicitante_id") @db.Uuid
+  nombre        String    @db.VarChar(180)
+  documento     String?   @db.VarChar(40)
+  placa         String?   @db.VarChar(12)
+  fechaVisita   DateTime  @map("fecha_visita") @db.Date
+  motivo        String?   @db.VarChar(300)
+  estado        String    @default("AUTORIZADA") @db.VarChar(20)
+  canceladoEn   DateTime? @map("cancelado_en") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio    @relation(fields: [condominioId], references: [id])
+  unidad     UnidadPrivada @relation(fields: [condominioId, unidadId], references: [condominioId, id])
+
+  @@index([condominioId, unidadId, fechaVisita])
+  @@index([condominioId, solicitanteId])
+  @@map("portal_visitante")
 }

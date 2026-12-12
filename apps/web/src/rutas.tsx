@@ -1,4 +1,6 @@
+import type { Rol } from '@zulu/shared';
 import type { RouteObject } from 'react-router';
+import { InicioPorRol } from '@/paginas/InicioPorRol';
 import { AppShell } from '@/componentes/layout/AppShell';
 import { AdminCondominios } from '@/paginas/admin/AdminCondominios';
 import { AdminGrupos } from '@/paginas/admin/AdminGrupos';
@@ -6,7 +8,6 @@ import { AdminParametros } from '@/paginas/admin/AdminParametros';
 import { AdminUsuarios } from '@/paginas/admin/AdminUsuarios';
 import { ElegirCondominio } from '@/paginas/ElegirCondominio';
 import { Ingresar } from '@/paginas/Ingresar';
-import { Inicio } from '@/paginas/Inicio';
 import { Mfa } from '@/paginas/Mfa';
 import { MfaConfigurar } from '@/paginas/MfaConfigurar';
 import { NoEncontrado } from '@/paginas/NoEncontrado';
@@ -30,6 +31,11 @@ import { Mantenimiento } from '@/paginas/Mantenimiento';
 import { MantenimientoOrden } from '@/paginas/MantenimientoOrden';
 import { Informes } from '@/paginas/Informes';
 import { Auditoria } from '@/paginas/Auditoria';
+import { PortalAdmin } from '@/paginas/PortalAdmin';
+import { PortalCuenta } from '@/paginas/portal/PortalCuenta';
+import { PortalInicio } from '@/paginas/portal/PortalInicio';
+import { PortalComunicados, PortalReservas, PortalVisitantes } from '@/paginas/portal/PortalConvivencia';
+import { PortalPqrs, PortalPqrsDetalle } from '@/paginas/portal/PortalPqrs';
 import { PanelCopropiedades } from '@/paginas/PanelCopropiedades';
 import { PerfilCopropiedadPagina } from '@/paginas/PerfilCopropiedad';
 import { InformeDetalle } from '@/paginas/InformeDetalle';
@@ -46,6 +52,9 @@ import {
   RequiereRol,
   RequiereSesion,
 } from '@/sesion/rutas-protegidas';
+
+/** Roles del personal de la copropiedad (todos menos el propietario del portal). */
+const PERSONAL: Rol[] = ['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO'];
 
 export const rutas: RouteObject[] = [
   {
@@ -70,7 +79,7 @@ export const rutas: RouteObject[] = [
       {
         element: <AppShell />,
         children: [
-          { path: '/', element: <Inicio /> },
+          { path: '/', element: <InicioPorRol /> },
           {
             path: '/propietarios',
             element: (
@@ -203,8 +212,16 @@ export const rutas: RouteObject[] = [
           { path: '/reservas/:reservaId', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReservaDetalle /></RequiereRol> },
           { path: '/reglamento', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><Reglamento /></RequiereRol> },
           { path: '/reglamento/casos/:casoId', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReglamentoCaso /></RequiereRol> },
-          { path: '/copropiedad', element: <PerfilCopropiedadPagina /> },
-          { path: '/panel-copropiedades', element: <PanelCopropiedades /> },
+          { path: '/portal', element: <RequiereRol roles={['PROPIETARIO']}><PortalInicio /></RequiereRol> },
+          { path: '/portal/cuenta', element: <RequiereRol roles={['PROPIETARIO']}><PortalCuenta /></RequiereRol> },
+          { path: '/portal/pqrs', element: <RequiereRol roles={['PROPIETARIO']}><PortalPqrs /></RequiereRol> },
+          { path: '/portal/pqrs/:casoId', element: <RequiereRol roles={['PROPIETARIO']}><PortalPqrsDetalle /></RequiereRol> },
+          { path: '/portal/reservas', element: <RequiereRol roles={['PROPIETARIO']}><PortalReservas /></RequiereRol> },
+          { path: '/portal/visitantes', element: <RequiereRol roles={['PROPIETARIO']}><PortalVisitantes /></RequiereRol> },
+          { path: '/portal/comunicados', element: <RequiereRol roles={['PROPIETARIO']}><PortalComunicados /></RequiereRol> },
+          { path: '/portal-admin', element: <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE']}><PortalAdmin /></RequiereRol> },
+          { path: '/copropiedad', element: <RequiereRol roles={PERSONAL}><PerfilCopropiedadPagina /></RequiereRol> },
+          { path: '/panel-copropiedades', element: <RequiereRol roles={PERSONAL}><PanelCopropiedades /></RequiereRol> },
           {
             path: '/auditoria',
             element: <RequiereRol roles={['ADMINISTRADOR']}><Auditoria /></RequiereRol>,

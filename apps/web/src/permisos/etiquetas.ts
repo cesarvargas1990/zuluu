@@ -7,6 +7,7 @@ export const NOMBRE_ROL: Record<Rol, string> = {
   ASESOR_JURIDICO: 'Asesor jurídico',
   OPERACIONES: 'Operaciones / mantenimiento',
   CONSEJO: 'Consejo',
+  PROPIETARIO: 'Propietario',
 };
 
 export const NOMBRE_ACCION: Record<Accion, string> = {

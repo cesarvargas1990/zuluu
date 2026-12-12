@@ -8,5 +8,6 @@ import { PqrsService } from './pqrs.service';
   imports: [AuditoriaModule, AuthModule],
   controllers: [PqrsController, PqrsPublicoController],
   providers: [PqrsService],
+  exports: [PqrsService],
 })
 export class PqrsModule {}

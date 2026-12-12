@@ -157,6 +157,18 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-MUL-6** Alta de copropiedad pide solo razón social, NIT y condominio; el resto de datos (dirección, representante, contacto) se completan luego en el perfil. Sin «estructura organizacional» propia más allá de roles/membresías.
 - **P-MUL-7** Sin recorrido E2E del perfil/panel; sin aceptación de ZULU ni aviso de privacidad (Ley 1581) para el consolidado.
 
+### REQ-021 · Portal de propietarios (implementado el 2026-12-11)
+
+- **P-POR-1** **Registro**: no hay autoregistro. La Administración da el acceso (`/portal-admin`) y la persona recibe una invitación por correo para definir su contraseña (decisión de seguridad: un registro abierto permitiría reclamar unidades ajenas). Validar con ZULU si desean autoregistro con verificación de documento.
+- **P-POR-2** Capacidades por perfil son un **supuesto** (`packages/shared/src/portal.ts`): propietario y arrendatario ven cuenta y reportan pagos; el residente solo PQRS, reservas, visitantes y comunicados. Confirmar con ZULU, y si el arrendatario debe ver cartera (privacidad del propietario, Ley 1581).
+- **P-POR-3** **Sin pasarela de pagos**: solo se reportan consignaciones/transferencias con comprobante (verifica la Administración en Recaudos) y se muestran los medios autorizados como texto. Integrar una pasarela exige proveedor, contrato y llaves.
+- **P-POR-4** **Notificaciones**: las «novedades» se calculan al abrir el portal (vencimientos, respuestas PQRS, decisión de reservas, comunicados de 30 días). No hay correo ni push propios del portal ni marca de leído.
+- **P-POR-5** **Documentos y certificados**: el portal no descarga documentos del expediente digital (REQ-006) ni genera certificados (paz y salvo). El estado de cuenta se imprime desde el navegador; no hay PDF oficial por unidad ni comprobante de pago descargable.
+- **P-POR-6** Visitantes: solo se registra la autorización; no hay módulo de portería ni consulta para vigilancia ni notificación de llegada.
+- **P-POR-7** Comunicados: no hay segmentación (todos los usuarios del portal los ven), adjuntos ni acuse de lectura. Las «actas autorizadas» y el reglamento no se publican aún en el portal.
+- **P-POR-8** Un usuario con más de una copropiedad entra por el selector; si es propietario en una y personal en otra, el menú cambia con la copropiedad activa. El rol `PROPIETARIO` no tiene permisos de área: todo se acota en `PortalService`.
+- **P-POR-9** Copropiedad demo para ver el portal: `apps/api/prisma/seed-portal-demo.ts` (ficticia, contraseña por variable de entorno). Sin recorrido E2E del portal ni aceptación de ZULU.
+
 ## 3. Orden sugerido para cerrar deuda
 
 1. **P-GEN-3** recorridos autenticados + segundo condominio (desbloquea 5 aceptaciones).

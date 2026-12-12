@@ -43,6 +43,8 @@ export const MATRIZ_PERMISOS: Readonly<Record<Rol, MatrizRol>> = {
   ASESOR_JURIDICO: { '04': ['leer', 'crear', 'editar', 'exportar'], '03': LCE, '02': L },
   OPERACIONES: { '05': LCE, '06': LC, '07': LC },
   CONSEJO: { '06': ['leer', 'exportar'] },
+  // El propietario no opera áreas administrativas: usa /portal, acotado a sus unidades (portal.ts).
+  PROPIETARIO: {},
 };
 
 /** Roles que exigen MFA (además del superadministrador ZULU). */
