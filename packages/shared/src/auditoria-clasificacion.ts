@@ -59,6 +59,7 @@ const MODULO_POR_PREFIJO: Record<string, ModuloAuditoria> = {
   ambiental: 'AMBIENTAL',
   proceso: 'AMBIENTAL',
   documentos: 'DOCUMENTOS',
+  generacion: 'DOCUMENTOS',
   documento: 'DOCUMENTOS',
   tarea: 'TAREAS',
   tareas: 'TAREAS',

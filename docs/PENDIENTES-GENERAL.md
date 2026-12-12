@@ -168,6 +168,15 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-TES-7** **Disponibilidad**: saldo total de cuentas activas − gastos comprometidos aún no ejecutados (REQ-011); no considera pagos programados ni fondos de reserva restringidos.
 - **P-TES-8** No hay PDF de la conciliación (solo Excel de tesorería) ni envío automático de alertas por partidas envejecidas.
 
+### REQ-019 · Generación de documentos (P-GDO-*)
+
+- **P-GDO-1** Sin IA: el motor es plantillas + variables; solo hay corrección ortográfica del navegador. La interfaz queda lista para conectar un generador externo más adelante.
+- **P-GDO-2** Los modelos precargados (comunicado, circular, certificación, carta, respuesta PQRS, requerimiento de pago, notificación jurídica) no tienen validación jurídica; ZULU debe revisarlos.
+- **P-GDO-3** La imagen de la firma se guarda en base de datos (PNG/JPEG ≤150 KB); evaluar almacenamiento de objetos (MinIO).
+- **P-GDO-4** Los archivos PDF/Word se regeneran al descargar (se guarda la huella SHA-256, no el archivo).
+- **P-GDO-5** Quien tiene `aprobar` puede publicar plantillas aunque las haya redactado (sin segregación).
+- **P-GDO-6** El envío masivo por correo es secuencial y sin cola; listas muy grandes pueden tardar.
+
 ### REQ-021 · Portal de propietarios (implementado el 2026-12-11)
 
 - **P-POR-1** **Registro**: no hay autoregistro. La Administración da el acceso (`/portal-admin`) y la persona recibe una invitación por correo para definir su contraseña (decisión de seguridad: un registro abierto permitiría reclamar unidades ajenas). Validar con ZULU si desean autoregistro con verificación de documento.

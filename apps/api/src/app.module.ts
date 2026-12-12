@@ -27,6 +27,7 @@ import { ContratosModule } from './contratos/contratos.module';
 import { GastosModule } from './gastos/gastos.module';
 import { ReservasModule } from './reservas/reservas.module';
 import { TesoreriaModule } from './tesoreria/tesoreria.module';
+import { GeneracionModule } from './generacion/generacion.module';
 import { ReglamentoModule } from './reglamento/reglamento.module';
 import { InformesModule } from './informes/informes.module';
 import { MantenimientoModule } from './mantenimiento/mantenimiento.module';
@@ -60,6 +61,7 @@ import { ProgramadorModule } from './programador/programador.module';
     InformesModule,
     ReservasModule,
     TesoreriaModule,
+    GeneracionModule,
     ReglamentoModule,
     ProgramadorModule,
   ],

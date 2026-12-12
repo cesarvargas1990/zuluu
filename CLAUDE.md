@@ -196,6 +196,15 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Demo: `PORTAL_DEMO_PASSWORD='…' pnpm --filter @zulu/api exec tsx prisma/seed-portal-demo.ts` crea «Conjunto Demo Portal (datos ficticios)» (NIT `DEMO-PORTAL-001`) con usuarios `propietario.demo@`, `arrendatario.demo@`, `residente.demo@` y `admin.demo@portal.test` (la contraseña NO está en el código). Idempotente: si existe, solo restablece las contraseñas.
 - Pruebas: `test/portal.int.spec.ts` y `src/paginas/portal/Portal.test.tsx`.
 
+## Generación de documentos (REQ-019, implementado el 2026-12-11)
+
+- API `apps/api/src/generacion/` (`/api/v1/generacion`), web `/generacion`, `/generacion/documentos/:id`, `/generacion/plantillas/:id`; permisos por tipo de documento (`AREA_TIPO_DOCUMENTO`: 01 comunicados/circulares/certificaciones/cartas, 08 PQRS, 02 requerimiento de pago, 04 jurídico). Brechas `P-GDO-*` en `docs/PENDIENTES-GENERAL.md`.
+- **Sin IA**: plantillas con variables `{{modulo.campo}}` (catálogo agrupado por módulo en `packages/shared/src/generacion-documentos.ts`) y `{{manual.nombre}}` (se piden al generar). Dato faltante o sin acceso ⇒ `[PENDIENTE: etiqueta]`, nunca se inventa; no se puede aprobar con marcas pendientes.
+- Plantillas `gen_plantilla` → versiones BORRADOR→PUBLICADA→SUPERADA (trigger: texto inmutable fuera de borrador); 7 modelos editables se instalan al primer uso. Documentos `DOC-0001` (candado, `claveIdempotencia`) BORRADOR→EN_REVISION→APROBADO/ANULADO; versiones y eventos de solo inserción; aprobar exige `aprobar` y persona distinta del autor.
+- Solo un documento APROBADO se exporta (PDF con pdfkit, Word con `docx`) y se envía por correo (PDF adjunto, único por documento+versión+correo; fallidos se reintentan). Cada exportación guarda su SHA-256. Firmas autorizadas administrables (`gen_firma`, imagen ≤150 KB) que se estampan solo cuando esa misma persona aprueba. La auditoría no guarda correos ni contenido.
+- Reglas puras en `packages/shared/src/generacion-documentos.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
+- Pruebas: `test/generacion.int.spec.ts`, `generacion-documentos.spec.ts`, `src/paginas/Generacion.test.tsx`.
+
 ## Scheduler de alertas (P-GEN-5, implementado el 2026-12-06)
 
 - `apps/api/src/programador/`: intervalo en proceso, **desactivado por defecto** (`SCHEDULER_ACTIVO=true`, `SCHEDULER_INTERVALO_MIN`, en producción `ZULU_SCHEDULER_*` en `~/zuluu/.env`). Ejecuta alertas de contratos, tareas, mantenimiento, recordatorios de reservas, alertas de auditoría e informes programados por copropiedad, con `pg_try_advisory_lock` y auditoría `programador.*`.

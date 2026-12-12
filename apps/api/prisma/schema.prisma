@@ -123,6 +123,14 @@ model Condominio {
   tesTransferencias         TesTransferencia[]
   tesConciliaciones         TesConciliacion[]
   tesEventos                TesEvento[]
+  genPlantillas             GenPlantilla[]
+  genPlantillaVersiones     GenPlantillaVersion[]
+  genFirmas                 GenFirma[]
+  genDocumentos             GenDocumento[]
+  genDocumentoVersiones     GenDocumentoVersion[]
+  genExportaciones          GenExportacion[]
+  genEnvios                 GenEnvio[]
+  genEventos                GenEvento[]
   auditoria                 Auditoria[]
   auditoriaAlertas          AuditoriaAlerta[]
   auditoriaReglas           AuditoriaRegla[]
@@ -3265,4 +3273,184 @@ model TesEvento {
 
   @@index([condominioId, conciliacionId])
   @@map("tes_evento")
+}
+
+// ───────────────────────── REQ-019 · Generación de documentos ─────────────────────────
+
+model GenPlantilla {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  codigo       String   @db.VarChar(40)
+  nombre       String   @db.VarChar(160)
+  tipo         String   @db.VarChar(30)
+  descripcion  String?  @db.VarChar(500)
+  /// MODELO = instalada por el sistema (sin validación jurídica); PROPIA = creada por la copropiedad.
+  origen       String   @default("PROPIA") @db.VarChar(10)
+  activa       Boolean  @default(true)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio            @relation(fields: [condominioId], references: [id])
+  versiones  GenPlantillaVersion[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, codigo])
+  @@map("gen_plantilla")
+}
+
+/// Versión de una plantilla. El texto solo cambia mientras es BORRADOR (trigger); publicar la deja inmutable.
+model GenPlantillaVersion {
+  id           String    @id @default(uuid()) @db.Uuid
+  condominioId String    @map("condominio_id") @db.Uuid
+  plantillaId  String    @map("plantilla_id") @db.Uuid
+  numero       Int
+  asunto       String    @db.VarChar(300)
+  contenido    String    @db.VarChar(20000)
+  estado       String    @default("BORRADOR") @db.VarChar(10)
+  creadoPor    String    @map("creado_por") @db.Uuid
+  publicadaPor String?   @map("publicada_por") @db.Uuid
+  publicadaEn  DateTime? @map("publicada_en") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio     @relation(fields: [condominioId], references: [id])
+  plantilla  GenPlantilla   @relation(fields: [condominioId, plantillaId], references: [condominioId, id])
+  documentos GenDocumento[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, plantillaId, numero])
+  @@map("gen_plantilla_version")
+}
+
+/// Firma autorizada (imagen) de una persona; solo se estampa cuando esa misma persona aprueba un documento.
+model GenFirma {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  usuarioId    String   @map("usuario_id") @db.Uuid
+  nombre       String   @db.VarChar(160)
+  cargo        String   @db.VarChar(120)
+  imagenData   String   @map("imagen_data")
+  activa       Boolean  @default(true)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+
+  @@unique([condominioId, id])
+  @@index([condominioId, usuarioId, activa])
+  @@map("gen_firma")
+}
+
+model GenDocumento {
+  id                   String    @id @default(uuid()) @db.Uuid
+  condominioId         String    @map("condominio_id") @db.Uuid
+  consecutivo          Int
+  codigo               String    @db.VarChar(20)
+  tipo                 String    @db.VarChar(30)
+  titulo               String    @db.VarChar(240)
+  plantillaVersionId   String?   @map("plantilla_version_id") @db.Uuid
+  estado               String    @default("BORRADOR") @db.VarChar(12)
+  unidadId             String?   @map("unidad_id") @db.Uuid
+  propietarioId        String?   @map("propietario_id") @db.Uuid
+  pqrsCasoId           String?   @map("pqrs_caso_id") @db.Uuid
+  expedienteJuridicoId String?   @map("expediente_juridico_id") @db.Uuid
+  proveedorId          String?   @map("proveedor_id") @db.Uuid
+  contratoId           String?   @map("contrato_id") @db.Uuid
+  manuales             Json      @default("{}")
+  claveIdempotencia    String?   @map("clave_idempotencia") @db.VarChar(80)
+  creadoPor            String    @map("creado_por") @db.Uuid
+  aprobadoPor          String?   @map("aprobado_por") @db.Uuid
+  aprobadoEn           DateTime? @map("aprobado_en") @db.Timestamptz(3)
+  versionAprobada      Int?      @map("version_aprobada")
+  firmaId              String?   @map("firma_id") @db.Uuid
+  motivoDecision       String?   @map("motivo_decision") @db.VarChar(1000)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio       Condominio            @relation(fields: [condominioId], references: [id])
+  plantillaVersion GenPlantillaVersion?  @relation(fields: [condominioId, plantillaVersionId], references: [condominioId, id])
+  versiones        GenDocumentoVersion[]
+  exportaciones    GenExportacion[]
+  envios           GenEnvio[]
+  eventos          GenEvento[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, consecutivo])
+  @@unique([condominioId, claveIdempotencia])
+  @@index([condominioId, tipo, estado])
+  @@map("gen_documento")
+}
+
+/// Cada guardado crea una versión (solo inserción).
+model GenDocumentoVersion {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  documentoId  String   @map("documento_id") @db.Uuid
+  numero       Int
+  asunto       String   @db.VarChar(300)
+  contenido    String   @db.VarChar(40000)
+  origen       String   @db.VarChar(10)
+  pendientes   Json     @default("[]")
+  autorId      String   @map("autor_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio   @relation(fields: [condominioId], references: [id])
+  documento  GenDocumento @relation(fields: [condominioId, documentoId], references: [condominioId, id])
+
+  @@unique([condominioId, documentoId, numero])
+  @@map("gen_documento_version")
+}
+
+model GenExportacion {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  documentoId  String   @map("documento_id") @db.Uuid
+  version      Int
+  formato      String   @db.VarChar(5)
+  sha256       String   @db.VarChar(64)
+  usuarioId    String   @map("usuario_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio   @relation(fields: [condominioId], references: [id])
+  documento  GenDocumento @relation(fields: [condominioId, documentoId], references: [condominioId, id])
+
+  @@index([condominioId, documentoId])
+  @@map("gen_exportacion")
+}
+
+model GenEnvio {
+  id                 String    @id @default(uuid()) @db.Uuid
+  condominioId       String    @map("condominio_id") @db.Uuid
+  documentoId        String    @map("documento_id") @db.Uuid
+  version            Int
+  propietarioId      String?   @map("propietario_id") @db.Uuid
+  destinatarioNombre String?   @map("destinatario_nombre") @db.VarChar(180)
+  destinatarioCorreo String    @map("destinatario_correo") @db.VarChar(180)
+  estado             String    @default("PENDIENTE") @db.VarChar(10)
+  error              String?   @db.VarChar(300)
+  enviadoPor         String    @map("enviado_por") @db.Uuid
+  enviadoEn          DateTime? @map("enviado_en") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio   @relation(fields: [condominioId], references: [id])
+  documento  GenDocumento @relation(fields: [condominioId, documentoId], references: [condominioId, id])
+
+  @@unique([condominioId, documentoId, version, destinatarioCorreo])
+  @@map("gen_envio")
+}
+
+model GenEvento {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  documentoId  String   @map("documento_id") @db.Uuid
+  accion       String   @db.VarChar(30)
+  actorId      String   @map("actor_id") @db.Uuid
+  motivo       String?  @db.VarChar(1000)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio   @relation(fields: [condominioId], references: [id])
+  documento  GenDocumento @relation(fields: [condominioId, documentoId], references: [condominioId, id])
+
+  @@index([condominioId, documentoId])
+  @@map("gen_evento")
 }
