@@ -157,6 +157,17 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-MUL-6** Alta de copropiedad pide solo razón social, NIT y condominio; el resto de datos (dirección, representante, contacto) se completan luego en el perfil. Sin «estructura organizacional» propia más allá de roles/membresías.
 - **P-MUL-7** Sin recorrido E2E del perfil/panel; sin aceptación de ZULU ni aviso de privacidad (Ley 1581) para el consolidado.
 
+### REQ-018 · Conciliación bancaria y tesorería (implementado el 2026-12-11)
+
+- **P-TES-1** **Acceso**: solo ADMINISTRADOR y CONTADOR (área 02) por segregación de funciones; el ASISTENTE (que registra pagos) no ve la tesorería. Validar con ZULU si el Consejo o la Revisoría Fiscal deben consultar en solo lectura.
+- **P-TES-2** **Libros**: la contabilidad no existe como módulo. «Saldo según libros» = saldo inicial + movimientos bancarios conciliados con recaudos verificados, egresos ejecutados (REQ-011) o cruces manuales explicados. Cuando haya contabilidad se debe cruzar contra sus asientos.
+- **P-TES-3** **Cruce automático**: solo con un único candidato (mismo valor, ±5 días; la referencia desempata). Los recaudos no guardan cuenta destino; no hay forma de acotar por cuenta. Cruces 1 a 1 (sin pagos agrupados ni parciales).
+- **P-TES-4** **Formato de extracto**: columnas Fecha, Descripción, Referencia opcional y Valor (o Débito/Crédito), máx. 5.000 filas, el primer hoja. No hay plantillas por banco ni lectura de PDF/OFX; el mapeo de columnas es por nombre.
+- **P-TES-5** **Cierre**: reabrir un período cerrado exige motivo y `aprobar` (queda en la bitácora). No se exige que quien cierra sea distinto de quien aprueba. Validar con ZULU la política de reapertura.
+- **P-TES-6** **Transferencias**: se registran como intención entre cuentas propias; cada lado se cruza contra su movimiento bancario. No se valida que el saldo alcance.
+- **P-TES-7** **Disponibilidad**: saldo total de cuentas activas − gastos comprometidos aún no ejecutados (REQ-011); no considera pagos programados ni fondos de reserva restringidos.
+- **P-TES-8** No hay PDF de la conciliación (solo Excel de tesorería) ni envío automático de alertas por partidas envejecidas.
+
 ### REQ-021 · Portal de propietarios (implementado el 2026-12-11)
 
 - **P-POR-1** **Registro**: no hay autoregistro. La Administración da el acceso (`/portal-admin`) y la persona recibe una invitación por correo para definir su contraseña (decisión de seguridad: un registro abierto permitiría reclamar unidades ajenas). Validar con ZULU si desean autoregistro con verificación de documento.

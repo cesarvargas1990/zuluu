@@ -43,6 +43,7 @@ import { Pqrs } from '@/paginas/Pqrs';
 import { PqrsCaso } from '@/paginas/PqrsCaso';
 import { Restablecer } from '@/paginas/Restablecer';
 import { Reservas } from '@/paginas/Reservas';
+import { Tesoreria } from '@/paginas/Tesoreria';
 import { ReservaDetalle } from '@/paginas/ReservaDetalle';
 import { Reglamento } from '@/paginas/Reglamento';
 import { ReglamentoCaso } from '@/paginas/ReglamentoCaso';
@@ -208,6 +209,7 @@ export const rutas: RouteObject[] = [
               </RequiereRol>
             ),
           },
+          { path: '/tesoreria', element: <RequiereRol roles={['ADMINISTRADOR', 'CONTADOR']}><Tesoreria /></RequiereRol> },
           { path: '/reservas', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><Reservas /></RequiereRol> },
           { path: '/reservas/:reservaId', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReservaDetalle /></RequiereRol> },
           { path: '/reglamento', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><Reglamento /></RequiereRol> },

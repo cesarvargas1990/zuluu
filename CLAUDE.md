@@ -166,6 +166,16 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Conservación: solo configurable (mínimo 60 meses, supuesto; por defecto 120); **no hay depuración**.
 - Pruebas: `test/auditoria.int.spec.ts`; reglas puras en `packages/shared/src/auditoria-clasificacion.spec.ts`.
 
+## Conciliación bancaria y tesorería (REQ-018, implementado el 2026-12-11)
+
+- API `apps/api/src/tesoreria/` (`/api/v1/tesoreria`), web `/tesoreria`; área de permisos **02**, pero **solo ADMINISTRADOR y CONTADOR** (`@RequiereCondominio({ roles })`). Brechas `P-TES-*` en `docs/PENDIENTES-GENERAL.md`.
+- Tablas RLS `tes_*`: `tes_cuenta` (solo últimos 4 dígitos del número), `tes_extracto` + `tes_movimiento` (solo inserción; valor con signo, huella SHA-256 única por cuenta para detectar duplicados), `tes_vinculo` (cruce con RECAUDO/GASTO/TRANSFERENCIA/MANUAL; se deshace marcándolo, nunca se borra), `tes_partida` (`PP-0001`), `tes_transferencia` (idempotente), `tes_conciliacion` (BORRADOR→EN_REVISION→APROBADA→CERRADA) y `tes_evento`.
+- **El saldo nunca se guarda**: saldo banco = saldo inicial + Σ movimientos; saldo libros = banco − movimientos sin cruce activo. Importar valida el cuadre (saldo inicial + Σ = saldo final) y reporta filas con error sin rellenar. Los archivos CSV se decodifican como UTF-8 (si no, XLSX corrompe las tildes de los encabezados).
+- Cruce automático solo con candidato único (`sugerirCruce`, mismo valor ±5 días; la referencia desempata). Un recaudo/egreso solo puede estar cruzado una vez. Las mutaciones serializan con `FOR UPDATE` de la **cuenta** (los movimientos no tienen UPDATE para `zulu_app`).
+- Enviar exige extracto cuadrado y ningún movimiento sin cruce ni partida; aprobar exige otra persona («No puede aprobar su propia conciliación»); un trigger rechaza movimientos y transferencias en un período CERRADO («Período cerrado») y el servicio bloquea cruces, partidas e importaciones también en revisión/aprobada.
+- Permisos: `leer` consulta · `crear` cuentas, extractos, cruces y partidas · `editar` transferencias, resolver partidas, enviar a revisión · `aprobar` aprobar/devolver/cerrar/reabrir y deshacer cruces · `exportar` Excel. Auditoría `tesoreria.*` (módulo TESORERIA en la clasificación).
+- Pruebas: `src/tesoreria/tesoreria.reglas.spec.ts`, `test/tesoreria.int.spec.ts`, `src/paginas/Tesoreria.test.tsx`.
+
 ## Múltiples condominios (REQ-022, implementado el 2026-12-11)
 
 - API `apps/api/src/multicondominio/` (`/api/v1/multicondominio`), web `/copropiedad` (perfil) y `/panel-copropiedades`. Brechas `P-MUL-*` en `docs/PENDIENTES-GENERAL.md`. El aislamiento ya existía (RLS, membresías, `X-Condominio-Id`); esto agrega perfil, identidad visual, estado y panel.

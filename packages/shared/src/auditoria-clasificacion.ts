@@ -67,6 +67,8 @@ const MODULO_POR_PREFIJO: Record<string, ModuloAuditoria> = {
   reserva: 'RESERVAS',
   reservas: 'RESERVAS',
   res: 'RESERVAS',
+  tesoreria: 'TESORERIA',
+  tes: 'TESORERIA',
   reglamento: 'REGLAMENTO',
   reg: 'REGLAMENTO',
   auditoria: 'AUDITORIA',

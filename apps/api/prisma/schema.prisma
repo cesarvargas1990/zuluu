@@ -115,6 +115,14 @@ model Condominio {
   portalAccesos             PortalAcceso[]
   portalComunicados         PortalComunicado[]
   portalVisitantes          PortalVisitante[]
+  tesCuentas                TesCuenta[]
+  tesExtractos              TesExtracto[]
+  tesMovimientos            TesMovimiento[]
+  tesVinculos               TesVinculo[]
+  tesPartidas               TesPartida[]
+  tesTransferencias         TesTransferencia[]
+  tesConciliaciones         TesConciliacion[]
+  tesEventos                TesEvento[]
   auditoria                 Auditoria[]
   auditoriaAlertas          AuditoriaAlerta[]
   auditoriaReglas           AuditoriaRegla[]
@@ -3056,4 +3064,205 @@ model PortalVisitante {
   @@index([condominioId, unidadId, fechaVisita])
   @@index([condominioId, solicitanteId])
   @@map("portal_visitante")
+}
+
+// ───────────────────────── REQ-018 · Conciliación bancaria y tesorería ─────────────────────────
+
+/// Cuenta bancaria o caja de la copropiedad. Solo se guardan los últimos 4 dígitos del número.
+model TesCuenta {
+  id                String   @id @default(uuid()) @db.Uuid
+  condominioId      String   @map("condominio_id") @db.Uuid
+  codigo            String   @db.VarChar(30)
+  nombre            String   @db.VarChar(120)
+  banco             String?  @db.VarChar(120)
+  tipo              String   @db.VarChar(20)
+  ultimosDigitos    String?  @map("ultimos_digitos") @db.VarChar(4)
+  saldoInicial      Decimal  @default(0) @map("saldo_inicial") @db.Decimal(18, 2)
+  fechaSaldoInicial DateTime @map("fecha_saldo_inicial") @db.Date
+  activa            Boolean  @default(true)
+  creadoPor         String   @map("creado_por") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio     Condominio         @relation(fields: [condominioId], references: [id])
+  extractos      TesExtracto[]
+  movimientos    TesMovimiento[]
+  conciliaciones TesConciliacion[]
+  origenes       TesTransferencia[] @relation("TransferenciaOrigen")
+  destinos       TesTransferencia[] @relation("TransferenciaDestino")
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, codigo])
+  @@map("tes_cuenta")
+}
+
+model TesExtracto {
+  id              String   @id @default(uuid()) @db.Uuid
+  condominioId    String   @map("condominio_id") @db.Uuid
+  cuentaId        String   @map("cuenta_id") @db.Uuid
+  periodo         String   @db.VarChar(7)
+  nombreArchivo   String   @map("nombre_archivo") @db.VarChar(200)
+  archivoHash     String   @map("archivo_hash") @db.VarChar(64)
+  saldoInicial    Decimal  @map("saldo_inicial") @db.Decimal(18, 2)
+  saldoFinal      Decimal  @map("saldo_final") @db.Decimal(18, 2)
+  filasLeidas     Int      @map("filas_leidas")
+  filasImportadas Int      @map("filas_importadas")
+  filasDuplicadas Int      @map("filas_duplicadas")
+  filasConError   Int      @map("filas_con_error")
+  creadoPor       String   @map("creado_por") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio  Condominio      @relation(fields: [condominioId], references: [id])
+  cuenta      TesCuenta       @relation(fields: [condominioId, cuentaId], references: [condominioId, id])
+  movimientos TesMovimiento[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, cuentaId, archivoHash])
+  @@index([condominioId, cuentaId, periodo])
+  @@map("tes_extracto")
+}
+
+/// Movimiento del extracto: valor con signo (+ crédito/ingreso, − débito/egreso). Solo inserción.
+model TesMovimiento {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  cuentaId     String   @map("cuenta_id") @db.Uuid
+  extractoId   String   @map("extracto_id") @db.Uuid
+  fecha        DateTime @db.Date
+  descripcion  String   @db.VarChar(300)
+  referencia   String?  @db.VarChar(80)
+  valor        Decimal  @db.Decimal(18, 2)
+  huella       String   @db.VarChar(64)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio   @relation(fields: [condominioId], references: [id])
+  cuenta     TesCuenta    @relation(fields: [condominioId, cuentaId], references: [condominioId, id])
+  extracto   TesExtracto  @relation(fields: [condominioId, extractoId], references: [condominioId, id])
+  vinculos   TesVinculo[]
+  partidas   TesPartida[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, cuentaId, huella])
+  @@index([condominioId, cuentaId, fecha])
+  @@map("tes_movimiento")
+}
+
+/// Cruce de un movimiento bancario con un recaudo, un egreso o un registro manual. Se deshace marcándolo, nunca se borra.
+model TesVinculo {
+  id             String    @id @default(uuid()) @db.Uuid
+  condominioId   String    @map("condominio_id") @db.Uuid
+  movimientoId   String    @map("movimiento_id") @db.Uuid
+  tipoOrigen     String    @map("tipo_origen") @db.VarChar(20)
+  origenId       String?   @map("origen_id") @db.Uuid
+  valor          Decimal   @db.Decimal(18, 2)
+  nota           String?   @db.VarChar(500)
+  automatico     Boolean   @default(false)
+  activo         Boolean   @default(true)
+  creadoPor      String    @map("creado_por") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deshechoPor    String?   @map("deshecho_por") @db.Uuid
+  deshechoEn     DateTime? @map("deshecho_en") @db.Timestamptz(3)
+  motivoDeshecho String?   @map("motivo_deshecho") @db.VarChar(500)
+
+  condominio Condominio    @relation(fields: [condominioId], references: [id])
+  movimiento TesMovimiento @relation(fields: [condominioId, movimientoId], references: [condominioId, id])
+
+  @@unique([condominioId, id])
+  @@index([condominioId, movimientoId, activo])
+  @@index([condominioId, tipoOrigen, origenId])
+  @@map("tes_vinculo")
+}
+
+model TesPartida {
+  id           String    @id @default(uuid()) @db.Uuid
+  condominioId String    @map("condominio_id") @db.Uuid
+  consecutivo  Int
+  cuentaId     String    @map("cuenta_id") @db.Uuid
+  movimientoId String?   @map("movimiento_id") @db.Uuid
+  tipo         String    @db.VarChar(40)
+  descripcion  String    @db.VarChar(500)
+  valor        Decimal   @db.Decimal(18, 2)
+  fecha        DateTime  @db.Date
+  estado       String    @default("ABIERTA") @db.VarChar(12)
+  resolucion   String?   @db.VarChar(1000)
+  resueltoPor  String?   @map("resuelto_por") @db.Uuid
+  resueltoEn   DateTime? @map("resuelto_en") @db.Timestamptz(3)
+  creadoPor    String    @map("creado_por") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio Condominio     @relation(fields: [condominioId], references: [id])
+  movimiento TesMovimiento? @relation(fields: [condominioId, movimientoId], references: [condominioId, id])
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, consecutivo])
+  @@index([condominioId, cuentaId, estado])
+  @@map("tes_partida")
+}
+
+model TesTransferencia {
+  id                String   @id @default(uuid()) @db.Uuid
+  condominioId      String   @map("condominio_id") @db.Uuid
+  cuentaOrigenId    String   @map("cuenta_origen_id") @db.Uuid
+  cuentaDestinoId   String   @map("cuenta_destino_id") @db.Uuid
+  valor             Decimal  @db.Decimal(18, 2)
+  fecha             DateTime @db.Date
+  referencia        String?  @db.VarChar(80)
+  motivo            String?  @db.VarChar(500)
+  claveIdempotencia String?  @map("clave_idempotencia") @db.VarChar(80)
+  creadoPor         String   @map("creado_por") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio    Condominio @relation(fields: [condominioId], references: [id])
+  cuentaOrigen  TesCuenta  @relation("TransferenciaOrigen", fields: [condominioId, cuentaOrigenId], references: [condominioId, id])
+  cuentaDestino TesCuenta  @relation("TransferenciaDestino", fields: [condominioId, cuentaDestinoId], references: [condominioId, id])
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, claveIdempotencia])
+  @@index([condominioId, fecha])
+  @@map("tes_transferencia")
+}
+
+/// Conciliación de una cuenta en un período (AAAA-MM): BORRADOR → EN_REVISION → APROBADA → CERRADA.
+model TesConciliacion {
+  id               String    @id @default(uuid()) @db.Uuid
+  condominioId     String    @map("condominio_id") @db.Uuid
+  cuentaId         String    @map("cuenta_id") @db.Uuid
+  periodo          String    @db.VarChar(7)
+  estado           String    @default("BORRADOR") @db.VarChar(12)
+  saldoBanco       Decimal?  @map("saldo_banco") @db.Decimal(18, 2)
+  saldoLibros      Decimal?  @map("saldo_libros") @db.Decimal(18, 2)
+  preparadoPor     String?   @map("preparado_por") @db.Uuid
+  preparadoEn      DateTime? @map("preparado_en") @db.Timestamptz(3)
+  aprobadoPor      String?   @map("aprobado_por") @db.Uuid
+  aprobadoEn       DateTime? @map("aprobado_en") @db.Timestamptz(3)
+  cerradoPor       String?   @map("cerrado_por") @db.Uuid
+  cerradoEn        DateTime? @map("cerrado_en") @db.Timestamptz(3)
+  motivoDevolucion String?   @map("motivo_devolucion") @db.VarChar(1000)
+  creadoPor        String    @map("creado_por") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio  @relation(fields: [condominioId], references: [id])
+  cuenta     TesCuenta   @relation(fields: [condominioId, cuentaId], references: [condominioId, id])
+  eventos    TesEvento[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, cuentaId, periodo])
+  @@map("tes_conciliacion")
+}
+
+model TesEvento {
+  id             String   @id @default(uuid()) @db.Uuid
+  condominioId   String   @map("condominio_id") @db.Uuid
+  conciliacionId String   @map("conciliacion_id") @db.Uuid
+  accion         String   @db.VarChar(30)
+  actorId        String   @map("actor_id") @db.Uuid
+  motivo         String?  @db.VarChar(1000)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  condominio   Condominio      @relation(fields: [condominioId], references: [id])
+  conciliacion TesConciliacion @relation(fields: [condominioId, conciliacionId], references: [condominioId, id])
+
+  @@index([condominioId, conciliacionId])
+  @@map("tes_evento")
 }
