@@ -96,6 +96,17 @@ model Condominio {
   nit         String   @unique
   grupoId     String?  @map("grupo_id") @db.Uuid
   config      Json     @default("{}")
+  estado            String    @default("ACTIVO")
+  direccion         String?
+  ciudad            String?
+  representanteLegal String?  @map("representante_legal")
+  telefono          String?
+  correoContacto    String?   @map("correo_contacto")
+  colorPrimario     String?   @map("color_primario")
+  logoData          String?   @map("logo_data")
+  membrete          String?
+  inactivadoEn      DateTime? @map("inactivado_en") @db.Timestamptz(3)
+  inactivadoMotivo  String?   @map("inactivado_motivo")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 

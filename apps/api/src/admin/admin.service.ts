@@ -24,6 +24,12 @@ interface FilaCondominio {
   created_at: Date;
   grupo_id: string | null;
   grupo_nombre: string | null;
+  estado: string;
+  direccion: string | null;
+  ciudad: string | null;
+  representante_legal: string | null;
+  telefono: string | null;
+  correo_contacto: string | null;
 }
 interface FilaMembresia {
   membresia_id: string;
@@ -68,6 +74,12 @@ export class AdminService {
       creadoEn: c.created_at,
       grupoId: c.grupo_id,
       grupoNombre: c.grupo_nombre,
+      estado: c.estado,
+      direccion: c.direccion,
+      ciudad: c.ciudad,
+      representanteLegal: c.representante_legal,
+      telefono: c.telefono,
+      correoContacto: c.correo_contacto,
     }));
   }
 

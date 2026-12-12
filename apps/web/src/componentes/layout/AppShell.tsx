@@ -87,7 +87,7 @@ export function AppShell() {
             <i className="bi bi-layout-sidebar fs-5" aria-hidden="true" />
           </button>
 
-          {yo.condominios.length > 1 ? (
+          {yo.condominios.filter((c) => c.estado !== 'INACTIVO').length > 1 ? (
             <div className="d-flex align-items-center gap-2 min-w-0">
               <i className="bi bi-buildings text-body-secondary" aria-hidden="true" />
               <Combo
@@ -97,7 +97,7 @@ export function AppShell() {
                 value={condominioActivo?.condominioId ?? ''}
                 onChange={(e) => elegirCondominio(e.target.value)}
               >
-                {yo.condominios.map((c) => (
+                {yo.condominios.filter((c) => c.estado !== 'INACTIVO').map((c) => (
                   <option key={c.condominioId} value={c.condominioId}>
                     {c.grupoNombre ? `${c.grupoNombre} · ${c.razonSocial}` : c.razonSocial}
                   </option>
@@ -107,7 +107,11 @@ export function AppShell() {
           ) : (
             condominioActivo && (
               <span className="d-none d-sm-inline-flex align-items-center gap-2 text-body-secondary">
-                <i className="bi bi-buildings" aria-hidden="true" />
+                {condominioActivo.logoData ? (
+                  <img src={condominioActivo.logoData} alt="" style={{ maxHeight: 24, maxWidth: 64 }} />
+                ) : (
+                  <i className="bi bi-buildings" aria-hidden="true" />
+                )}
                 {condominioActivo.razonSocial}
               </span>
             )

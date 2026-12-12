@@ -166,6 +166,15 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Conservación: solo configurable (mínimo 60 meses, supuesto; por defecto 120); **no hay depuración**.
 - Pruebas: `test/auditoria.int.spec.ts`; reglas puras en `packages/shared/src/auditoria-clasificacion.spec.ts`.
 
+## Múltiples condominios (REQ-022, implementado el 2026-12-11)
+
+- API `apps/api/src/multicondominio/` (`/api/v1/multicondominio`), web `/copropiedad` (perfil) y `/panel-copropiedades`. Brechas `P-MUL-*` en `docs/PENDIENTES-GENERAL.md`. El aislamiento ya existía (RLS, membresías, `X-Condominio-Id`); esto agrega perfil, identidad visual, estado y panel.
+- `condominio` tiene `estado` (ACTIVO/INACTIVO), dirección, ciudad, representante, teléfono, correo, `color_primario`, `logo_data` (data URL ≤150 KB) y `membrete`. **Nunca se borra: se inactiva** (`PATCH /admin/condominios/:id/estado`, solo superadmin, motivo obligatorio). `CondominioGuard` responde 403 «La copropiedad está inactiva» (el superadmin sigue gestionando desde `/admin`).
+- Perfil: `GET /multicondominio/perfil` (cualquier miembro) · `PATCH` solo ADMINISTRADOR; superadmin `PATCH /admin/condominios/:id/perfil`. La auditoría (`condominio.perfil_actualizado`, `condominio.inactivado`, `condominio.reactivado`) **no guarda el logo**, solo `tieneLogo`.
+- Panel `GET /multicondominio/panel` (sin `X-Condominio-Id`): recorre las membresías del usuario y consulta cada copropiedad con su propio `withTenant`; cada indicador respeta `evaluarPermiso` y es `null` (se muestra «—») si no tiene acceso, nunca cero. El consolidado suma solo lo calculado; las inactivas no aportan.
+- `/auth/yo` devuelve `estado`, `logoData` y `colorPrimario` por copropiedad; el encabezado oculta las inactivas y `/elegir-condominio` las muestra deshabilitadas. Las funciones `app_condominios()` y `app_membresias_de_usuario()` se ampliaron con esos campos.
+- Pruebas: `test/multicondominio.int.spec.ts` y `src/paginas/Multicondominio.test.tsx`.
+
 ## Scheduler de alertas (P-GEN-5, implementado el 2026-12-06)
 
 - `apps/api/src/programador/`: intervalo en proceso, **desactivado por defecto** (`SCHEDULER_ACTIVO=true`, `SCHEDULER_INTERVALO_MIN`, en producción `ZULU_SCHEDULER_*` en `~/zuluu/.env`). Ejecuta alertas de contratos, tareas, mantenimiento, recordatorios de reservas, alertas de auditoría e informes programados por copropiedad, con `pg_try_advisory_lock` y auditoría `programador.*`.

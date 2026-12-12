@@ -8,6 +8,12 @@ export interface CondominioAdmin {
   creadoEn: string;
   grupoId?: string | null;
   grupoNombre?: string | null;
+  estado?: 'ACTIVO' | 'INACTIVO';
+  direccion?: string | null;
+  ciudad?: string | null;
+  representanteLegal?: string | null;
+  telefono?: string | null;
+  correoContacto?: string | null;
 }
 
 /** "Condominio" en pantalla: agrupa varias copropiedades. */
@@ -69,6 +75,11 @@ export const adminApi = {
   condominios: () => api<CondominioAdmin[]>('/admin/condominios'),
   crearCondominio: (datos: { razonSocial: string; nit: string; grupoId?: string | null }) =>
     api<CondominioAdmin>('/admin/condominios', { metodo: 'POST', cuerpo: datos }),
+  cambiarEstadoCopropiedad: (id: string, activo: boolean, motivo?: string) =>
+    api<{ id: string; estado: 'ACTIVO' | 'INACTIVO' }>(`/admin/condominios/${id}/estado`, {
+      metodo: 'PATCH',
+      cuerpo: { activo, motivo },
+    }),
   grupos: () => api<GrupoAdmin[]>('/admin/grupos'),
   crearGrupo: (nombre: string) =>
     api<GrupoAdmin>('/admin/grupos', { metodo: 'POST', cuerpo: { nombre } }),

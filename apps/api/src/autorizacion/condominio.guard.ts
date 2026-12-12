@@ -45,9 +45,10 @@ export class CondominioGuard implements CanActivate {
       throw new BadRequestException('Falta o es inválido el encabezado X-Condominio-Id.');
     }
     const c = contexto.actual();
-    const membresias = await this.prisma.withTenant(condominioId, (tx) =>
-      tx.membresia.findMany({ where: { usuarioId: req.auth.sub, activo: true } }),
-    );
+    const { membresias, estado } = await this.prisma.withTenant(condominioId, async (tx) => ({
+      membresias: await tx.membresia.findMany({ where: { usuarioId: req.auth.sub, activo: true } }),
+      estado: (await tx.condominio.findUnique({ where: { id: condominioId }, select: { estado: true } }))?.estado,
+    }));
 
     if (membresias.length > 0) {
       Object.assign(c, {
@@ -60,6 +61,11 @@ export class CondominioGuard implements CanActivate {
       if (!meta?.gestion) await this.exigirAccesoExcepcional(condominioId, req.auth.sub);
     } else {
       throw new NotFoundException('Recurso no encontrado.');
+    }
+
+    // Una copropiedad inactiva conserva su historia pero no opera; el superadmin la gestiona desde /admin.
+    if (estado === 'INACTIVO' && !meta?.gestion && !req.auth.sa) {
+      throw new ForbiddenException('La copropiedad está inactiva.');
     }
 
     const rolNoPermitido =

@@ -147,6 +147,16 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-AUD-9** Exportación limitada a los 20.000 eventos más recientes del filtro; sin firma del informe ni sellado de tiempo.
 - **P-AUD-10** Sin recorrido E2E ni verificación en producción; sin aceptación de ZULU.
 
+### REQ-022 · Administración de múltiples condominios (implementado el 2026-12-11)
+
+- **P-MUL-1** Ya existían aislamiento RLS, membresías múltiples, roles y permisos por copropiedad, cambio de copropiedad sin cerrar sesión, agrupador y consola de superadmin; REQ-022 agrega perfil, identidad visual, inactivación y panel consolidado.
+- **P-MUL-2** El logo y el membrete se guardan y se muestran en el encabezado y el panel, pero **aún no se aplican a los PDF/Excel e informes** de cada módulo (requiere tocar cada generador).
+- **P-MUL-3** El panel consolidado solo trae 4 indicadores operativos (unidades, PQRS abiertas, tareas vencidas, órdenes abiertas). Los **informes financieros consolidados** entre copropiedades no existen: hoy cada informe (REQ-015) es de una copropiedad. Definir con ZULU qué usuario los ve y con qué cifras (independencia contable).
+- **P-MUL-4** Inactivar solo lo hace el superadmin (no el administrador de la copropiedad) y bloquea a todos sus usuarios con «La copropiedad está inactiva»; los procesos automáticos del programador siguen enumerando copropiedades inactivas (revisar si deben omitirlas).
+- **P-MUL-5** Parámetros de negocio «por copropiedad» (cuotas, intereses, calendarios, horarios, plantillas, flujos de aprobación) viven en cada módulo, no en una pantalla única; no hay un tablero central de parametrización.
+- **P-MUL-6** Alta de copropiedad pide solo razón social, NIT y condominio; el resto de datos (dirección, representante, contacto) se completan luego en el perfil. Sin «estructura organizacional» propia más allá de roles/membresías.
+- **P-MUL-7** Sin recorrido E2E del perfil/panel; sin aceptación de ZULU ni aviso de privacidad (Ley 1581) para el consolidado.
+
 ## 3. Orden sugerido para cerrar deuda
 
 1. **P-GEN-3** recorridos autenticados + segundo condominio (desbloquea 5 aceptaciones).

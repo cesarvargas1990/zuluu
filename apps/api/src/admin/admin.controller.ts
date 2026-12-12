@@ -12,6 +12,8 @@ import {
 import { ROLES } from '@zulu/shared';
 import { z } from 'zod';
 import { ZodPipe } from '../common/zod.pipe';
+import { estadoCopropiedadDto, perfilDto } from '../multicondominio/multicondominio.reglas';
+import { MulticondominioService } from '../multicondominio/multicondominio.service';
 import { AdminService } from './admin.service';
 import { SuperadminGuard } from './superadmin.guard';
 
@@ -50,7 +52,10 @@ const modificarMembresia = z
 @Controller('admin')
 @UseGuards(SuperadminGuard)
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly multi: MulticondominioService,
+  ) {}
 
   @Get('parametros')
   parametros() {
@@ -107,6 +112,22 @@ export class AdminController {
   @Post('condominios')
   crearCondominio(@Body(new ZodPipe(crearCondominio)) body: z.infer<typeof crearCondominio>) {
     return this.admin.crearCondominio(body);
+  }
+
+  @Patch('condominios/:id/perfil')
+  actualizarPerfilCopropiedad(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(perfilDto)) body: z.infer<typeof perfilDto>,
+  ) {
+    return this.multi.actualizarPerfilComoSuperadmin(id, body);
+  }
+
+  @Patch('condominios/:id/estado')
+  cambiarEstadoCopropiedad(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(estadoCopropiedadDto)) body: z.infer<typeof estadoCopropiedadDto>,
+  ) {
+    return this.multi.cambiarEstado(id, body.activo, body.motivo);
   }
 
   @Get('usuarios')

@@ -12,6 +12,7 @@ interface Copropiedad {
   id: string;
   razonSocial: string;
   roles: Rol[];
+  inactiva: boolean;
 }
 
 /** Tras iniciar sesión: copropiedades con las que la persona puede trabajar, agrupadas por condominio. */
@@ -31,6 +32,7 @@ export function ElegirCondominio() {
       id: c.condominioId,
       razonSocial: c.razonSocial,
       roles: [],
+      inactiva: c.estado === 'INACTIVO',
     };
     cop.roles.push(c.rol);
     copropiedades.set(c.condominioId, cop);
@@ -71,13 +73,16 @@ export function ElegirCondominio() {
                     key={c.id}
                     type="button"
                     className="list-group-item list-group-item-action d-flex align-items-center gap-3"
+                    disabled={c.inactiva}
                     onClick={() => elegir(c.id)}
                   >
                     <i className="bi bi-buildings fs-4" aria-hidden="true" />
                     <span className="flex-grow-1 text-start">
                       <span className="d-block fw-semibold">{c.razonSocial}</span>
                       <span className="d-block small opacity-75">
-                        {c.roles.map((r) => NOMBRE_ROL[r]).join(' · ')}
+                        {c.inactiva
+                          ? 'Copropiedad inactiva: consulte con ZULU'
+                          : c.roles.map((r) => NOMBRE_ROL[r]).join(' · ')}
                       </span>
                     </span>
                     <i className="bi bi-chevron-right" aria-hidden="true" />

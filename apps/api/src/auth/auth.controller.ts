@@ -116,6 +116,9 @@ export class AuthController {
         rol: m.rol,
         grupoId: m.grupo_id,
         grupoNombre: m.grupo_nombre,
+        estado: m.estado,
+        logoData: m.logo_data,
+        colorPrimario: m.color_primario,
       })),
     };
   }

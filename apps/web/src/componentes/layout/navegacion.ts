@@ -17,7 +17,14 @@ export interface SeccionMenu {
 
 /** Menú lateral. Los módulos M01–M10 se agregan aquí a medida que se construyan. */
 export const MENU: SeccionMenu[] = [
-  { titulo: 'General', items: [{ ruta: '/', texto: 'Inicio', icono: 'bi-speedometer2' }] },
+  {
+    titulo: 'General',
+    items: [
+      { ruta: '/', texto: 'Inicio', icono: 'bi-speedometer2' },
+      { ruta: '/panel-copropiedades', texto: 'Panel de copropiedades', icono: 'bi-grid-1x2' },
+      { ruta: '/copropiedad', texto: 'Perfil de la copropiedad', icono: 'bi-building-gear' },
+    ],
+  },
   {
     titulo: 'Gestión de la copropiedad',
     items: [

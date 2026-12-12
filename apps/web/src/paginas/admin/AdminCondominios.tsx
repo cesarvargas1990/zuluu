@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import Card from 'react-bootstrap/Card';
+import Modal from 'react-bootstrap/Modal';
 import Col from 'react-bootstrap/Col';
 import Form from 'react-bootstrap/Form';
 import Row from 'react-bootstrap/Row';
@@ -10,7 +11,7 @@ import { adminApi, type CondominioAdmin, type GrupoAdmin } from '@/api/admin';
 import { ErrorApi } from '@/api/cliente';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
-import { Alerta, Boton, Campo, Selector, Tarjeta } from '@/componentes/ui';
+import { Alerta, Boton, Campo, Etiqueta, Selector, Tarjeta } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
 
 const fecha = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' });
@@ -23,6 +24,16 @@ export function AdminCondominios() {
   const [creando, setCreando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [errorAsignar, setErrorAsignar] = useState<string | null>(null);
+  const [inactivando, setInactivando] = useState<CondominioAdmin | null>(null);
+  const reactivar = useMutation({
+    mutationFn: (id: string) => adminApi.cambiarEstadoCopropiedad(id, true),
+    onSuccess: () => {
+      setErrorAsignar(null);
+      void qc.invalidateQueries({ queryKey: ['admin', 'condominios'] });
+    },
+    onError: (err) =>
+      setErrorAsignar(err instanceof ErrorApi ? err.message : 'No se pudo reactivar la copropiedad.'),
+  });
   const asignar = useMutation({
     mutationFn: (v: { id: string; grupoId: string | null }) =>
       adminApi.asignarGrupo(v.id, v.grupoId),
@@ -104,8 +115,10 @@ export function AdminCondominios() {
                 </th>
                 <th scope="col">NIT</th>
                 <th scope="col">Condominio</th>
-                <th scope="col" className="pe-4">
-                  Creado
+                <th scope="col">Estado</th>
+                <th scope="col">Creado</th>
+                <th scope="col" className="pe-4 text-end">
+                  <span className="visually-hidden">Acciones</span>
                 </th>
               </tr>
             </thead>
@@ -132,14 +145,109 @@ export function AdminCondominios() {
                       ))}
                     </Combo>
                   </td>
-                  <td className="pe-4 text-body-secondary">{fecha.format(new Date(c.creadoEn))}</td>
+                  <td>
+                    <Etiqueta tono={c.estado === 'INACTIVO' ? 'aviso' : 'ok'}>
+                      {c.estado === 'INACTIVO' ? 'Inactiva' : 'Activa'}
+                    </Etiqueta>
+                  </td>
+                  <td className="text-body-secondary">{fecha.format(new Date(c.creadoEn))}</td>
+                  <td className="pe-4 text-end">
+                    {c.estado === 'INACTIVO' ? (
+                      <Boton
+                        variante="secundario"
+                        disabled={reactivar.isPending}
+                        aria-label={`Reactivar ${c.razonSocial}`}
+                        onClick={() => reactivar.mutate(c.id)}
+                      >
+                        Reactivar
+                      </Boton>
+                    ) : (
+                      <Boton
+                        variante="secundario"
+                        aria-label={`Inactivar ${c.razonSocial}`}
+                        onClick={() => setInactivando(c)}
+                      >
+                        Inactivar
+                      </Boton>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </Table>
         </Card>
       )}
+      {inactivando && (
+        <DialogoInactivar
+          copropiedad={inactivando}
+          onCerrar={() => setInactivando(null)}
+          onListo={() => {
+            setInactivando(null);
+            void qc.invalidateQueries({ queryKey: ['admin', 'condominios'] });
+          }}
+        />
+      )}
     </>
+  );
+}
+
+function DialogoInactivar({
+  copropiedad,
+  onCerrar,
+  onListo,
+}: {
+  copropiedad: CondominioAdmin;
+  onCerrar: () => void;
+  onListo: () => void;
+}) {
+  const [motivo, setMotivo] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const inactivar = useMutation({
+    mutationFn: () => adminApi.cambiarEstadoCopropiedad(copropiedad.id, false, motivo.trim()),
+    onSuccess: onListo,
+    onError: (err) =>
+      setError(err instanceof ErrorApi ? err.message : 'No se pudo inactivar la copropiedad.'),
+  });
+  return (
+    <Modal show onHide={onCerrar} centered>
+      <Form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setError(null);
+          if (motivo.trim().length < 5) {
+            setError('Escriba el motivo de la inactivación.');
+            return;
+          }
+          inactivar.mutate();
+        }}
+        noValidate
+      >
+        <Modal.Header closeButton>
+          <Modal.Title as="h2" className="h5">
+            Inactivar {copropiedad.razonSocial}
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p>
+            La copropiedad dejará de operar y sus usuarios no podrán entrar a ella. Su información
+            histórica se conserva y puede reactivarla cuando quiera.
+          </p>
+          {error && <Alerta tono="error" className="mb-3">{error}</Alerta>}
+          <Form.Group controlId="motivo-inactivar">
+            <Form.Label>Motivo</Form.Label>
+            <Form.Control as="textarea" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          </Form.Group>
+        </Modal.Body>
+        <Modal.Footer>
+          <Boton variante="secundario" type="button" onClick={onCerrar}>
+            Cancelar
+          </Boton>
+          <Boton type="submit" cargando={inactivar.isPending}>
+            Inactivar copropiedad
+          </Boton>
+        </Modal.Footer>
+      </Form>
+    </Modal>
   );
 }
 

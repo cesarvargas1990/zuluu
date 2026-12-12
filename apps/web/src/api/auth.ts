@@ -8,6 +8,10 @@ export interface CondominioDeUsuario {
   /** Condominio (agrupador) al que pertenece la copropiedad; null si aún no está agrupada. */
   grupoId?: string | null;
   grupoNombre?: string | null;
+  /** ACTIVO u INACTIVO (una copropiedad inactiva conserva su historia pero no opera). */
+  estado?: 'ACTIVO' | 'INACTIVO';
+  logoData?: string | null;
+  colorPrimario?: string | null;
 }
 
 export interface Yo {
