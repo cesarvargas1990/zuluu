@@ -156,7 +156,7 @@ describe('REQ-015 · informe financiero (CA-02)', () => {
     const anio = Number(hoy().slice(0, 4));
     const p = await e.owner.presupuesto.create({ data: { condominioId: A, vigencia: anio, nombre: 'Presupuesto prueba', estado: 'APROBADO', aprobadoPor: admin.id, aprobadoEn: new Date(), creadoPor: admin.id } });
     await e.owner.presupuestoRubro.create({ data: { condominioId: A, presupuestoId: p.id, codigo: 'R1', nombre: 'Rubro en cero', inicial: '0', creadoPor: admin.id } });
-    const d = await detalle((await informe('FINANCIERO', contador, { secciones: ['presupuesto', 'gastos'] })).id, contador);
+    const d = await detalle((await informe('FINANCIERO', contador, { secciones: ['presupuesto', 'gastos'], inicio: `${anio}-01-01`, fin: `${anio}-12-31` })).id, contador);
     const ejec = ind(d, 'pre_ejecucion') as { valor: unknown; nota?: string };
     expect(ejec.valor).toBeNull();
     expect(ejec.nota).toContain('No aplica');

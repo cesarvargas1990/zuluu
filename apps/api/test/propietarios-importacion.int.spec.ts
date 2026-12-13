@@ -121,7 +121,7 @@ describe('Cargue masivo de propietarios desde Excel', () => {
 
     const r = await cliente(admin, A).post('/importaciones/aprobar', { id: importacionId });
     expect(r.status).toBe(201);
-    expect(r.body).toEqual({ propietarios: 2, unidades: 1, vinculaciones: 2 });
+    expect(r.body).toEqual({ propietarios: 2, unidades: 1, vinculaciones: 2, omitidas: 3 });
 
     const lista = await cliente(admin, A).get('/propietarios');
     expect(lista.body.map((p: { nombre: string }) => p.nombre)).toEqual([
@@ -169,6 +169,50 @@ describe('Cargue masivo de propietarios desde Excel', () => {
     const rechazo = await cliente(admin, A).post(`/importaciones/${vista.body.id}/rechazar`);
     expect(rechazo.status).toBe(201);
     expect(await e.owner.propietario.count({ where: { condominioId: A } })).toBe(2);
+  });
+
+  it('un propietario con varias unidades entra con todas cuando coinciden nombre y correo', async () => {
+    const leido = await cliente(asistente, A).subir(
+      libro([
+        ['Nombre', 'Unidad', 'Tipo documento', 'Documento', 'Correo', 'Tipo unidad'],
+        ['Empresa Ficticia Varias', '301-1', '', '', 'varias@ejemplo.test', 'VILLA'],
+        ['Empresa Ficticia Varias', '302-1', '', '', 'VARIAS@ejemplo.test', 'VILLA'],
+        ['Persona Ficticia Uno', '303-1', 'CC', '1000001', '', 'VILLA'],
+        ['Persona Sin Datos', '304-1', '', '', '', 'VILLA'],
+        ['Persona Sin Datos', '305-1', '', '', '', 'VILLA'],
+      ]),
+    );
+    const vista = await cliente(asistente, A).post('/importaciones/previsualizar', {
+      archivo: 'varias.xlsx', filas: leido.body.filas, columnas: COLUMNAS,
+    });
+    expect(vista.body.filas.map((f: { alertas: string[] }) => f.alertas.length)).toEqual([0, 0, 0, 0, 1]);
+    const r = await cliente(admin, A).post('/importaciones/aprobar', { id: vista.body.id });
+    expect(r.body).toEqual({ propietarios: 2, unidades: 4, vinculaciones: 4, omitidas: 1 });
+    expect(await e.owner.propietario.count({ where: { condominioId: A, nombre: 'Empresa Ficticia Varias' } })).toBe(1);
+  });
+
+  it('permite elegir el tipo de las unidades nuevas, conserva lo que no entra y muestra quién preparó', async () => {
+    await e.owner.importacionPropietarios.deleteMany({ where: { condominioId: A } });
+    const leido = await cliente(asistente, A).subir(
+      libro([
+        ['Nombre', 'Unidad', 'Tipo documento', 'Documento', 'Correo', 'Tipo unidad'],
+        ['Persona Ficticia Cuatro', '401-1', '', '', 'cuatro@ejemplo.test', ''],
+        ['', '402-1', '', '', '', ''],
+      ]),
+    );
+    const vista = await cliente(asistente, A).post('/importaciones/previsualizar', {
+      archivo: 'sin-tipo.xlsx', filas: leido.body.filas, columnas: COLUMNAS,
+    });
+    const pendientes = await cliente(admin, A).get('/importaciones/pendientes');
+    expect(pendientes.body[0].creadaPor).toContain('imp-asistente');
+    const sinTipo = await cliente(admin, A).post('/importaciones/aprobar', { id: vista.body.id });
+    expect(sinTipo.status).toBe(409);
+    const r = await cliente(admin, A).post('/importaciones/aprobar', { id: vista.body.id, tipoUnidadPorDefecto: 'VILLA' });
+    expect(r.body).toEqual({ propietarios: 1, unidades: 1, vinculaciones: 1, omitidas: 1 });
+    const quedan = await cliente(admin, A).get('/importaciones/pendientes');
+    expect(quedan.body).toHaveLength(1);
+    expect(quedan.body[0].resumen).toEqual({ total: 1, conAlertas: 1, sinAlertas: 0 });
+    expect(quedan.body[0].archivo).toContain('(pendientes)');
   });
 
   it('la plantilla publicada se puede leer y rechaza archivos de otro tipo', async () => {
