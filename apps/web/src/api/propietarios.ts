@@ -64,6 +64,8 @@ export interface FilaImportacion {
   unidadDesconocida?: boolean;
   datos: Record<string, string>;
   alertas: string[];
+  cambios?: Array<{ campo: string; antes: string; despues: string }>;
+  sinCambios?: boolean;
 }
 
 export const propietariosApi = {
@@ -98,6 +100,6 @@ export const propietariosApi = {
   previsualizarImportacion: (archivo: string, filas: Array<Record<string, string>>, columnas: Record<string, string>) => api<{ id: string; estado: string; creadaEn: string; filas: FilaImportacion[]; resumen: { total: number; conAlertas: number; sinAlertas: number } }>('/importaciones/previsualizar', { metodo: 'POST', cuerpo: { archivo, filas, columnas } }),
   listarImportacionesPendientes: () => api<Array<{ id: string; archivo: string; resumen: { total: number; conAlertas: number; sinAlertas: number }; creadaPor: string; creadaEn: string }>>('/importaciones/pendientes'),
   detalleImportacion: (id: string) => api<{ id: string; archivo: string; estado: string; creadaPor: string; creadaEn: string; filas: FilaImportacion[]; resumen: { total: number; conAlertas: number; sinAlertas: number } }>(`/importaciones/${id}`),
-  aprobarImportacion: (id: string, crearUnidadesDesconocidas: boolean, tipoUnidadPorDefecto?: 'VILLA' | 'LOTE') => api<{ propietarios: number; unidades: number; vinculaciones: number; omitidas: number }>('/importaciones/aprobar', { metodo: 'POST', cuerpo: { id, crearUnidadesDesconocidas, tipoUnidadPorDefecto } }),
+  aprobarImportacion: (id: string, crearUnidadesDesconocidas: boolean, tipoUnidadPorDefecto?: 'VILLA' | 'LOTE', actualizarExistentes = false) => api<{ propietarios: number; actualizados: number; unidades: number; vinculaciones: number; omitidas: number }>('/importaciones/aprobar', { metodo: 'POST', cuerpo: { id, crearUnidadesDesconocidas, tipoUnidadPorDefecto, actualizarExistentes } }),
   rechazarImportacion: (id: string) => api(`/importaciones/${id}/rechazar`, { metodo: 'POST' }),
 };

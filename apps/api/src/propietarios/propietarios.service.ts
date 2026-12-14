@@ -8,6 +8,7 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { contexto } from '../contexto/contexto-solicitud';
 import { PrismaService } from '../prisma/prisma.service';
 import * as XLSX from 'xlsx';
+import { type Cambio, type Conocido, calcularCambios, claveTexto, correoValido, cotejar, normalizarTipoDocumento } from './propietarios.importacion';
 
 type ArchivoCargado = { originalname: string; mimetype: string; size: number; buffer: Buffer };
 
@@ -46,16 +47,11 @@ const contextoActual = () => {
   return { condominioId: c.condominioId, usuarioId: c.usuarioId };
 };
 const normalizar = (v?: string) => v?.trim().replace(/\s+/g, ' ');
-const normalizarTipoDocumento = (v?: string | null) => {
-  const tipo = v?.trim().toUpperCase() || null;
-  return tipo === 'PASAPORTE' ? 'PA' : tipo;
-};
 /** Alertas que solo indican una unidad nueva sin tipo: se resuelven eligiendo VILLA o LOTE al aprobar. */
 const ALERTAS_UNIDAD_SIN_TIPO = [
   'Código nuevo: indique tipoUnidad VILLA o LOTE para crearlo automáticamente',
   'Código de unidad desconocido; requiere decisión administrativa', // borradores guardados antes
 ];
-const claveTexto = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
 /** Persona de una fila o de la base: por documento; si no hay, por nombre + correo. null = no se puede afirmar que sea la misma. */
 const identidad = (nombre: string, documento?: string | null, correo?: string | null) => {
   const doc = documento?.replace(/\s/g, '').toLocaleLowerCase();
@@ -70,7 +66,7 @@ const resumir = (filas: Array<{ alertas: string[] }>): ResumenImportacion => ({ 
 const filasGuardadas = (filas: unknown) => (filas as Array<Record<string, unknown>>).map((f) => (f.datos && Array.isArray(f.alertas) ? f : {
   fila: f.fila, unidadDesconocida: false, alertas: ['Borrador de una versión anterior; vuelva a cargar el archivo'],
   datos: { nombre: String(f.nombre ?? ''), unidad: String(f.unidad ?? '') },
-})) as Array<{ fila?: number; unidadDesconocida?: boolean; datos: Record<string, string>; alertas: string[] }>;
+})) as Array<{ fila?: number; unidadDesconocida?: boolean; datos: Record<string, string>; alertas: string[]; propietarioId?: string; cambios?: Cambio[]; sinCambios?: boolean }>;
 const ocultarDocumento = (valor: string | null) =>
   valor ? `${'•'.repeat(Math.max(0, valor.length - 4))}${valor.slice(-4)}` : null;
 const vistaAuditoriaPropietario = (p: {
@@ -219,37 +215,59 @@ export class PropietariosService {
     const { condominioId, usuarioId } = contextoActual();
     return this.prisma.withTenant(condominioId, async (tx) => {
       const unidades = await tx.unidadPrivada.findMany({ where: { condominioId }, select: { id: true, codigo: true } });
-      const propietarios = await tx.propietario.findMany({ where: { condominioId }, select: { nombre: true, tipoDocumento: true, numeroDocumento: true, correo: true, titularidades: { where: { hasta: null }, select: { unidad: { select: { codigo: true } } } } } });
+      const propietarios = await tx.propietario.findMany({ where: { condominioId }, select: { id: true, nombre: true, tipoDocumento: true, numeroDocumento: true, telefono: true, correo: true, direccion: true, titularidades: { where: { hasta: null }, select: { unidad: { select: { codigo: true } } } } } });
       const porUnidad = new Set(unidades.map((u) => u.codigo.trim().toLocaleLowerCase()));
-      // Personas ya conocidas (base y filas anteriores) con sus unidades: la misma persona puede tener varias.
+      const conocidos: Conocido[] = propietarios.map(({ titularidades, ...p }) => ({ ...p, unidades: new Set(titularidades.map((t) => t.unidad.codigo.trim().toLocaleLowerCase())) }));
+      // Personas nuevas vistas en filas anteriores: la misma persona puede tener varias unidades.
       const personas = new Map<string, { nombre: string; tipoDoc: string; unidades: Set<string> }>();
       const nombres = new Set<string>();
-      for (const p of propietarios) {
-        const dato = { nombre: claveTexto(p.nombre), tipoDoc: normalizarTipoDocumento(p.tipoDocumento) ?? '', unidades: new Set(p.titularidades.map((t) => t.unidad.codigo.trim().toLocaleLowerCase())) };
-        nombres.add(dato.nombre);
-        for (const id of [identidad(p.nombre, p.numeroDocumento), identidad(p.nombre, null, p.correo)]) if (id) personas.set(id, dato);
-      }
+      // Propietarios existentes ya cruzados en este archivo: unidades y datos que traen sus filas.
+      const cruzados = new Map<string, { unidades: Set<string>; propuesto: Map<string, string> }>();
       const revisadas = filasEntrada.map((fila, indice) => {
         const valor = (campo: string) => String(fila[columnas[campo] ?? campo] ?? '').trim();
         const nombre = valor('nombre'); const nombreClave = claveTexto(nombre); const correo = valor('correo'); const unidad = valor('unidad'); const doc = valor('numeroDocumento').replace(/\s/g, ''); const tipoDoc = normalizarTipoDocumento(valor('tipoDocumento')) ?? ''; const tipoUnidadFuente = valor('tipoUnidad').toUpperCase();
+        const datos = { nombre, unidad, tipoDocumento: tipoDoc, numeroDocumento: doc, telefono: valor('telefono'), correo, direccion: valor('direccion'), tipoUnidad: ['LOTE', 'VILLA'].includes(tipoUnidadFuente) ? tipoUnidadFuente : '', tipoTitularidad: valor('tipoTitularidad').toUpperCase() === 'COTITULAR' ? 'COTITULAR' : 'TITULAR', fuente: valor('fuente') };
         const alertas: string[] = [];
         if (!nombre) alertas.push('Falta el nombre');
         if (!unidad) alertas.push('Falta el código de unidad');
         const unidadDesconocida = !!unidad && !porUnidad.has(unidad.toLocaleLowerCase());
         if (unidadDesconocida && !['LOTE', 'VILLA'].includes(tipoUnidadFuente)) alertas.push('Código nuevo: indique tipoUnidad VILLA o LOTE para crearlo automáticamente');
-        const persona = identidad(nombre, doc, correo);
-        const conocida = persona ? personas.get(persona) : undefined;
         const codigo = unidad.toLocaleLowerCase();
-        if (conocida) {
-          const mismaPersona = conocida.nombre === nombreClave && (!conocida.tipoDoc || !tipoDoc || conocida.tipoDoc === tipoDoc);
-          if (!mismaPersona || !codigo || conocida.unidades.has(codigo)) alertas.push('Posible propietario duplicado; requiere revisión');
-          else conocida.unidades.add(codigo);
+        const { propietario, alerta } = cotejar(conocidos, datos);
+        let cambios: Cambio[] = [];
+        let sinCambios = false;
+        if (alerta) alertas.push(alerta);
+        else if (propietario) {
+          cambios = calcularCambios(propietario, datos);
+          const previo = cruzados.get(propietario.id) ?? { unidades: new Set<string>(), propuesto: new Map<string, string>() };
+          if (previo.unidades.has(codigo)) alertas.push('Posible propietario duplicado; requiere revisión');
+          if (cambios.some((c) => previo.propuesto.has(c.campo) && previo.propuesto.get(c.campo) !== c.despues)) alertas.push('El archivo trae datos distintos para el mismo propietario; requiere revisión');
+          previo.unidades.add(codigo);
+          for (const c of cambios) previo.propuesto.set(c.campo, c.despues);
+          cruzados.set(propietario.id, previo);
+          const nuevoDocumento = cambios.some((c) => c.campo === 'numeroDocumento' || c.campo === 'tipoDocumento');
+          const otro = nuevoDocumento && doc ? conocidos.find((c) => c.id !== propietario.id && c.numeroDocumento === doc && (normalizarTipoDocumento(c.tipoDocumento) ?? '') === tipoDoc) : undefined;
+          if (otro) alertas.push(`El documento ya pertenece a ${otro.nombre}; requiere revisión`);
+          sinCambios = !alertas.length && !cambios.length && propietario.unidades.has(codigo);
         } else {
-          if (nombreClave && nombres.has(nombreClave)) alertas.push('Nombre coincidente sin identificación suficiente; requiere revisión');
-          if (persona) personas.set(persona, { nombre: nombreClave, tipoDoc, unidades: new Set([codigo]) });
+          const persona = identidad(nombre, doc, correo);
+          const conocida = persona ? personas.get(persona) : undefined;
+          if (conocida) {
+            const mismaPersona = conocida.nombre === nombreClave && (!conocida.tipoDoc || !tipoDoc || conocida.tipoDoc === tipoDoc);
+            if (!mismaPersona || !codigo || conocida.unidades.has(codigo)) alertas.push('Posible propietario duplicado; requiere revisión');
+            else conocida.unidades.add(codigo);
+          } else {
+            if (nombreClave && nombres.has(nombreClave)) alertas.push('Nombre coincidente sin identificación suficiente; requiere revisión');
+            if (persona) personas.set(persona, { nombre: nombreClave, tipoDoc, unidades: new Set([codigo]) });
+          }
+          // Evita crear un repetido cuando cambiaron a la vez el nombre y el documento.
+          const titular = datos.tipoTitularidad === 'TITULAR' ? conocidos.find((c) => c.unidades.has(codigo)) : undefined;
+          if (nombre && titular) alertas.push(`La unidad ya tiene como propietario a ${titular.nombre}; si es un cotitular indíquelo en tipoTitularidad`);
+          if (nombreClave) nombres.add(nombreClave);
         }
-        if (nombreClave) nombres.add(nombreClave);
-        return { fila: indice + 2, unidadDesconocida, datos: { nombre, unidad, tipoDocumento: tipoDoc, numeroDocumento: doc, telefono: valor('telefono'), correo, direccion: valor('direccion'), tipoUnidad: ['LOTE', 'VILLA'].includes(tipoUnidadFuente) ? tipoUnidadFuente : '', tipoTitularidad: valor('tipoTitularidad').toUpperCase() === 'COTITULAR' ? 'COTITULAR' : 'TITULAR', fuente: valor('fuente') }, alertas };
+        const escribeCorreo = propietario ? cambios.some((c) => c.campo === 'correo') : !!correo;
+        if (escribeCorreo && !correoValido(correo)) alertas.push('Correo no válido');
+        return { fila: indice + 2, unidadDesconocida, datos, alertas, propietarioId: propietario?.id, cambios, sinCambios };
       });
       const resumen = resumir(revisadas);
       const preparada = await tx.importacionPropietarios.create({ data: { condominioId, creadaPor: usuarioId, archivo: body.archivo?.replace(/[\\/\p{Cc}]/gu, '_').slice(0, 180) || 'Importación Excel', filas: revisadas as unknown as Prisma.InputJsonValue, resumen }, select: { id: true, estado: true, creadaEn: true } });
@@ -276,7 +294,7 @@ export class PropietariosService {
     });
   }
 
-  async aprobarImportacion(id: string, crearUnidadesDesconocidas = true, tipoUnidadPorDefecto?: TipoNuevo) {
+  async aprobarImportacion(id: string, crearUnidadesDesconocidas = true, tipoUnidadPorDefecto?: TipoNuevo, actualizarExistentes = false) {
     const { condominioId, usuarioId } = contextoActual();
     return this.prisma.withTenant(condominioId, async (tx) => {
       const importacion = await tx.importacionPropietarios.findFirst({ where: { id, condominioId, estado: 'PENDIENTE_REVISION' } });
@@ -285,9 +303,11 @@ export class PropietariosService {
       const tipoDe = (f: (typeof filas)[number]) => (['VILLA', 'LOTE'].includes(f.datos.tipoUnidad ?? '') ? (f.datos.tipoUnidad as TipoNuevo) : tipoUnidadPorDefecto);
       const aptas = filas.filter((f) => !f.alertas?.length || (crearUnidadesDesconocidas && f.unidadDesconocida && !!tipoDe(f) && f.alertas.every((a) => ALERTAS_UNIDAD_SIN_TIPO.includes(a))));
       if (!aptas.length) throw new ConflictException('No hay filas sin observaciones para aprobar.');
+      if (aptas.every((f) => f.sinCambios)) throw new ConflictException('No hay cambios por aplicar: los datos ya están registrados.');
       const reclamada = await tx.importacionPropietarios.updateMany({ where: { id, condominioId, estado: 'PENDIENTE_REVISION' }, data: { estado: 'APROBADA', aprobadaPor: usuarioId, revisadaEn: new Date() } });
       if (reclamada.count !== 1) throw new ConflictException('La importación ya fue revisada por otro usuario.');
-      const resultado = { propietarios: 0, unidades: 0, vinculaciones: 0 };
+      const resultado = { propietarios: 0, actualizados: 0, unidades: 0, vinculaciones: 0 };
+      const actualizados = new Set<string>();
       const aplicadas = new Set<(typeof filas)[number]>();
       const porCorreo = new Map<string, string>();
       for (const p of await tx.propietario.findMany({ where: { condominioId, correo: { not: null } }, select: { id: true, nombre: true, correo: true } })) {
@@ -305,14 +325,30 @@ export class PropietariosService {
         }
         const numeroDocumento = d.numeroDocumento?.trim() || null;
         const tipoDocumento = normalizarTipoDocumento(d.tipoDocumento) ?? null;
-        let propietario = numeroDocumento ? await tx.propietario.findFirst({ where: { condominioId, ...(tipoDocumento ? { tipoDocumento: { in: tipoDocumento === 'PA' ? ['PA', 'PASAPORTE'] : [tipoDocumento] } } : {}), numeroDocumento } }) : null;
-        const claveCorreo = numeroDocumento ? null : identidad(d.nombre, null, d.correo);
+        let propietario = fila.propietarioId
+          ? await tx.propietario.findFirst({ where: { condominioId, id: fila.propietarioId } })
+          : numeroDocumento ? await tx.propietario.findFirst({ where: { condominioId, ...(tipoDocumento ? { tipoDocumento: { in: tipoDocumento === 'PA' ? ['PA', 'PASAPORTE'] : [tipoDocumento] } } : {}), numeroDocumento } }) : null;
+        const claveCorreo = fila.propietarioId || numeroDocumento ? null : identidad(d.nombre, null, d.correo);
         if (!propietario && claveCorreo && porCorreo.has(claveCorreo)) propietario = await tx.propietario.findFirst({ where: { condominioId, id: porCorreo.get(claveCorreo) } });
         if (!propietario) {
           propietario = await tx.propietario.create({ data: { condominioId, tipoPersona: 'NATURAL', nombre: normalizar(d.nombre)!, tipoDocumento, numeroDocumento, telefono: d.telefono || null, correo: d.correo?.toLowerCase() || null, direccion: d.direccion || null } });
           resultado.propietarios++;
           if (claveCorreo) porCorreo.set(claveCorreo, propietario.id);
           await this.auditoria.registrar(tx, { accion: 'propietario.importado', objetoTipo: 'propietario', objetoId: propietario.id, condominioId, actorId: usuarioId, despues: vistaAuditoriaPropietario(propietario) });
+        }
+        if (actualizarExistentes && fila.propietarioId && fila.cambios?.length) {
+          const actual = propietario;
+          // Si alguien editó la ficha después de la vista previa, no se pisa: la fila queda pendiente.
+          const pendientes = calcularCambios(actual, d).filter((c) => fila.cambios!.some((x) => x.campo === c.campo));
+          if (pendientes.some((c) => fila.cambios!.find((x) => x.campo === c.campo)!.antes !== c.antes)) {
+            fila.alertas = ['El dato cambió después de la vista previa; vuelva a cargar el archivo'];
+            continue;
+          }
+          if (pendientes.length) {
+            propietario = await tx.propietario.update({ where: { id: actual.id }, data: Object.fromEntries(pendientes.map((c) => [c.campo, c.despues])) });
+            actualizados.add(actual.id);
+            await this.auditoria.registrar(tx, { accion: 'propietario.actualizado', objetoTipo: 'propietario', objetoId: actual.id, condominioId, actorId: usuarioId, antes: vistaAuditoriaPropietario(actual), despues: vistaAuditoriaPropietario(propietario) });
+          }
         }
         aplicadas.add(fila);
         const vigente = await tx.titularidad.findFirst({ where: { condominioId, propietarioId: propietario.id, unidadId: unidad.id, hasta: null } });
@@ -322,6 +358,7 @@ export class PropietariosService {
           await this.auditoria.registrar(tx, { accion: 'titularidad.importada_pendiente_validacion', objetoTipo: 'titularidad', objetoId: link.id, condominioId, actorId: usuarioId, despues: { unidadId: unidad.id, propietarioId: propietario.id, estado: link.estado, fuente: link.fuente } });
         }
       }
+      resultado.actualizados = actualizados.size;
       await tx.importacionPropietarios.update({ where: { id }, data: { filas: [] } });
       // Lo que no entró no se pierde: queda como un borrador pendiente para corregir o rechazar.
       const quedan = filas.filter((f) => !aplicadas.has(f));

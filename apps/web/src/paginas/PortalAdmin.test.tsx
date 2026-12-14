@@ -1,0 +1,24 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { elegirOpcion } from '@/test/combo';
+import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
+
+const unidad = (id: string, codigo: string, nombres: string[]) => ({ id, codigo, tipo: 'VILLA', activa: true, titularidades: nombres.map((nombre, i) => ({ id: `${id}-${i}`, tipo: 'TITULAR', estado: 'PENDIENTE_VALIDAR', propietario: { id: `${id}-p${i}`, nombre } })) });
+
+describe('Administración del portal', () => {
+  it('muestra el nombre del propietario junto a la unidad', async () => {
+    servidorFalso({
+      'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
+      'GET /auth/yo': () => ({ status: 200, cuerpo: yoDe({ condominios: [{ condominioId: 'c1', razonSocial: 'Villa Uno', rol: 'ADMINISTRADOR' }], mfa: { requerido: false, configurado: true, verificado: true } }) }),
+      'GET /portal-admin/accesos': () => ({ status: 200, cuerpo: [] }),
+      'GET /unidades?buscar=&estado=activas': () => ({ status: 200, cuerpo: [unidad('u1', '101-1', ['Persona Ficticia Uno', 'Persona Ficticia Dos']), unidad('u2', '101-2', [])] }),
+    });
+    renderApp('/portal-admin');
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('button', { name: /Dar acceso al portal/ }));
+    const campo = await screen.findByLabelText('Unidad');
+    await elegirOpcion(u, campo, 'u1');
+    expect(campo).toHaveValue('101-1 · Persona Ficticia Uno, Persona Ficticia Dos');
+  });
+});

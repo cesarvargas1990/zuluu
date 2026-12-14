@@ -92,6 +92,12 @@ function Accesos({ puedeCrear }: { puedeCrear: boolean }) {
   );
 }
 
+/** Código de la unidad y sus propietarios vigentes (validados o no): «101-1 · Nombre». */
+function etiquetaUnidad(u: Awaited<ReturnType<typeof propietariosApi.listarUnidades>>[number]) {
+  const nombres = [...new Set(u.titularidades.map((t) => t.propietario.nombre))];
+  return nombres.length ? `${u.codigo} · ${nombres.join(', ')}` : u.codigo;
+}
+
 function FormAcceso({ unidades, onCerrar, onListo }: { unidades: Awaited<ReturnType<typeof propietariosApi.listarUnidades>>; onCerrar: () => void; onListo: (m: string) => void }) {
   const [unidadId, setUnidadId] = useState('');
   const [perfil, setPerfil] = useState<PerfilPortal>('PROPIETARIO');
@@ -123,7 +129,7 @@ function FormAcceso({ unidades, onCerrar, onListo }: { unidades: Awaited<ReturnT
             <Form.Group controlId="acc-unidad"><Form.Label>Unidad</Form.Label>
               <Combo value={unidadId} onChange={(e) => { setUnidadId(e.target.value); setPropietarioId(''); }}>
                 <option value="">Seleccione…</option>
-                {unidades.map((u) => <option key={u.id} value={u.id}>{u.codigo}</option>)}
+                {unidades.map((u) => <option key={u.id} value={u.id}>{etiquetaUnidad(u)}</option>)}
               </Combo>
               {error?.deCampo('unidadId') && <div className="text-danger small">{error.deCampo('unidadId')}</div>}
             </Form.Group>

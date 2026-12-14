@@ -121,7 +121,7 @@ describe('Cargue masivo de propietarios desde Excel', () => {
 
     const r = await cliente(admin, A).post('/importaciones/aprobar', { id: importacionId });
     expect(r.status).toBe(201);
-    expect(r.body).toEqual({ propietarios: 2, unidades: 1, vinculaciones: 2, omitidas: 3 });
+    expect(r.body).toEqual({ propietarios: 2, actualizados: 0, unidades: 1, vinculaciones: 2, omitidas: 3 });
 
     const lista = await cliente(admin, A).get('/propietarios');
     expect(lista.body.map((p: { nombre: string }) => p.nombre)).toEqual([
@@ -161,8 +161,7 @@ describe('Cargue masivo de propietarios desde Excel', () => {
       filas: leido.body.filas,
       columnas: COLUMNAS,
     });
-    expect(vista.body.resumen).toEqual({ total: 1, conAlertas: 1, sinAlertas: 0 });
-    expect(vista.body.filas[0].alertas[0]).toContain('duplicado');
+    expect(vista.body.filas[0]).toMatchObject({ sinCambios: true, cambios: [], alertas: [] });
     expect(
       (await cliente(admin, A).post('/importaciones/aprobar', { id: vista.body.id })).status,
     ).toBe(409);
@@ -187,7 +186,7 @@ describe('Cargue masivo de propietarios desde Excel', () => {
     });
     expect(vista.body.filas.map((f: { alertas: string[] }) => f.alertas.length)).toEqual([0, 0, 0, 0, 1]);
     const r = await cliente(admin, A).post('/importaciones/aprobar', { id: vista.body.id });
-    expect(r.body).toEqual({ propietarios: 2, unidades: 4, vinculaciones: 4, omitidas: 1 });
+    expect(r.body).toEqual({ propietarios: 2, actualizados: 0, unidades: 4, vinculaciones: 4, omitidas: 1 });
     expect(await e.owner.propietario.count({ where: { condominioId: A, nombre: 'Empresa Ficticia Varias' } })).toBe(1);
   });
 
@@ -208,7 +207,7 @@ describe('Cargue masivo de propietarios desde Excel', () => {
     const sinTipo = await cliente(admin, A).post('/importaciones/aprobar', { id: vista.body.id });
     expect(sinTipo.status).toBe(409);
     const r = await cliente(admin, A).post('/importaciones/aprobar', { id: vista.body.id, tipoUnidadPorDefecto: 'VILLA' });
-    expect(r.body).toEqual({ propietarios: 1, unidades: 1, vinculaciones: 1, omitidas: 1 });
+    expect(r.body).toEqual({ propietarios: 1, actualizados: 0, unidades: 1, vinculaciones: 1, omitidas: 1 });
     const quedan = await cliente(admin, A).get('/importaciones/pendientes');
     expect(quedan.body).toHaveLength(1);
     expect(quedan.body[0].resumen).toEqual({ total: 1, conAlertas: 1, sinAlertas: 0 });
@@ -222,6 +221,45 @@ describe('Cargue masivo de propietarios desde Excel', () => {
     expect(d.body.filas[0].alertas).toHaveLength(1);
     expect((await cliente(admin, A).post('/importaciones/aprobar', { id: viejo.id })).status).toBe(409);
     expect((await cliente(admin, A).post(`/importaciones/${viejo.id}/rechazar`)).status).toBe(201);
+  });
+
+  it('al subir de nuevo el archivo corregido actualiza a los existentes sin duplicar ni borrar datos', async () => {
+    const C = await crearCondominio(e, 'C');
+    const jefe = await iniciarSesion(e, await crearUsuario(e, 'imp-adminc', { roles: [{ condominioId: C, rol: 'ADMINISTRADOR' }], mfa: true }));
+    const cargar = async (filas: unknown[][]) => {
+      const leido = await cliente(jefe, C).subir(libro([['Nombre', 'Unidad', 'Tipo documento', 'Documento', 'Correo', 'Tipo unidad'], ...filas]));
+      return (await cliente(jefe, C).post('/importaciones/previsualizar', { archivo: 'c.xlsx', filas: leido.body.filas, columnas: COLUMNAS })).body;
+    };
+    const inicial = await cargar([
+      ['Persona Ficticia Cinco', '501-1', '', '', 'cinco@ejemplo.test', 'VILLA'],
+      ['Persona Ficticia Seis', '502-1', 'CC', '6000001', 'seis@ejemplo.test', 'VILLA'],
+    ]);
+    await cliente(jefe, C).post('/importaciones/aprobar', { id: inicial.id });
+
+    const corregido = await cargar([
+      ['Persona Ficticia Cinco', '501-1', 'CC', '5000001', '', ''],
+      ['Persona Ficticia Seis Corregida', '502-1', 'CC', '6000001', 'nuevo@ejemplo.test', ''],
+      ['Persona Totalmente Distinta', '501-1', 'CC', '9999999', '', ''],
+    ]);
+    expect(corregido.filas[0].cambios.map((c: { campo: string }) => c.campo)).toEqual(['tipoDocumento', 'numeroDocumento']);
+    expect(corregido.filas[1].cambios.map((c: { campo: string }) => c.campo)).toEqual(['nombre', 'correo']);
+    expect(corregido.filas[2].alertas[0]).toContain('ya tiene como propietario');
+
+    const r = await cliente(jefe, C).post('/importaciones/aprobar', { id: corregido.id, actualizarExistentes: true });
+    expect(r.body).toEqual({ propietarios: 0, actualizados: 2, unidades: 0, vinculaciones: 0, omitidas: 1 });
+    const lista = await e.owner.propietario.findMany({ where: { condominioId: C }, orderBy: { nombre: 'asc' } });
+    expect(lista).toMatchObject([
+      { nombre: 'Persona Ficticia Cinco', tipoDocumento: 'CC', numeroDocumento: '5000001', correo: 'cinco@ejemplo.test' },
+      { nombre: 'Persona Ficticia Seis Corregida', numeroDocumento: '6000001', correo: 'nuevo@ejemplo.test' },
+    ]);
+    expect(await eventos(e, { accion: 'propietario.actualizado', condominioId: C })).toHaveLength(2);
+
+    // Si la ficha se editó después de la vista previa, no se pisa.
+    const vieja = await cargar([['Persona Ficticia Cinco', '501-1', 'CC', '5000002', '', '']]);
+    await e.owner.propietario.update({ where: { id: lista[0]!.id }, data: { numeroDocumento: '5000003' } });
+    const tarde = await cliente(jefe, C).post('/importaciones/aprobar', { id: vieja.id, actualizarExistentes: true });
+    expect(tarde.body).toMatchObject({ actualizados: 0, omitidas: 1 });
+    expect((await e.owner.propietario.findUniqueOrThrow({ where: { id: lista[0]!.id } })).numeroDocumento).toBe('5000003');
   });
 
   it('la plantilla publicada se puede leer y rechaza archivos de otro tipo', async () => {

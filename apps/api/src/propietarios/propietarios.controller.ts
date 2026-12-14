@@ -146,9 +146,9 @@ export class PropietariosController {
   @Post('importaciones/aprobar')
   @RequierePermiso('01', 'aprobar')
   aprobarImportacion(@Body() body: unknown) {
-    const solicitud = body as { id?: string; crearUnidadesDesconocidas?: boolean; tipoUnidadPorDefecto?: string };
+    const solicitud = body as { id?: string; crearUnidadesDesconocidas?: boolean; tipoUnidadPorDefecto?: string; actualizarExistentes?: boolean };
     const tipo = solicitud.tipoUnidadPorDefecto === 'VILLA' || solicitud.tipoUnidadPorDefecto === 'LOTE' ? solicitud.tipoUnidadPorDefecto : undefined;
-    return this.propietarios.aprobarImportacion(solicitud.id ?? '', solicitud.crearUnidadesDesconocidas !== false, tipo);
+    return this.propietarios.aprobarImportacion(solicitud.id ?? '', solicitud.crearUnidadesDesconocidas !== false, tipo, solicitud.actualizarExistentes === true);
   }
 
   @Post('importaciones/:id/rechazar')
