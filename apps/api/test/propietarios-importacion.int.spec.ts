@@ -215,6 +215,15 @@ describe('Cargue masivo de propietarios desde Excel', () => {
     expect(quedan.body[0].archivo).toContain('(pendientes)');
   });
 
+  it('un borrador guardado con el formato antiguo se puede abrir y no se importa a ciegas', async () => {
+    const viejo = await e.owner.importacionPropietarios.create({ data: { condominioId: A, creadaPor: (await e.owner.usuario.findFirstOrThrow()).id, archivo: 'viejo.xlsx', filas: [{ fila: 2, nombre: 'Persona Antigua', unidad: '901-1' }], resumen: { total: 1 } } });
+    const d = await cliente(admin, A).get(`/importaciones/${viejo.id}`);
+    expect(d.body.filas[0]).toMatchObject({ datos: { nombre: 'Persona Antigua', unidad: '901-1' } });
+    expect(d.body.filas[0].alertas).toHaveLength(1);
+    expect((await cliente(admin, A).post('/importaciones/aprobar', { id: viejo.id })).status).toBe(409);
+    expect((await cliente(admin, A).post(`/importaciones/${viejo.id}/rechazar`)).status).toBe(201);
+  });
+
   it('la plantilla publicada se puede leer y rechaza archivos de otro tipo', async () => {
     const plantilla = readFileSync(
       join(__dirname, '../../web/public/plantilla-importacion-propietarios.xlsx'),

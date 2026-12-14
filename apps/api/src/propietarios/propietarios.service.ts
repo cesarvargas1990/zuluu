@@ -66,6 +66,11 @@ const identidad = (nombre: string, documento?: string | null, correo?: string | 
 type TipoNuevo = 'VILLA' | 'LOTE';
 type ResumenImportacion = { total: number; conAlertas: number; sinAlertas: number };
 const resumir = (filas: Array<{ alertas: string[] }>): ResumenImportacion => ({ total: filas.length, conAlertas: filas.filter((f) => f.alertas.length).length, sinAlertas: filas.filter((f) => !f.alertas.length).length });
+/** Los borradores del formato antiguo no tienen `datos` ni `alertas`: se muestran, pero no se importan. */
+const filasGuardadas = (filas: unknown) => (filas as Array<Record<string, unknown>>).map((f) => (f.datos && Array.isArray(f.alertas) ? f : {
+  fila: f.fila, unidadDesconocida: false, alertas: ['Borrador de una versión anterior; vuelva a cargar el archivo'],
+  datos: { nombre: String(f.nombre ?? ''), unidad: String(f.unidad ?? '') },
+})) as Array<{ fila?: number; unidadDesconocida?: boolean; datos: Record<string, string>; alertas: string[] }>;
 const ocultarDocumento = (valor: string | null) =>
   valor ? `${'•'.repeat(Math.max(0, valor.length - 4))}${valor.slice(-4)}` : null;
 const vistaAuditoriaPropietario = (p: {
@@ -267,7 +272,7 @@ export class PropietariosService {
     return this.prisma.withTenant(condominioId, async (tx) => {
       const registro = await tx.importacionPropietarios.findFirst({ where: { id, condominioId, estado: 'PENDIENTE_REVISION' } });
       if (!registro) throw new NotFoundException('Importación pendiente no encontrada.');
-      return { id: registro.id, archivo: registro.archivo, estado: registro.estado, creadaPor: registro.creadaPor, creadaEn: registro.creadaEn, filas: registro.filas, resumen: registro.resumen };
+      return { id: registro.id, archivo: registro.archivo, estado: registro.estado, creadaPor: registro.creadaPor, creadaEn: registro.creadaEn, filas: filasGuardadas(registro.filas), resumen: registro.resumen };
     });
   }
 
@@ -276,7 +281,7 @@ export class PropietariosService {
     return this.prisma.withTenant(condominioId, async (tx) => {
       const importacion = await tx.importacionPropietarios.findFirst({ where: { id, condominioId, estado: 'PENDIENTE_REVISION' } });
       if (!importacion) throw new NotFoundException('Importación pendiente no encontrada.');
-      const filas = importacion.filas as unknown as Array<{ fila?: number; unidadDesconocida?: boolean; datos: Record<string, string>; alertas: string[] }>;
+      const filas = filasGuardadas(importacion.filas);
       const tipoDe = (f: (typeof filas)[number]) => (['VILLA', 'LOTE'].includes(f.datos.tipoUnidad ?? '') ? (f.datos.tipoUnidad as TipoNuevo) : tipoUnidadPorDefecto);
       const aptas = filas.filter((f) => !f.alertas?.length || (crearUnidadesDesconocidas && f.unidadDesconocida && !!tipoDe(f) && f.alertas.every((a) => ALERTAS_UNIDAD_SIN_TIPO.includes(a))));
       if (!aptas.length) throw new ConflictException('No hay filas sin observaciones para aprobar.');

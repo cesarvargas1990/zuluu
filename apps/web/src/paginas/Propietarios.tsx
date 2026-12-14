@@ -236,7 +236,7 @@ export function Propietarios() {
           void propietariosApi.leerExcel(file).then((libro) => {
             const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
             const mapa: Record<string, string> = {};
-            for (const [campo, aliases] of Object.entries({ nombre: ['nombre', 'propietario', 'razon social'], unidad: ['unidad', 'codigo', 'codigo unidad', 'codigo de unidad', 'codigo de la unidad', 'villa', 'lote'], tipoDocumento: ['tipo documento', 'tipo de documento'], numeroDocumento: ['numero documento', 'documento', 'identificacion'], telefono: ['telefono', 'celular'], correo: ['correo', 'email'], direccion: ['direccion'], tipoUnidad: ['tipo unidad', 'tipo'], tipoTitularidad: ['titularidad', 'relacion'], fuente: ['fuente', 'origen'] })) {
+            for (const [campo, aliases] of Object.entries({ nombre: ['nombre', 'propietario', 'razon social'], unidad: ['unidad', 'codigo', 'codigo unidad', 'codigo de unidad', 'codigo de la unidad', 'villa', 'lote'], tipoDocumento: ['tipodocumento', 'tipo documento', 'tipo de documento'], numeroDocumento: ['numerodocumento', 'numero documento', 'documento', 'identificacion'], telefono: ['telefono', 'celular'], correo: ['correo', 'email'], direccion: ['direccion'], tipoUnidad: ['tipounidad', 'tipo unidad', 'tipo'], tipoTitularidad: ['tipotitularidad', 'titularidad', 'relacion'], fuente: ['fuente', 'origen'] })) {
               const encontrado = libro.columnas.find((c) => aliases.includes(norm(c))); if (encontrado) mapa[campo] = encontrado;
             }
             setImportar({ archivo: file.name, columnas: libro.columnas, filas: libro.filas, mapeo: mapa, crearUnidades: false });
