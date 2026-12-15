@@ -42,6 +42,8 @@ import { InformeDetalle } from '@/paginas/InformeDetalle';
 import { Pqrs } from '@/paginas/Pqrs';
 import { PqrsCaso } from '@/paginas/PqrsCaso';
 import { Restablecer } from '@/paginas/Restablecer';
+import { DatosPersonales } from '@/paginas/DatosPersonales';
+import { AdminRespaldos } from '@/paginas/admin/AdminRespaldos';
 import { Reservas } from '@/paginas/Reservas';
 import { Generacion } from '@/paginas/Generacion';
 import { GeneracionDocumento } from '@/paginas/GeneracionDocumento';
@@ -129,6 +131,22 @@ export const rutas: RouteObject[] = [
             element: (
               <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO']}>
                 <Documentos />
+              </RequiereRol>
+            ),
+          },
+          {
+            path: '/datos-personales',
+            element: (
+              <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR']}>
+                <DatosPersonales />
+              </RequiereRol>
+            ),
+          },
+          {
+            path: '/admin/respaldos',
+            element: (
+              <RequiereRol roles={[]} superadmin>
+                <AdminRespaldos />
               </RequiereRol>
             ),
           },

@@ -33,6 +33,8 @@ import { InformesModule } from './informes/informes.module';
 import { MantenimientoModule } from './mantenimiento/mantenimiento.module';
 import { TareasModule } from './tareas/tareas.module';
 import { ProgramadorModule } from './programador/programador.module';
+import { RespaldosModule } from './respaldos/respaldos.module';
+import { DatosPersonalesModule } from './datos-personales/datos-personales.module';
 
 @Module({
   imports: [
@@ -64,6 +66,8 @@ import { ProgramadorModule } from './programador/programador.module';
     GeneracionModule,
     ReglamentoModule,
     ProgramadorModule,
+    RespaldosModule,
+    DatosPersonalesModule,
   ],
   providers: [
     // Orden de ejecución: límite → identidad → MFA → condominio → permiso. Denegar por defecto.

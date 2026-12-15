@@ -123,6 +123,12 @@ export const MENU: SeccionMenu[] = [
         icono: 'bi-folder2-open',
         roles: ['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO'],
       },
+      {
+        ruta: '/datos-personales',
+        texto: 'Datos personales',
+        icono: 'bi-shield-lock',
+        roles: ['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR'],
+      },
     ],
   },
   {
@@ -150,6 +156,12 @@ export const MENU: SeccionMenu[] = [
         ruta: '/admin/parametros',
         texto: 'Parámetros generales',
         icono: 'bi-sliders',
+        soloSuperadmin: true,
+      },
+      {
+        ruta: '/admin/respaldos',
+        texto: 'Respaldos',
+        icono: 'bi-hdd-stack',
         soloSuperadmin: true,
       },
       {

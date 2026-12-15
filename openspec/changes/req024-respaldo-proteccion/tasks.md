@@ -1,0 +1,6 @@
+- [x] 1.1 Pruebas de reglas y de integración (RED)
+- [x] 1.2 Migración y módulos API
+- [x] 1.3 Pantallas web
+- [x] 2.1 Scripts de respaldo, retención y restauración + prueba de extremo a extremo
+- [x] 2.2 Procedimientos de contingencia
+- [x] 3.1 Verificación: typecheck, lint, test, integración

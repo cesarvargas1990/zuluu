@@ -219,6 +219,12 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Secretos solo en `~/zuluu/.env` del servidor (`ZULU_*`, ver `deploy/env.production.example`; SMTP Gmail con clave de aplicación).
 - Desplegar: respaldo `pg_dump` en `~/backups/zulu/` → `rsync` de `apps` y `packages` (excluir node_modules, dist, .env, `._*`) y archivos raíz → `docker compose -f docker-compose.production.yml build && up -d` (migrate aplica migraciones) → verificar `/zulu/api/v1/health`.
 
+## Respaldo y datos personales (REQ-024, implementado; sin desplegar)
+
+- `deploy/respaldo/` (cifrado gpg con clave pública, retención, cron, restauración de prueba); manual en `docs/manuales/REQ-024-continuidad.md`. Tras tocar un script: `bash deploy/respaldo/probar.sh`.
+- API `respaldos` (solo superadmin, `/admin/respaldos`): la API no ejecuta respaldos; guarda política y solicitudes y el script del servidor las lee. `respaldo_ejecucion` es de solo lectura para `zulu_app`.
+- API `datos-personales` (área 01, Ley 1581): autorizaciones y solicitudes con RLS, sin borrado. Estado: `openspec/changes/req024-respaldo-proteccion/`.
+
 ## Web (`apps/web`)
 
 - React 19 + React Router 7 + TanStack Query. Estilos: Bootstrap 5 + React-Bootstrap con tema Sass en `src/estilos/` (skill `dashboard-bootstrap`). Layout en `src/componentes/layout/` (AppShell, Sidebar, menú en `navegacion.ts`). Rutas en `src/rutas.tsx`; sesión en `src/sesion/` (token solo en memoria, renovación con cookie y Web Locks).
