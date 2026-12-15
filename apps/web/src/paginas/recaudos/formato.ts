@@ -124,6 +124,7 @@ export function csvDeRecaudos(items: RecaudoListado[]) {
       'Valor',
       'Saldo a favor',
       'Estado',
+      'Mes que paga',
     ],
     ...items.map((r) => [
       r.numeroVisible,
@@ -138,8 +139,15 @@ export function csvDeRecaudos(items: RecaudoListado[]) {
       r.valor.replace('.', ','),
       r.saldoAFavor.replace('.', ','),
       nombreEstado(r.estado),
+      r.periodo ? nombreMes(r.periodo) : '',
     ]),
   ];
   // Marca BOM para que Excel reconozca UTF-8; punto y coma como separador regional.
   return `${String.fromCharCode(0xfeff)}${filas.map((f) => f.map(celdaCsv).join(';')).join('\r\n')}`;
 }
+
+/** AAAA-MM → «Marzo 2026». */
+export const nombreMes = (periodo: string) => {
+  const texto = new Intl.DateTimeFormat('es-CO', { month: 'long', timeZone: 'UTC' }).format(new Date(`${periodo}-01T00:00:00Z`));
+  return `${texto.charAt(0).toUpperCase()}${texto.slice(1)} ${periodo.slice(0, 4)}`;
+};

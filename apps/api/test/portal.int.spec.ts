@@ -25,7 +25,14 @@ const api = (token: string, condominio: string = A) => {
     patch: (p: string, d: object) => h(e.http.patch(`/api/v1${p}`)).send(d),
   };
 };
-const manana = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10);
+const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
+const mes = (desfase = 0) => { const [a, m] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }).split('-').map(Number); return new Date(Date.UTC(a!, m! - 1 + desfase, 1)).toISOString().slice(0, 7); };
+const reportar = (token: string, campos: Record<string, unknown>, conArchivo = true) => {
+  const r = e.http.post('/api/v1/portal/pagos').set(bearer(token)).set('X-Condominio-Id', A);
+  for (const [k, v] of Object.entries({ periodo: mes(), ...campos })) r.field(k, String(v));
+  return conArchivo ? r.attach('archivo', PNG, { filename: 'comprobante.png', contentType: 'image/png' }) : r;
+};
+const manana = (dias: number) => new Date(Date.now() + dias * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
 
 beforeAll(async () => {
   e = await crearEntorno();
@@ -129,7 +136,7 @@ describe('Aislamiento entre unidades y roles', () => {
 
   it('el residente no ve cartera ni reporta pagos, pero sí radica PQRS', async () => {
     expect((await api(residente.token).get(`/portal/unidades/${U1}/estado-cuenta`)).status).toBe(403);
-    expect((await api(residente.token).post('/portal/pagos', { unidadId: U1, fechaPago: manana(0), valor: 1000, medio: 'TRANSFERENCIA' })).status).toBe(403);
+    expect((await reportar(residente.token, { unidadId: U1, fechaPago: manana(0), valor: 1000, medio: 'TRANSFERENCIA' })).status).toBe(403);
     expect((await api(residente.token).get('/portal/yo')).body.unidades[0].capacidades).not.toContain('estado_cuenta');
   });
 
@@ -144,14 +151,35 @@ describe('Aislamiento entre unidades y roles', () => {
 
 describe('Pagos', () => {
   it('reporta una consignación pendiente de verificación y no baja el saldo', async () => {
-    const r = await api(prop.token).post('/portal/pagos', { unidadId: U1, fechaPago: manana(0), valor: '200.000', medio: 'CONSIGNACION', referencia: 'REF-PORTAL-1' });
+    const r = await reportar(prop.token, { unidadId: U1, fechaPago: manana(0), valor: '200.000', medio: 'CONSIGNACION', referencia: 'REF-PORTAL-1' });
     expect(r.status).toBe(201);
     const cuenta = await api(prop.token).get(`/portal/unidades/${U1}/estado-cuenta`);
     expect(Number(cuenta.body.totales.saldo)).toBe(500000);
     expect(cuenta.body.pagosEnRevision).toHaveLength(1);
     const pagos = await api(prop.token).get(`/portal/unidades/${U1}/pagos`);
     expect(pagos.body[0]).toMatchObject({ estado: 'PENDIENTE', referencia: 'REF-PORTAL-1' });
-    expect((await api(prop.token).post('/portal/pagos', { unidadId: U2, fechaPago: manana(0), valor: 1000, medio: 'OTRO' })).status).toBe(404);
+    expect((await reportar(prop.token, { unidadId: U2, fechaPago: manana(0), valor: 1000, medio: 'OTRO' })).status).toBe(404);
+  });
+
+  it('da un espacio por mes, sin meses futuros, con el comprobante obligatorio', async () => {
+    const meses = await api(prop.token).get(`/portal/unidades/${U1}/meses`);
+    expect(meses.status).toBe(200);
+    const periodos = meses.body.map((m: { periodo: string }) => m.periodo);
+    expect(periodos[0]).toBe(mes());
+    expect(periodos).toContain(`${mes().slice(0, 4)}-01`);
+    expect(periodos.every((p: string) => p <= mes())).toBe(true);
+    const actual = meses.body[0];
+    expect(actual.comprobantes).toHaveLength(1);
+    expect(actual.comprobantes[0]).toMatchObject({ periodo: mes(), estado: 'PENDIENTE', tieneSoporte: true });
+    expect(meses.body.find((m: { periodo: string }) => m.periodo === '2026-10')?.cuota).toMatchObject({ valor: '500000' });
+
+    const base = { unidadId: U1, fechaPago: manana(0), valor: 1000, medio: 'OTRO' };
+    expect((await reportar(prop.token, { ...base, periodo: mes(1) })).status).toBe(400);
+    expect((await reportar(prop.token, { ...base, fechaPago: manana(2) })).status).toBe(400);
+    expect((await reportar(prop.token, { ...base, periodo: '2019-01' })).status).toBe(400);
+    expect((await reportar(prop.token, base, false)).status).toBe(400);
+    expect((await api(residente.token).get(`/portal/unidades/${U1}/meses`)).status).toBe(403);
+    expect((await api(prop.token).get(`/portal/unidades/${U2}/meses`)).status).toBe(404);
   });
 
   it('adjunta el comprobante solo a su propio pago', async () => {

@@ -25,8 +25,7 @@ import {
   nombreEstado,
   nombreMedio,
   nombrePeriodo,
-  tonoEstado,
-} from './formato';
+  tonoEstado, nombreMes } from './formato';
 
 export interface PermisosRecaudos {
   crear: boolean;
@@ -218,6 +217,7 @@ function General({
           {dato('Fecha del pago', fecha(p.fechaPago))}
           {dato('Valor', dinero(p.valor))}
           {dato('Medio', nombreMedio(p.medio))}
+          {p.periodo && dato('Mes que paga', nombreMes(p.periodo))}
           {dato('Referencia', p.referencia ?? 'Sin referencia')}
           {dato('Banco u origen', p.banco ?? 'No registrado')}
           {dato(

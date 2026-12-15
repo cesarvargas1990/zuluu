@@ -49,7 +49,13 @@ export interface EstadoCuentaPortal {
   movimientos: MovimientoPortal[];
   pagosEnRevision: { id: string; numeroVisible: string; fechaPago: string; valor: string | number; estado: string }[];
 }
+export interface MesPortal {
+  periodo: string;
+  cuota: { valor: string | number; saldo: string | number; vencida: boolean } | null;
+  comprobantes: PagoPortal[];
+}
 export interface PagoPortal {
+  periodo: string | null;
   id: string;
   numeroVisible: string;
   fechaPago: string;
@@ -130,8 +136,13 @@ export const portalApi = {
   yo: () => api<YoPortal>('/portal/yo'),
   estadoCuenta: (u: string) => api<EstadoCuentaPortal>(`/portal/unidades/${u}/estado-cuenta`),
   pagos: (u: string) => api<PagoPortal[]>(`/portal/unidades/${u}/pagos`),
-  reportarPago: (d: { unidadId: string; fechaPago: string; valor: string; medio: string; referencia?: string; banco?: string; observacion?: string }) =>
-    api<{ id: string }>('/portal/pagos', { metodo: 'POST', cuerpo: d }),
+  meses: (u: string) => api<MesPortal[]>(`/portal/unidades/${u}/meses`),
+  reportarPago: (d: { unidadId: string; periodo: string; fechaPago: string; valor: string; medio: string; referencia?: string; banco?: string; observacion?: string }, comprobante: File) => {
+    const f = new FormData();
+    for (const [campo, valor] of Object.entries(d)) if (valor) f.append(campo, valor);
+    f.append('archivo', comprobante);
+    return api<{ id: string }>('/portal/pagos', { metodo: 'POST', cuerpo: f });
+  },
   subirSoporte: (id: string, archivo: File) => {
     const f = new FormData();
     f.append('archivo', archivo);

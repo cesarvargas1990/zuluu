@@ -25,6 +25,7 @@ export interface Recaudo {
   referencia: string | null;
   banco: string | null;
   observacion: string | null;
+  periodo?: string | null;
   estado: EstadoRecaudo;
   origen: 'MANUAL' | 'IMPORTACION';
   posibleDuplicado: boolean;

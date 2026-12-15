@@ -1,5 +1,6 @@
 import { PERFILES_PORTAL, TIPOS_COMUNICADO } from '@zulu/shared';
 import { z } from 'zod';
+import { hoyEnBogota } from '../recaudos/recaudos.reglas';
 
 const texto = (max: number) =>
   z
@@ -51,7 +52,8 @@ export const mediosPagoDto = z
 export const reportarPagoDto = z
   .object({
     unidadId: z.uuid('Seleccione la unidad'),
-    fechaPago: fecha,
+    periodo: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Seleccione el mes que está pagando'),
+    fechaPago: fecha.refine((v) => v <= hoyEnBogota(), 'La fecha del pago no puede ser futura'),
     valor: z.union([z.number(), z.string()]),
     medio: z.enum(['TRANSFERENCIA', 'CONSIGNACION', 'EFECTIVO', 'OTRO'], 'Medio no válido'),
     referencia: texto(80),

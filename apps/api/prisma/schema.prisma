@@ -669,6 +669,8 @@ model Recaudo {
   referencia              String?       @db.VarChar(80)
   banco                   String?       @db.VarChar(120)
   observacion             String?       @db.VarChar(1000)
+  /// Mes (AAAA-MM) reportado desde el portal.
+  periodo                 String?       @db.VarChar(7)
   estado                  EstadoRecaudo @default(PENDIENTE)
   origen                  OrigenRecaudo @default(MANUAL)
   importacionId           String?       @map("importacion_id") @db.Uuid
@@ -695,6 +697,7 @@ model Recaudo {
   @@unique([condominioId, id])
   @@index([condominioId, estado, fechaPago])
   @@index([condominioId, unidadId])
+  @@index([condominioId, unidadId, periodo])
   @@index([condominioId, referencia])
   @@map("recaudo")
 }

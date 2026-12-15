@@ -44,8 +44,14 @@ export class PortalController {
   @Get('unidades/:unidadId/pagos')
   pagos(@Param('unidadId', ParseUUIDPipe) id: string) { return this.servicio.pagos(id); }
 
+  @Get('unidades/:unidadId/meses')
+  meses(@Param('unidadId', ParseUUIDPipe) id: string) { return this.servicio.meses(id); }
+
   @Post('pagos')
-  reportarPago(@Body(new ZodPipe(reportarPagoDto)) b: z.infer<typeof reportarPagoDto>) { return this.servicio.reportarPago(b); }
+  @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: DIEZ_MB } }))
+  reportarPago(@Body(new ZodPipe(reportarPagoDto)) b: z.infer<typeof reportarPagoDto>, @UploadedFile() archivo?: ArchivoCargado) {
+    return this.servicio.reportarPago(b, archivo);
+  }
 
   @Post('pagos/:id/soporte')
   @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: DIEZ_MB } }))

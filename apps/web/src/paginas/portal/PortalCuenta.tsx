@@ -13,7 +13,7 @@ import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { Alerta, Boton, Campo, Etiqueta, Tarjeta } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
-import { dinero, fecha, hoy } from '@/paginas/recaudos/formato';
+import { dinero, fecha, hoy, nombreMes } from '@/paginas/recaudos/formato';
 import { SelectorUnidad, SinAcceso } from './comun';
 import { useUnidadPortal } from './usePortal';
 import { CONCEPTO, ESTADO_PAGO, MEDIO } from './etiquetas';
@@ -33,8 +33,13 @@ export function PortalCuenta() {
     queryFn: () => portalApi.pagos(unidadId),
     enabled: !!unidadId,
   });
+  const meses = useQuery({
+    queryKey: ['portal', 'meses', unidadId],
+    queryFn: () => portalApi.meses(unidadId),
+    enabled: !!unidadId,
+  });
   const puedeReportar = unidades.find((u) => u.unidadId === unidadId)?.capacidades.includes('reportar_pago');
-  const [reportando, setReportando] = useState(false);
+  const [reportando, setReportando] = useState<string | null>(null);
 
   if (yo.isPending) return <p role="status">Cargando…</p>;
   if (unidades.length === 0) return <SinAcceso />;
@@ -50,23 +55,75 @@ export function PortalCuenta() {
               <i className="bi bi-printer me-2" aria-hidden="true" />
               Imprimir
             </Boton>
-            {puedeReportar && !reportando && (
-              <Boton onClick={() => setReportando(true)}>
-                <i className="bi bi-cash-coin me-2" aria-hidden="true" />
-                Reportar un pago
-              </Boton>
-            )}
           </>
         }
       />
       <SelectorUnidad unidades={unidades} valor={unidadId} alCambiar={setUnidadId} />
       {reportando && (
         <FormPago
+          key={`${unidadId}-${reportando}`}
           unidadId={unidadId}
+          periodo={reportando}
           medios={yo.data?.mediosPago ?? []}
-          onCerrar={() => setReportando(false)}
+          onCerrar={() => setReportando(null)}
         />
       )}
+      <h2 className="h5 mb-1">Comprobantes por mes</h2>
+      <p className="text-body-secondary">Suba el comprobante en el mes que está pagando. La Administración lo verifica antes de descontarlo del saldo.</p>
+      <Card className="mb-4">
+        {meses.isPending ? (
+          <p role="status" className="p-3 mb-0 text-body-secondary">Cargando meses…</p>
+        ) : meses.isError ? (
+          <div className="p-3"><Alerta tono="error">No se pudieron cargar los meses.</Alerta></div>
+        ) : (
+          <Table responsive className="align-middle mb-0">
+            <caption className="visually-hidden">Comprobantes de pago por mes</caption>
+            <thead className="table-light">
+              <tr>
+                <th scope="col" className="ps-4">Mes</th>
+                <th scope="col" className="text-end">Cuota</th>
+                <th scope="col" className="text-end">Saldo</th>
+                <th scope="col">Comprobantes</th>
+                <th scope="col" className="pe-4"><span className="visually-hidden">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {meses.data.map((m) => (
+                <tr key={m.periodo}>
+                  <th scope="row" className="ps-4 fw-semibold">{nombreMes(m.periodo)}</th>
+                  <td className="text-end tabular">{m.cuota ? dinero(m.cuota.valor) : '—'}</td>
+                  <td className="text-end tabular">
+                    {m.cuota ? dinero(m.cuota.saldo) : '—'}
+                    {m.cuota?.vencida && <span className="d-block"><Etiqueta tono="error">Vencida</Etiqueta></span>}
+                  </td>
+                  <td>
+                    {m.comprobantes.length === 0 ? (
+                      <span className="text-body-secondary">Sin comprobante</span>
+                    ) : (
+                      <ul className="list-unstyled mb-0">
+                        {m.comprobantes.map((p) => (
+                          <li key={p.id} className="mb-1">
+                            <Etiqueta tono={TONO_PAGO[p.estado]}>{ESTADO_PAGO[p.estado]}</Etiqueta>{' '}
+                            <span className="small">{dinero(p.valor)} · {fecha(p.fechaPago)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </td>
+                  <td className="pe-4 text-end">
+                    {puedeReportar && (
+                      <Boton variante="secundario" aria-label={`Subir comprobante de ${nombreMes(m.periodo)}`} onClick={() => setReportando(m.periodo)}>
+                        <i className="bi bi-upload me-2" aria-hidden="true" />
+                        Subir comprobante
+                      </Boton>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Card>
       {cuenta.isPending ? (
         <p role="status" className="text-body-secondary">
           Cargando estado de cuenta…
@@ -154,6 +211,7 @@ export function PortalCuenta() {
             <thead className="table-light">
               <tr>
                 <th scope="col" className="ps-4">Recibo</th>
+                <th scope="col">Mes</th>
                 <th scope="col">Fecha</th>
                 <th scope="col">Medio</th>
                 <th scope="col">Referencia</th>
@@ -165,6 +223,7 @@ export function PortalCuenta() {
               {pagos.data!.map((p) => (
                 <tr key={p.id}>
                   <td className="ps-4 tabular">{p.numeroVisible}</td>
+                  <td>{p.periodo ? nombreMes(p.periodo) : '—'}</td>
                   <td>{fecha(p.fechaPago)}</td>
                   <td>{MEDIO[p.medio] ?? p.medio}</td>
                   <td>{p.referencia ?? '—'}</td>
@@ -187,10 +246,12 @@ export function PortalCuenta() {
 
 function FormPago({
   unidadId,
+  periodo,
   medios,
   onCerrar,
 }: {
   unidadId: string;
+  periodo: string;
   medios: { nombre: string; instrucciones: string }[];
   onCerrar: () => void;
 }) {
@@ -200,19 +261,11 @@ function FormPago({
   const [medio, setMedio] = useState('TRANSFERENCIA');
   const [listo, setListo] = useState(false);
   const enviar = useMutation({
-    mutationFn: async (d: { fechaPago: string; valor: string; referencia: string; banco: string; observacion: string; comprobante?: File }) => {
-      const r = await portalApi.reportarPago({
-        unidadId,
-        fechaPago: d.fechaPago,
-        valor: d.valor,
-        medio,
-        referencia: d.referencia || undefined,
-        banco: d.banco || undefined,
-        observacion: d.observacion || undefined,
-      });
-      if (d.comprobante) await portalApi.subirSoporte(r.id, d.comprobante);
-      return r;
-    },
+    mutationFn: (d: { fechaPago: string; valor: string; referencia: string; banco: string; observacion: string; comprobante: File }) =>
+      portalApi.reportarPago(
+        { unidadId, periodo, fechaPago: d.fechaPago, valor: d.valor, medio, referencia: d.referencia, banco: d.banco, observacion: d.observacion },
+        d.comprobante,
+      ),
   });
 
   async function alEnviar(e: FormEvent<HTMLFormElement>) {
@@ -228,8 +281,13 @@ function FormPago({
       observacion: String(f.get('observacion') ?? ''),
       comprobante: archivo.current?.files?.[0],
     };
+    const { comprobante } = datos;
+    if (!comprobante) {
+      setError(new ErrorApi(0, 'Seleccione el comprobante.'));
+      return;
+    }
     try {
-      await enviar.mutateAsync(datos);
+      await enviar.mutateAsync({ ...datos, comprobante });
       setListo(true);
       void qc.invalidateQueries({ queryKey: ['portal'] });
     } catch (err) {
@@ -240,14 +298,14 @@ function FormPago({
   if (listo) {
     return (
       <Alerta tono="ok" className="mb-4">
-        Recibimos su reporte. La Administración lo verificará y verá el resultado en «Mis pagos».{' '}
+        Recibimos su comprobante de {nombreMes(periodo)}. La Administración lo verificará.{' '}
         <Boton variante="secundario" onClick={onCerrar}>Cerrar</Boton>
       </Alerta>
     );
   }
   return (
     <Tarjeta className="mb-4">
-      <h2 className="h5 mb-3">Reportar un pago o consignación</h2>
+      <h2 className="h5 mb-3">Subir comprobante de {nombreMes(periodo)}</h2>
       {medios.length > 0 && (
         <Alerta tono="info" className="mb-3">
           <strong>Medios de pago autorizados</strong>
@@ -293,13 +351,13 @@ function FormPago({
           </Col>
           <Col xs={12}>
             <Form.Group controlId="comprobante-pago">
-              <Form.Label>Comprobante (imagen o PDF)</Form.Label>
+              <Form.Label>Comprobante (imagen o PDF, máximo 10 MB)</Form.Label>
               <Form.Control type="file" ref={archivo} accept="image/png,image/jpeg,application/pdf" />
             </Form.Group>
           </Col>
         </Row>
         <div className="d-flex gap-2 mt-4">
-          <Boton type="submit" cargando={enviar.isPending}>Enviar reporte</Boton>
+          <Boton type="submit" cargando={enviar.isPending}>Enviar comprobante</Boton>
           <Boton variante="secundario" type="button" onClick={onCerrar}>Cancelar</Boton>
         </div>
       </Form>

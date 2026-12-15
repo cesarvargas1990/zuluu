@@ -14,7 +14,7 @@ export function servidorFalso(manejadores: Record<string, Manejador>) {
   const fetchMock = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
     const ruta = String(url).replace('/api/v1', '');
     const clave = `${init?.method ?? 'GET'} ${ruta}`;
-    const cuerpo = init?.body ? JSON.parse(String(init.body)) : undefined;
+    const cuerpo = init?.body instanceof FormData ? Object.fromEntries(init.body) : init?.body ? JSON.parse(String(init.body)) : undefined;
     llamadas.push({ clave, cuerpo, headers: new Headers(init?.headers) });
     const m = manejadores[clave];
     const r = m ? m(cuerpo) : { status: 404, cuerpo: { message: 'Recurso no encontrado.' } };

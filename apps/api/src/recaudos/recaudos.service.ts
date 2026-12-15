@@ -82,6 +82,7 @@ const paraAuditoria = (r: Recaudo) => ({
   unidadId: r.unidadId,
   propietarioId: r.propietarioId,
   observacion: r.observacion,
+  periodo: r.periodo,
   origen: r.origen,
   posibleDuplicado: r.posibleDuplicado,
   saldoAFavor: r.saldoAFavor,
@@ -348,7 +349,9 @@ export class RecaudosService {
     return (_max.numero ?? 0) + 1;
   }
 
-  async registrar(datos: RegistrarRecaudo) {
+  /** `extra` lo usa el portal: el mes que se paga y el comprobante, guardados en la misma transacción. */
+  async registrar(datos: RegistrarRecaudo, extra: { periodo?: string; soporte?: ArchivoCargado } = {}) {
+    const tipoSoporte = extra.soporte ? this.tipoSoporte(extra.soporte) : null;
     const { condominioId, usuarioId } = contextoActual();
     const valor = parsearValor(datos.valor)!;
     const referencia = limpio(datos.referencia);
@@ -377,6 +380,7 @@ export class RecaudosService {
           banco: limpio(datos.banco),
           observacion: datos.observacion?.trim() || null,
           posibleDuplicado: duplicados.length > 0,
+          periodo: extra.periodo ?? null,
           creadoPor: usuarioId,
         },
       });
@@ -393,6 +397,7 @@ export class RecaudosService {
             : {}),
         },
       });
+      if (extra.soporte && tipoSoporte) await this.guardarSoporte(tx, creado.id, extra.soporte, tipoSoporte);
       return vista(creado);
     });
   }
@@ -448,11 +453,16 @@ export class RecaudosService {
 
   // ───────────────────────── Soportes ─────────────────────────
 
-  async subirSoporte(id: string, archivo: ArchivoCargado) {
+  /** El tipo se decide por el contenido real; el declarado debe coincidir. */
+  private tipoSoporte(archivo: ArchivoCargado) {
     const tipo = tipoArchivoReal(archivo.buffer);
-    // El tipo se decide por el contenido real; el declarado debe coincidir.
     if (!tipo || tipo !== archivo.mimetype) throw new BadRequestException(MSJ_SOPORTE);
-    const { condominioId, usuarioId } = contextoActual();
+    return tipo;
+  }
+
+  async subirSoporte(id: string, archivo: ArchivoCargado) {
+    const tipo = this.tipoSoporte(archivo);
+    const { condominioId } = contextoActual();
     return this.prisma.withTenant(condominioId, async (tx) => {
       const r = await tx.recaudo.findFirst({
         where: { id, condominioId },
@@ -460,43 +470,48 @@ export class RecaudosService {
       });
       if (!r) throw new NotFoundException('Pago no encontrado.');
       if (r.estado === 'ANULADO') throw new ConflictException('Un pago anulado no admite cambios.');
-      const soporte = await tx.soporteRecaudo.create({
-        data: {
-          condominioId,
-          recaudoId: id,
-          nombre: nombreArchivo(archivo.originalname),
-          mimeType: tipo,
-          tamano: archivo.buffer.length,
-          sha256: createHash('sha256').update(archivo.buffer).digest('hex'),
-          contenido: Uint8Array.from(archivo.buffer),
-          creadoPor: usuarioId,
-        },
-        select: {
-          id: true,
-          nombre: true,
-          mimeType: true,
-          tamano: true,
-          sha256: true,
-          creadoPor: true,
-          createdAt: true,
-        },
-      });
-      await this.auditoria.registrar(tx, {
-        accion: 'recaudo.soporte_cargado',
-        objetoTipo: 'recaudo',
-        objetoId: id,
-        condominioId,
-        actorId: usuarioId,
-        despues: {
-          soporteId: soporte.id,
-          nombre: soporte.nombre,
-          mimeType: tipo,
-          tamano: soporte.tamano,
-          sha256: soporte.sha256,
-        },
-      });
-      return soporte;
+      return this.guardarSoporte(tx, id, archivo, tipo);
     });
+  }
+
+  private async guardarSoporte(tx: Tx, id: string, archivo: ArchivoCargado, tipo: string) {
+    const { condominioId, usuarioId } = contextoActual();
+    const soporte = await tx.soporteRecaudo.create({
+      data: {
+        condominioId,
+        recaudoId: id,
+        nombre: nombreArchivo(archivo.originalname),
+        mimeType: tipo,
+        tamano: archivo.buffer.length,
+        sha256: createHash('sha256').update(archivo.buffer).digest('hex'),
+        contenido: Uint8Array.from(archivo.buffer),
+        creadoPor: usuarioId,
+      },
+      select: {
+        id: true,
+        nombre: true,
+        mimeType: true,
+        tamano: true,
+        sha256: true,
+        creadoPor: true,
+        createdAt: true,
+      },
+    });
+    await this.auditoria.registrar(tx, {
+      accion: 'recaudo.soporte_cargado',
+      objetoTipo: 'recaudo',
+      objetoId: id,
+      condominioId,
+      actorId: usuarioId,
+      despues: {
+        soporteId: soporte.id,
+        nombre: soporte.nombre,
+        mimeType: tipo,
+        tamano: soporte.tamano,
+        sha256: soporte.sha256,
+      },
+    });
+    return soporte;
   }
 
   async obtenerSoporte(id: string, soporteId: string) {

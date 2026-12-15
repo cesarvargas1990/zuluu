@@ -49,13 +49,17 @@ describe('Portal del propietario', () => {
     expect(within(menu).queryByRole('link', { name: /Auditoría/ })).not.toBeInTheDocument();
   });
 
-  it('muestra el saldo y reporta un pago con la unidad elegida', async () => {
+  it('muestra el saldo y sube el comprobante en el mes elegido, con archivo obligatorio', async () => {
     let enviado: unknown;
     servidorFalso({
       ...sesion(),
       'GET /portal/yo': () => ({ status: 200, cuerpo: portalYo('PROPIETARIO', TODAS) }),
       'GET /portal/unidades/u1/estado-cuenta': () => ({ status: 200, cuerpo: cuenta }),
       'GET /portal/unidades/u1/pagos': () => ({ status: 200, cuerpo: [] }),
+      'GET /portal/unidades/u1/meses': () => ({ status: 200, cuerpo: [
+        { periodo: '2026-10', cuota: { valor: 500000, saldo: 500000, vencida: true }, comprobantes: [] },
+        { periodo: '2026-09', cuota: null, comprobantes: [] },
+      ] }),
       'POST /portal/pagos': (c) => {
         enviado = c;
         return { status: 201, cuerpo: { id: 'r1' } };
@@ -65,14 +69,19 @@ describe('Portal del propietario', () => {
     const u = userEvent.setup();
     expect(await screen.findByText('Saldo pendiente')).toBeInTheDocument();
     expect((await screen.findAllByText('$ 500.000')).length).toBeGreaterThan(0);
-    expect(screen.getByText('Vencida')).toBeInTheDocument();
-    await u.click(screen.getByRole('button', { name: /Reportar un pago/ }));
+    expect((await screen.findAllByText('Vencida')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /Reportar un pago/ })).not.toBeInTheDocument();
+    await u.click(await screen.findByRole('button', { name: 'Subir comprobante de Octubre 2026' }));
     expect(screen.getByText(/Cuenta demo 000/)).toBeInTheDocument();
     await u.type(screen.getByLabelText('Valor pagado'), '200.000');
     await u.type(screen.getByLabelText(/Referencia/), 'REF-1');
-    await u.click(screen.getByRole('button', { name: 'Enviar reporte' }));
-    expect(await screen.findByText(/Recibimos su reporte/)).toBeInTheDocument();
-    expect(enviado).toMatchObject({ unidadId: 'u1', valor: '200.000', medio: 'TRANSFERENCIA', referencia: 'REF-1' });
+    await u.click(screen.getByRole('button', { name: 'Enviar comprobante' }));
+    expect(await screen.findByText('Seleccione el comprobante.')).toBeInTheDocument();
+    expect(enviado).toBeUndefined();
+    await u.upload(screen.getByLabelText(/Comprobante \(imagen/), new File(['%PDF'], 'pago.pdf', { type: 'application/pdf' }));
+    await u.click(screen.getByRole('button', { name: 'Enviar comprobante' }));
+    expect(await screen.findByText(/Recibimos su comprobante de Octubre 2026/)).toBeInTheDocument();
+    expect(enviado).toMatchObject({ unidadId: 'u1', periodo: '2026-10', valor: '200.000', medio: 'TRANSFERENCIA', referencia: 'REF-1' });
   });
 
   it('un residente no tiene estado de cuenta: ve el aviso y no se consulta la cartera', async () => {

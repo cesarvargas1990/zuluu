@@ -35,3 +35,14 @@ export const puedeEnPortal = (perfil: PerfilPortal, capacidad: CapacidadPortal):
 
 export const TIPOS_COMUNICADO = ['CIRCULAR', 'COMUNICADO', 'CONVOCATORIA'] as const;
 export type TipoComunicado = (typeof TIPOS_COMUNICADO)[number];
+
+/**
+ * Meses para los que se puede subir comprobante: de enero del año en curso al mes actual, más los meses
+ * anteriores que todavía tengan cuota con saldo. Nunca meses futuros. Del más reciente al más antiguo.
+ */
+export function mesesDelPortal(hoy: string, conDeuda: readonly string[] = []): string[] {
+  const actual = hoy.slice(0, 7);
+  const anio = hoy.slice(0, 4);
+  const delAnio = Array.from({ length: Number(hoy.slice(5, 7)) }, (_, i) => `${anio}-${String(i + 1).padStart(2, '0')}`);
+  return [...new Set([...delAnio, ...conDeuda.filter((p) => p <= actual)])].sort().reverse();
+}

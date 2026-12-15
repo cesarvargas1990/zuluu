@@ -1,10 +1,11 @@
+import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   CAPACIDADES_POR_PERFIL,
   puedeEnPortal,
   type CapacidadPortal,
-  type PerfilPortal,
+  type PerfilPortal, mesesDelPortal
 } from '@zulu/shared';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { CarteraService } from '../cartera/cartera.service';
@@ -188,13 +189,14 @@ export class PortalService {
       const lista = await tx.recaudo.findMany({
         where: { condominioId, unidadId },
         orderBy: [{ fechaPago: 'desc' }, { numero: 'desc' }],
-        take: 100,
+        take: 300,
         include: { soportes: { select: { id: true } } },
       });
       return lista.map((r) => ({
         id: r.id,
         numeroVisible: `RC-${String(r.numero).padStart(4, '0')}`,
         fechaPago: dia(r.fechaPago),
+        periodo: r.periodo,
         valor: r.valor,
         medio: r.medio,
         referencia: r.referencia,
@@ -205,8 +207,39 @@ export class PortalService {
     });
   }
 
-  async reportarPago(d: z.infer<typeof reportarPagoDto>) {
+  /** Un espacio por mes: cuota cargada (si la hay) y los comprobantes reportados. Sin meses futuros. */
+  async meses(unidadId: string) {
+    await this.exigir(unidadId, 'estado_cuenta');
+    const { obligaciones } = await this.cartera.estadoDeCuenta(unidadId);
+    const pagos = await this.pagos(unidadId);
+    const conDeuda = obligaciones.filter((o) => Number(o.saldo) > 0).map((o) => o.periodo);
+    return mesesDelPortal(hoyEnBogota(), conDeuda).map((periodo) => {
+      const cuotas = obligaciones.filter((o) => o.periodo === periodo);
+      return {
+        periodo,
+        cuota: cuotas.length
+          ? {
+              valor: cuotas.reduce((s, o) => s.plus(o.valor), new Prisma.Decimal(0)),
+              saldo: cuotas.reduce((s, o) => s.plus(o.saldo), new Prisma.Decimal(0)),
+              vencida: cuotas.some((o) => o.vencida && Number(o.saldo) > 0),
+            }
+          : null,
+        comprobantes: pagos.filter((p) => p.periodo === periodo),
+      };
+    });
+  }
+
+  async reportarPago(d: z.infer<typeof reportarPagoDto>, comprobante?: ArchivoCargado) {
     const a = await this.exigir(d.unidadId, 'reportar_pago');
+    if (!comprobante) throw new BadRequestException('Seleccione el comprobante.');
+    // Los meses anteriores al año en curso solo se admiten si todavía se deben.
+    const hoy = hoyEnBogota();
+    const conDeuda = d.periodo < `${hoy.slice(0, 4)}-01`
+      ? (await this.cartera.estadoDeCuenta(a.unidadId)).obligaciones.filter((o) => Number(o.saldo) > 0).map((o) => o.periodo)
+      : [];
+    if (!mesesDelPortal(hoy, conDeuda).includes(d.periodo)) {
+      throw new BadRequestException('Solo puede subir comprobantes hasta el mes actual, desde enero o de cuotas pendientes.');
+    }
     const u = await this.nombreUsuario();
     const r = await this.recaudos.registrar({
       fechaPago: d.fechaPago,
@@ -219,7 +252,7 @@ export class PortalService {
       propietarioId: a.propietarioId,
       pagador: u.nombre,
       confirmarDuplicado: true,
-    });
+    }, { periodo: d.periodo, soporte: comprobante });
     await this.auditar('portal.pago_reportado', 'recaudo', r.id);
     return r;
   }
