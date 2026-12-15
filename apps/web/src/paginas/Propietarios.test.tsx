@@ -52,3 +52,26 @@ describe('Importación de propietarios', () => {
     expect(aprobar).toBeDisabled();
   });
 });
+
+describe('Orden de la grilla', () => {
+  it('ordena al pulsar el título, con números en orden natural y vacíos al final', async () => {
+    const persona = (nombre: string, codigo?: string) => ({ id: nombre, tipoPersona: 'NATURAL', nombre, tipoDocumento: null, numeroDocumento: null, telefono: null, correo: null, direccion: null, activo: true, titularidades: codigo ? [{ id: `t-${nombre}`, tipo: 'TITULAR', estado: 'VALIDADO', unidad: { id: codigo, codigo, tipo: 'VILLA' } }] : [] });
+    servidorFalso({
+      'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
+      'GET /auth/yo': () => ({ status: 200, cuerpo: yoDe({ condominios: [{ condominioId: 'c1', razonSocial: 'Villa Uno', rol: 'ADMINISTRADOR' }], mfa: { requerido: false, configurado: true, verificado: true } }) }),
+      'GET /propietarios?buscar=&estado=todos': () => ({ status: 200, cuerpo: [persona('Ana', '101-10'), persona('Beto'), persona('Carla', '101-2')] }),
+      'GET /unidades?buscar=&estado=todas': vacia,
+      'GET /titularidades': vacia,
+      'GET /importaciones/pendientes': vacia,
+    });
+    renderApp('/propietarios');
+    const u = userEvent.setup();
+    await screen.findByText('Carla');
+    const nombres = () => screen.getAllByRole('button', { name: /^(Ana|Beto|Carla)$/ }).map((b) => b.textContent);
+    await u.click(screen.getByRole('button', { name: 'Unidades vinculadas' }));
+    expect(nombres()).toEqual(['Carla', 'Ana', 'Beto']);
+    expect(screen.getByRole('columnheader', { name: 'Unidades vinculadas' })).toHaveAttribute('aria-sort', 'ascending');
+    await u.click(screen.getByRole('button', { name: 'Unidades vinculadas' }));
+    expect(nombres()).toEqual(['Ana', 'Carla', 'Beto']);
+  });
+});
