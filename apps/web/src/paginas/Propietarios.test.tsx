@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { compararUnidades } from '@/componentes/useOrden';
 import { elegirOpcion } from '@/test/combo';
 import { renderApp, servidorFalso, yoDe } from '@/test/utilidades';
 
@@ -68,10 +69,15 @@ describe('Orden de la grilla', () => {
     const u = userEvent.setup();
     await screen.findByText('Carla');
     const nombres = () => screen.getAllByRole('button', { name: /^(Ana|Beto|Carla)$/ }).map((b) => b.textContent);
-    await u.click(screen.getByRole('button', { name: 'Unidades vinculadas' }));
+    // De entrada: por unidad.
     expect(nombres()).toEqual(['Carla', 'Ana', 'Beto']);
     expect(screen.getByRole('columnheader', { name: 'Unidades vinculadas' })).toHaveAttribute('aria-sort', 'ascending');
     await u.click(screen.getByRole('button', { name: 'Unidades vinculadas' }));
     expect(nombres()).toEqual(['Ana', 'Carla', 'Beto']);
+    await u.click(screen.getByRole('button', { name: 'Nombre' }));
+    expect(nombres()).toEqual(['Ana', 'Beto', 'Carla']);
+  });
+  it('ordena las unidades por bloque y luego por número, como el Excel', () => {
+    expect(['101-10', '11', '201-1', '101-2', '104-1', '101-1'].sort(compararUnidades)).toEqual(['101-1', '104-1', '201-1', '101-2', '101-10', '11']);
   });
 });

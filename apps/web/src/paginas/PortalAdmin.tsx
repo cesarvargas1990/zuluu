@@ -12,6 +12,7 @@ import { ErrorApi } from '@/api/cliente';
 import { portalAdminApi, type MedioPago } from '@/api/portal';
 import { propietariosApi } from '@/api/propietarios';
 import { Combo } from '@/componentes/Combo';
+import { compararUnidades } from '@/componentes/useOrden';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { Alerta, Boton, Campo, Etiqueta, Tarjeta } from '@/componentes/ui';
@@ -129,7 +130,7 @@ function FormAcceso({ unidades, onCerrar, onListo }: { unidades: Awaited<ReturnT
             <Form.Group controlId="acc-unidad"><Form.Label>Unidad</Form.Label>
               <Combo value={unidadId} onChange={(e) => { setUnidadId(e.target.value); setPropietarioId(''); }}>
                 <option value="">Seleccione…</option>
-                {unidades.map((u) => <option key={u.id} value={u.id}>{etiquetaUnidad(u)}</option>)}
+                {[...unidades].sort((a, b) => compararUnidades(a.codigo, b.codigo)).map((u) => <option key={u.id} value={u.id}>{etiquetaUnidad(u)}</option>)}
               </Combo>
               {error?.deCampo('unidadId') && <div className="text-danger small">{error.deCampo('unidadId')}</div>}
             </Form.Group>
