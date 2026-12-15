@@ -189,6 +189,19 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 - **P-POR-8** Un usuario con más de una copropiedad entra por el selector; si es propietario en una y personal en otra, el menú cambia con la copropiedad activa. El rol `PROPIETARIO` no tiene permisos de área: todo se acota en `PortalService`.
 - **P-POR-9** Copropiedad demo para ver el portal: `apps/api/prisma/seed-portal-demo.ts` (ficticia, contraseña por variable de entorno). Sin recorrido E2E del portal ni aceptación de ZULU.
 
+### REQ-024 · Respaldo y protección de datos (implementado y desplegado el 2026-12-14)
+
+Manual: `docs/manuales/REQ-024-continuidad.md`.
+
+- **P-RESP-1** **Copia externa sin configurar** (faltan credenciales S3 o Drive): no se cumple 3-2-1. Sin tareas en equipos personales (decisión del usuario).
+- **P-RESP-8** Clave privada sin frase de paso y sin segunda copia (solo en el Mac de Cesar).
+- **P-RESP-2** Base activa y documentos sin cifrado en reposo por la aplicación.
+- **P-RESP-3** La restauración por copropiedad extrae los datos; no los reinserta.
+- **P-RESP-4** Sin monitor externo (si el servidor cae no hay aviso) ni alertas de incidentes de seguridad; el panel no sabe si se descargó la copia al equipo.
+- **P-RESP-5** El superadmin puede apagar el 2FA global (decisión del usuario), contrario al criterio del REQ.
+- **P-RESP-6** Datos personales: textos legales y política pendientes de ZULU; los plazos no descuentan festivos.
+- **P-RESP-7** S3 y Drive probados solo con programas simulados; el ZIP adjunto de TT-52 no se pudo descargar ni contrastar.
+
 ## 3. Orden sugerido para cerrar deuda
 
 1. **P-GEN-3** recorridos autenticados + segundo condominio (desbloquea 5 aceptaciones).

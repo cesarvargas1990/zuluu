@@ -3457,3 +3457,72 @@ model GenEvento {
   @@index([condominioId, documentoId])
   @@map("gen_evento")
 }
+
+/// REQ-024. Historial de respaldos: lo escribe el script del servidor; la aplicación solo lee.
+model RespaldoEjecucion {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tipo         String   @db.VarChar(20)
+  origen       String   @db.VarChar(12)
+  inicio       DateTime @db.Timestamptz(3)
+  fin          DateTime @db.Timestamptz(3)
+  resultado    String   @db.VarChar(10)
+  nombre       String?  @db.VarChar(40)
+  tamanoBytes  BigInt?  @map("tamano_bytes")
+  destino      String?  @db.VarChar(40)
+  discoLibreMb Int?     @map("disco_libre_mb")
+  operador     String   @db.VarChar(120)
+  motivo       String?  @db.VarChar(300)
+  detalle      String?  @db.VarChar(1000)
+
+  @@index([inicio])
+  @@map("respaldo_ejecucion")
+}
+
+/// Solicitud de respaldo manual desde la web; la atiende la tarea programada.
+model SolicitudRespaldo {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  motivo        String    @db.VarChar(300)
+  solicitadoPor String    @map("solicitado_por") @db.Uuid
+  solicitadoEn  DateTime  @default(now()) @map("solicitado_en") @db.Timestamptz(3)
+  atendidaEn    DateTime? @map("atendida_en") @db.Timestamptz(3)
+
+  @@map("solicitud_respaldo")
+}
+
+/// Autorización de tratamiento de datos personales (Ley 1581). No se borra: se revoca.
+model AutorizacionDatos {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  condominioId    String    @map("condominio_id") @db.Uuid
+  titular         String    @db.VarChar(180)
+  documento       String    @db.VarChar(40)
+  finalidad       String    @db.VarChar(500)
+  versionPolitica String    @map("version_politica") @db.VarChar(40)
+  canal           String    @db.VarChar(20)
+  otorgadaEn      DateTime  @default(now()) @map("otorgada_en") @db.Timestamptz(3)
+  revocadaEn      DateTime? @map("revocada_en") @db.Timestamptz(3)
+  creadoPor       String    @map("creado_por") @db.Uuid
+
+  @@index([condominioId, documento], map: "autorizacion_datos_condominio_documento_idx")
+  @@map("autorizacion_datos")
+}
+
+/// Solicitud de un titular: consulta o reclamo (actualizar, rectificar, suprimir, revocar).
+model SolicitudTitular {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  condominioId  String   @map("condominio_id") @db.Uuid
+  titular       String   @db.VarChar(180)
+  documento     String   @db.VarChar(40)
+  tipo          String   @db.VarChar(20)
+  estado        String   @default("RECIBIDA") @db.VarChar(20)
+  detalle       String   @db.VarChar(2000)
+  fechaRecibida DateTime @map("fecha_recibida") @db.Date
+  fechaLimite   DateTime @map("fecha_limite") @db.Date
+  prorrogada    Boolean  @default(false)
+  respuesta     String?  @db.VarChar(2000)
+  creadoPor     String   @map("creado_por") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([condominioId, estado, fechaLimite], map: "solicitud_titular_condominio_estado_idx")
+  @@map("solicitud_titular")
+}

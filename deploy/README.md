@@ -1,5 +1,9 @@
 # Despliegue de producción
 
+## Respaldo cifrado (REQ-024)
+
+El procedimiento vigente está en `docs/manuales/REQ-024-continuidad.md` (`deploy/respaldo/`). `backup-zulu.sh` (sin cifrar) se mantiene solo mientras no se haya instalado la clave pública en el servidor.
+
 ## Respaldo documental REQ-006
 
 El repositorio privado reside en el volumen Docker `zulu_documentos`, montado en la API en `/var/lib/zulu/documentos`. Para respaldar juntos metadatos/binarios, ejecutar en el servidor:

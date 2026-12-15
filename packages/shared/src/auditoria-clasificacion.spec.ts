@@ -9,6 +9,10 @@ import {
 import { TIPOS_REGLA_ALERTA } from './auditoria';
 
 describe('clasificarEvento', () => {
+  it('respaldos y datos personales (REQ-024)', () => {
+    expect(clasificarEvento('respaldo.solicitado', 'solicitud_respaldo').modulo).toBe('ADMINISTRACION');
+    expect(clasificarEvento('datos.solicitud_registrada', 'solicitud_titular').modulo).toBe('PROPIETARIOS');
+  });
   it('accesos', () => {
     expect(clasificarEvento('auth.login_exitoso', 'sesion')).toEqual({ modulo: 'AUTENTICACION', tipoOperacion: 'ACCESO', criticidad: 'INFORMATIVO' });
     expect(clasificarEvento('auth.logout', 'sesion').tipoOperacion).toBe('ACCESO');

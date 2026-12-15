@@ -29,6 +29,8 @@ const MODULO_POR_PREFIJO: Record<string, ModuloAuditoria> = {
   grupo: 'ADMINISTRACION',
   parametros: 'ADMINISTRACION',
   programador: 'ADMINISTRACION',
+  respaldo: 'ADMINISTRACION',
+  datos: 'PROPIETARIOS',
   propietario: 'PROPIETARIOS',
   propietarios: 'PROPIETARIOS',
   unidad: 'PROPIETARIOS',
