@@ -87,7 +87,26 @@ bash "$(dirname "$0")/retencion.sh" "$BACKUP_DIR" "$(politica diarios 7)" "$(pol
 
 # Copias externas. "equipo" no requiere nada aquí: su computador las descarga con traer-copias.sh.
 fallos=0
-for destino in ${ZULU_BACKUP_DESTINOS:-equipo}; do
+destinos=${ZULU_BACKUP_DESTINOS:-carpeta}
+correo=$(ajuste correo)
+s3uri=$(ajuste s3Uri); s3uri=${s3uri:-${ZULU_S3_URI:-}}
+s3punto=$(ajuste s3Endpoint); s3punto=${s3punto:-${ZULU_S3_ENDPOINT:-}}
+if [ -n "$correo" ] && [[ " $destinos " != *" correo "* ]]; then destinos="$destinos correo"; fi
+if [ -n "$s3uri" ] && [[ " $destinos " != *" s3 "* ]]; then destinos="$destinos s3"; fi
+
+# Sin aws instalado se usa su imagen oficial, con las credenciales de ~/.aws.
+enviar_s3() {
+  local origen_s3=$1 destino_s3=$2
+  if command -v aws >/dev/null; then
+    aws s3 cp --recursive --only-show-errors ${s3punto:+--endpoint-url "$s3punto"} "$origen_s3" "$destino_s3"
+  else
+    docker run --rm -v "$HOME/.aws:/root/.aws:ro" -v "$origen_s3:/copia:ro" amazon/aws-cli \
+      s3 cp --recursive --only-show-errors ${s3punto:+--endpoint-url "$s3punto"} /copia "$destino_s3"
+  fi
+}
+
+for destino in $destinos; do
+  detalle=''
   t=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   case $destino in
     equipo) continue ;;
@@ -100,13 +119,16 @@ for destino in ${ZULU_BACKUP_DESTINOS:-equipo}; do
         bash "$(dirname "$0")/retencion.sh" "$carpeta" "$(politica diarios 7)" "$(politica semanales 4)" "$(politica mensuales 12)"
       fi ;;
     s3)
-      if aws s3 cp --recursive --only-show-errors ${ZULU_S3_ENDPOINT:+--endpoint-url "$ZULU_S3_ENDPOINT"} \
-        "$BACKUP_DIR/$sello" "${ZULU_S3_URI:?Falta ZULU_S3_URI}/$sello/"; then r=EXITOSO; else r=FALLIDO; fi ;;
+      if [ -n "$s3uri" ] && enviar_s3 "$BACKUP_DIR/$sello" "$s3uri/$sello/"; then r=EXITOSO; else r=FALLIDO; fi ;;
+    correo)
+      if [ "$bytes" -gt 20971520 ]; then r=FALLIDO; detalle='La copia supera 20 MB: use S3'
+      elif [ -n "$correo" ] && tar -cf - -C "$BACKUP_DIR" "$sello" |
+        enviar_correo "$correo" "Respaldo ZULU $sello" "zulu-$sello.tar"; then r=EXITOSO; else r=FALLIDO; fi ;;
     drive)
       if rclone copy "$BACKUP_DIR/$sello" "${ZULU_DRIVE_REMOTE:?Falta ZULU_DRIVE_REMOTE}/$sello"; then r=EXITOSO; else r=FALLIDO; fi ;;
     *) r=FALLIDO ;;
   esac
   [ "$r" = EXITOSO ] || fallos=1
-  registrar COPIA_EXTERNA "$origen" "$t" "$r" "$sello" "$bytes" "$destino" "$operador" "$motivo" ''
+  registrar COPIA_EXTERNA "$origen" "$t" "$r" "$sello" "$bytes" "$destino" "$operador" "$motivo" "$detalle"
 done
 [ "$fallos" = 0 ] || fallar "Falló al menos una copia externa."

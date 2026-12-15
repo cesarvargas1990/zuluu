@@ -15,6 +15,19 @@ const politica = z
     mensuales: entero(0, 120),
   })
   .strict();
+const vacioO = (esquema: z.ZodType<string>) => z.union([z.literal(''), esquema]);
+const destinos = z
+  .object({
+    correo: vacioO(z.email('Correo inválido').max(254)),
+    s3Uri: vacioO(
+      z
+        .string()
+        .regex(/^s3:\/\/[a-z0-9][a-z0-9.-]+(\/[\w./-]*)?$/, 'Use el formato s3://bucket/carpeta'),
+    ),
+    s3Endpoint: vacioO(z.url({ protocol: /^https$/, error: 'Debe empezar por https://' })),
+    latidoUrl: vacioO(z.url({ protocol: /^https$/, error: 'Debe empezar por https://' })),
+  })
+  .strict();
 const solicitud = z
   .object({ motivo: z.string('Escriba el motivo').trim().min(3, 'Escriba el motivo').max(300) })
   .strict();
@@ -32,6 +45,11 @@ export class RespaldosController {
   @Patch('politica')
   cambiarPolitica(@Body(new ZodPipe(politica)) body: z.infer<typeof politica>) {
     return this.respaldos.cambiarPolitica(body);
+  }
+
+  @Patch('destinos')
+  cambiarDestinos(@Body(new ZodPipe(destinos)) body: z.infer<typeof destinos>) {
+    return this.respaldos.cambiarDestinos(body);
   }
 
   @Post('solicitudes')

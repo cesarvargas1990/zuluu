@@ -23,8 +23,17 @@ export interface Solicitud {
   respuesta: string | null;
 }
 
+export interface Textos {
+  version: string;
+  politica: string;
+  autorizacion: string;
+  aprobadoPor: string | null;
+}
+
 const base = '/datos-personales';
 export const datosApi = {
+  textos: () => api<Textos>(`${base}/textos`),
+  guardarTexto: (cuerpo: object) => api(`${base}/textos`, { metodo: 'POST', cuerpo }),
   autorizaciones: () => api<Autorizacion[]>(`${base}/autorizaciones`),
   crearAutorizacion: (cuerpo: object) => api(`${base}/autorizaciones`, { metodo: 'POST', cuerpo }),
   revocar: (id: string) => api(`${base}/autorizaciones/${id}/revocar`, { metodo: 'POST' }),

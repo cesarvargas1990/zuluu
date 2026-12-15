@@ -9,6 +9,7 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { contexto } from '../contexto/contexto-solicitud';
 import { PrismaService } from '../prisma/prisma.service';
 import { hoyEnBogota } from '../recaudos/recaudos.reglas';
+import { textosBorrador } from './textos-borrador';
 import {
   fechaLimite,
   puedeCambiarEstado,
@@ -22,6 +23,12 @@ export interface NuevaAutorizacion {
   finalidad: string;
   versionPolitica: string;
   canal: string;
+}
+export interface NuevoTexto {
+  version: string;
+  politica: string;
+  autorizacion: string;
+  aprobadoPor?: string;
 }
 export interface NuevaSolicitud {
   titular: string;
@@ -97,6 +104,45 @@ export class DatosPersonalesService {
         condominioId,
       });
       return a;
+    });
+  }
+
+  /** La versión más reciente; si no hay ninguna, el borrador de partida. */
+  textos() {
+    const { condominioId } = this.ctx;
+    return this.prisma.withTenant(condominioId, async (tx) => {
+      const ultimo = await tx.textoDatos.findFirst({ orderBy: { creadoEn: 'desc' } });
+      if (ultimo) return ultimo;
+      const c = await tx.condominio.findUnique({ where: { id: condominioId } });
+      return {
+        version: 'borrador',
+        aprobadoPor: null,
+        ...textosBorrador(c?.razonSocial ?? '[copropiedad]', c?.nit ?? '[NIT]'),
+      };
+    });
+  }
+
+  async guardarTexto(datos: NuevoTexto) {
+    const { condominioId, usuarioId } = this.ctx;
+    return this.prisma.withTenant(condominioId, async (tx) => {
+      if (await tx.textoDatos.findFirst({ where: { version: datos.version } }))
+        throw new ConflictException('Ya existe esa versión. Use un número de versión nuevo.');
+      const t = await tx.textoDatos.create({
+        data: {
+          ...datos,
+          aprobadoPor: datos.aprobadoPor || null,
+          condominioId,
+          creadoPor: usuarioId,
+        },
+      });
+      await this.auditoria.registrar(tx, {
+        accion: 'datos.texto_registrado',
+        objetoTipo: 'texto_datos',
+        objetoId: t.id,
+        condominioId,
+        despues: { version: t.version, aprobadoPor: t.aprobadoPor },
+      });
+      return t;
     });
   }
 

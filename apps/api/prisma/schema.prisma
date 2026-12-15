@@ -3526,3 +3526,18 @@ model SolicitudTitular {
   @@index([condominioId, estado, fechaLimite], map: "solicitud_titular_condominio_estado_idx")
   @@map("solicitud_titular")
 }
+
+/// Versiones de la política y del texto de autorización de cada copropiedad. Solo se agregan.
+model TextoDatos {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  version      String   @db.VarChar(40)
+  politica     String   @db.Text
+  autorizacion String   @db.Text
+  aprobadoPor  String?  @map("aprobado_por") @db.VarChar(180)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  creadoEn     DateTime @default(now()) @map("creado_en") @db.Timestamptz(3)
+
+  @@unique([condominioId, version], map: "texto_datos_condominio_version_key")
+  @@map("texto_datos")
+}

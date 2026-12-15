@@ -21,6 +21,15 @@ import {
 
 const PARAM_POLITICA = 'respaldo_politica';
 const PARAM_ALERTA = 'respaldo_ultima_alerta';
+const PARAM_DESTINOS = 'respaldo_destinos';
+
+export interface Destinos {
+  correo: string;
+  s3Uri: string;
+  s3Endpoint: string;
+  latidoUrl: string;
+}
+const SIN_DESTINOS: Destinos = { correo: '', s3Uri: '', s3Endpoint: '', latidoUrl: '' };
 
 @Injectable()
 export class RespaldosService implements OnModuleInit, OnModuleDestroy {
@@ -52,18 +61,43 @@ export class RespaldosService implements OnModuleInit, OnModuleDestroy {
     return { ...POLITICA_DEFECTO, ...(p?.valor as Partial<Politica> | undefined) };
   }
 
+  async destinos(): Promise<Destinos> {
+    const p = await this.prisma.parametroSistema.findUnique({ where: { clave: PARAM_DESTINOS } });
+    return { ...SIN_DESTINOS, ...(p?.valor as Partial<Destinos> | undefined) };
+  }
+
+  async cambiarDestinos(nuevos: Destinos) {
+    const antes = await this.destinos();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.parametroSistema.update({
+        where: { clave: PARAM_DESTINOS },
+        data: { valor: { ...nuevos }, actualizadoPor: contexto.actual().usuarioId ?? null },
+      });
+      await this.auditoria.registrar(tx, {
+        accion: 'respaldo.destinos_cambiados',
+        objetoTipo: 'parametro_sistema',
+        objetoId: PARAM_DESTINOS,
+        antes,
+        despues: nuevos,
+      });
+    });
+    return this.panel();
+  }
+
   private historial() {
     return this.prisma.respaldoEjecucion.findMany({ orderBy: { inicio: 'desc' }, take: 100 });
   }
 
   async panel() {
-    const [politica, ejecuciones, pendiente] = await Promise.all([
+    const [politica, destinos, ejecuciones, pendiente] = await Promise.all([
       this.politica(),
+      this.destinos(),
       this.historial(),
       this.prisma.solicitudRespaldo.findFirst({ where: { atendidaEn: null } }),
     ]);
     return {
       politica,
+      destinos,
       rpoHoras: RPO_HORAS,
       rtoHoras: RTO_HORAS,
       pendiente,

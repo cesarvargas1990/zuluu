@@ -19,6 +19,14 @@ const autorizacion = z
     canal: z.enum(['PRESENCIAL', 'CORREO', 'FORMULARIO', 'TELEFONICO'], 'Canal no válido'),
   })
   .strict();
+const textos = z
+  .object({
+    version: texto(1, 40, 'Indique la versión'),
+    politica: texto(50, 20000, 'Escriba la política'),
+    autorizacion: texto(20, 5000, 'Escriba el texto de autorización'),
+    aprobadoPor: z.string().trim().max(180).optional(),
+  })
+  .strict();
 const solicitud = z
   .object({
     ...titular,
@@ -57,6 +65,18 @@ export class DatosPersonalesController {
   @RequierePermiso('01', 'editar')
   revocar(@Param('id', ParseUUIDPipe) id: string) {
     return this.datos.revocar(id);
+  }
+
+  @Get('textos')
+  @RequierePermiso('01', 'leer')
+  textos() {
+    return this.datos.textos();
+  }
+
+  @Post('textos')
+  @RequierePermiso('01', 'editar')
+  guardarTexto(@Body(new ZodPipe(textos)) body: z.infer<typeof textos>) {
+    return this.datos.guardarTexto(body);
   }
 
   @Get('solicitudes')

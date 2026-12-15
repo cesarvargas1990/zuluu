@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Asistente para el servidor: clave pública, destinos de copia externa y tarea programada.
+# Asistente para el servidor: clave pública, carpeta de copia y tarea programada.
+# Correo, S3 y monitor externo se configuran desde la web (Administración ZULU > Respaldos).
 . "$(dirname "$0")/comun.sh"
 [ -t 0 ] || fallar "Ejecute este asistente desde una terminal."
 

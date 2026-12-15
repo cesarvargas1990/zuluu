@@ -23,11 +23,23 @@ describe('datos personales', () => {
       'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
       'GET /auth/yo': () => ({ status: 200, cuerpo: yoDe() }),
       'GET /datos-personales/solicitudes': () => ({ status: 200, cuerpo: [solicitud] }),
+      'GET /datos-personales/textos': () => ({
+        status: 200,
+        cuerpo: {
+          version: 'borrador',
+          politica: 'Texto de política',
+          autorizacion: 'Texto de autorización',
+          aprobadoPor: null,
+        },
+      }),
       'GET /datos-personales/autorizaciones': () => ({ status: 200, cuerpo: [] }),
       'PATCH /datos-personales/solicitudes/s1': () => ({ status: 200, cuerpo: solicitud }),
     });
     renderApp('/datos-personales');
     expect(await screen.findByText('Persona Ficticia')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Versión borrador · pendiente de aprobación'),
+    ).toBeInTheDocument();
     const u = userEvent.setup();
     await u.click(screen.getByRole('button', { name: 'Gestionar solicitud de Persona Ficticia' }));
     await elegirOpcion(u, screen.getByLabelText('Nuevo estado'), 'ATENDIDA');

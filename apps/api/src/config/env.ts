@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
 const esquema = z.object({
+  /** Cifrado en reposo de los documentos en disco (32 bytes en base64). Vacío = sin cifrar. */
+  DOCUMENTOS_ENC_KEY: z
+    .string()
+    .optional()
+    .refine((v) => !v || Buffer.from(v, 'base64').length === 32, 'DOCUMENTOS_ENC_KEY debe ser 32 bytes en base64'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_PORT: z.coerce.number().int().default(3000),
   SCHEDULER_ACTIVO: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Restaura un respaldo en un PostgreSQL desechable y comprueba su integridad. No toca producción.
-# Requiere docker y la clave privada en gpg (se ejecuta en su equipo, no en el servidor).
+# Se ejecuta en el servidor; pide la frase de paso de la clave.
 # Uso: restaurar-prueba.sh CARPETA_DEL_RESPALDO [--condominio UUID --salida CARPETA] [--conservar]
 . "$(dirname "$0")/comun.sh"
+. "$(dirname "$0")/restauracion.sh"
 
 origen=${1:?Indique la carpeta del respaldo}; shift
 condominio=''; salida=''; conservar=0
@@ -36,36 +37,26 @@ al_salir() {
 }
 trap al_salir EXIT
 
-(cd "$origen" && sumar -c manifiesto.sha256 >/dev/null) || fallar "Las huellas no coinciden: copia corrupta o alterada."
-for f in base.dump documentos.tar.gz configuracion.tar.gz; do
-  gpg --quiet --output "$tmp/$f" --decrypt "$origen/$f.gpg"
-done
-mkdir "$tmp/documentos"
-tar -xzf "$tmp/documentos.tar.gz" -C "$tmp/documentos"
-
-docker run -d --name "$cont" -e POSTGRES_PASSWORD=restauracion -e POSTGRES_USER=zulu_owner -e POSTGRES_DB=zulu_admin postgres:17-alpine >/dev/null
-# -h 127.0.0.1: el servidor temporal de inicialización solo escucha por socket.
-for _ in $(seq 1 120); do
-  docker exec "$cont" pg_isready -h 127.0.0.1 -U zulu_owner -d zulu_admin >/dev/null 2>&1 && break
-  sleep 1
-done
+abrir_respaldo "$origen" "$tmp" "$cont"
 DB_EXEC="docker exec -i $cont"; DB_USER=zulu_owner; DB_NAME=zulu_admin
-echo 'CREATE ROLE zulu_app NOLOGIN;' | sql
-docker exec -i "$cont" pg_restore --exit-on-error -U zulu_owner -d zulu_admin < "$tmp/base.dump"
 
 migraciones=$(echo 'SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL;' | sql)
 copropiedades=$(echo 'SELECT count(*) FROM condominio;' | sql)
 [ "$migraciones" -gt 0 ] || fallar "La base restaurada no tiene migraciones."
 
-malos=0; total=0
-while IFS='|' read -r ruta hash; do
-  [ -n "$ruta" ] || continue
-  total=$((total + 1))
-  if [ ! -f "$tmp/documentos/$ruta" ] || [ "$(sumar "$tmp/documentos/$ruta" | cut -d' ' -f1)" != "$hash" ]; then
-    malos=$((malos + 1)); echo "Documento ausente o alterado: $ruta" >&2
-  fi
-done < <(echo 'SELECT ruta_privada, sha256 FROM version_documento;' | sql)
-[ "$malos" = 0 ] || { detalle="$malos de $total documentos no coinciden"; fallar "$detalle"; }
+# Los documentos pueden estar cifrados: se verifican con la clave que viene en la configuración respaldada.
+tar -xzf "$tmp/configuracion.tar.gz" -C "$tmp" .env 2>/dev/null || true
+DOCUMENTOS_ENC_KEY=$(sed -n 's/^ZULU_DOCUMENTOS_ENC_KEY=//p' "$tmp/.env" 2>/dev/null | tail -1)
+export DOCUMENTOS_ENC_KEY
+lista=$(echo 'SELECT ruta_privada, sha256 FROM version_documento;' | sql)
+total=$(printf '%s' "$lista" | grep -c '|' || true)
+codigo=$(cat "$(dirname "$0")/verificar-documentos.cjs")
+if [ -n "${ZULU_NODE_LOCAL:-}" ]; then
+  r=0; printf '%s\n' "$lista" | node -e "$codigo" "$tmp/documentos" || r=$?
+else
+  r=0; printf '%s\n' "$lista" | docker run --rm -i --network none -e DOCUMENTOS_ENC_KEY -v "$tmp/documentos:/d:ro" "${ZULU_NODE_IMAGEN:-zulu-api:latest}" node -e "$codigo" /d || r=$?
+fi
+[ "$r" = 0 ] || { detalle="Documentos ausentes o alterados"; fallar "$detalle"; }
 
 if [ -n "$condominio" ]; then
   mkdir -p "$salida"

@@ -193,13 +193,13 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 
 Manual: `docs/manuales/REQ-024-continuidad.md`.
 
-- **P-RESP-1** **Sin copia fuera del servidor**: la segunda copia es una carpeta del mismo disco (decisión del usuario, por ahora); no se cumple 3-2-1. Sin tareas en equipos personales (decisión del usuario).
-- **P-RESP-8** Clave privada sin frase de paso y sin segunda copia (solo en el Mac de Cesar).
-- **P-RESP-2** Base activa y documentos sin cifrado en reposo por la aplicación.
-- **P-RESP-3** La restauración por copropiedad extrae los datos; no los reinserta.
-- **P-RESP-4** Sin monitor externo (si el servidor cae no hay aviso) ni alertas de incidentes de seguridad; el panel no sabe si se descargó la copia al equipo.
+- **P-RESP-1** Copia fuera del servidor: ya se configura en la web (correo o S3); **falta llenarla**.
+- **P-RESP-8** Clave con frase de paso: falta que el responsable ejecute `deploy/respaldo/crear-clave.sh` en el servidor.
+- **P-RESP-2** Cifrados los documentos en disco; los adjuntos guardados en la base no tienen cifrado propio.
+- **P-RESP-3** La recuperación por copropiedad repone lo borrado; no revierte datos modificados.
+- **P-RESP-4** Monitor externo: se configura en la web; **falta crear el chequeo**. Sin alertas de incidentes de seguridad.
 - **P-RESP-5** El superadmin puede apagar el 2FA global (decisión del usuario), contrario al criterio del REQ.
-- **P-RESP-6** Datos personales: textos legales y política pendientes de ZULU; los plazos no descuentan festivos.
+- **P-RESP-6** Datos personales: borrador de política y autorización en la app; falta que ZULU lo apruebe; los plazos no descuentan festivos.
 - **P-RESP-7** S3 y Drive probados solo con programas simulados; el ZIP adjunto de TT-52 no se pudo descargar ni contrastar.
 
 ## 3. Orden sugerido para cerrar deuda
