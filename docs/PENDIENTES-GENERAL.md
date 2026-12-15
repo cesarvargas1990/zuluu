@@ -193,7 +193,7 @@ Documento macro. Corte: **2026-12-06**. Se actualiza cuando se cierra un pendien
 
 Manual: `docs/manuales/REQ-024-continuidad.md`.
 
-- **P-RESP-1** **Copia externa sin configurar** (faltan credenciales S3 o Drive): no se cumple 3-2-1. Sin tareas en equipos personales (decisión del usuario).
+- **P-RESP-1** **Sin copia fuera del servidor**: la segunda copia es una carpeta del mismo disco (decisión del usuario, por ahora); no se cumple 3-2-1. Sin tareas en equipos personales (decisión del usuario).
 - **P-RESP-8** Clave privada sin frase de paso y sin segunda copia (solo en el Mac de Cesar).
 - **P-RESP-2** Base activa y documentos sin cifrado en reposo por la aplicación.
 - **P-RESP-3** La restauración por copropiedad extrae los datos; no los reinserta.

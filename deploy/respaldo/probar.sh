@@ -100,4 +100,12 @@ if PATH="$t/bin:$PATH" ZULU_BACKUP_DESTINOS='s3 drive' ZULU_S3_URI=s3://ficticio
 grep -q 's3://ficticio/zulu/' "$t/aws.log" || no "no envió a S3"
 [ "$(consulta "SELECT string_agg(destino||':'||resultado, ',' ORDER BY destino) FROM respaldo_ejecucion WHERE tipo='COPIA_EXTERNA'")" = 'drive:FALLIDO,s3:EXITOSO' ] || no "registro de copias externas"
 ok "copia a S3 y Drive (simulados) con su resultado"
+sleep 1
+ZULU_BACKUP_DESTINOS=carpeta ZULU_CARPETA_DESTINO="$t/externa" bash "$aqui/respaldar.sh" >/dev/null || no "falló la copia a carpeta"
+ultima=$(ls "$t/b" | grep 'Z$' | sort | tail -1)
+(cd "$t/externa/$ultima" && { sha256sum -c manifiesto.sha256 2>/dev/null || shasum -a 256 -c manifiesto.sha256; } >/dev/null) || no "la copia en carpeta no coincide"
+[ "$(consulta "SELECT resultado FROM respaldo_ejecucion WHERE destino='carpeta'")" = EXITOSO ] || no "no registró la copia a carpeta"
+rm -rf "$t/b"
+[ -f "$t/externa/$ultima/base.dump.gpg" ] || no "la copia debe sobrevivir al borrado del original"
+ok "copia a una carpeta aparte, verificable e independiente"
 echo "TODO CORRECTO"

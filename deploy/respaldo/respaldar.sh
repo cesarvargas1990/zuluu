@@ -91,6 +91,14 @@ for destino in ${ZULU_BACKUP_DESTINOS:-equipo}; do
   t=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   case $destino in
     equipo) continue ;;
+    carpeta) # ruta local o usuario@host:ruta
+      carpeta=${ZULU_CARPETA_DESTINO:-$HOME/backups/zulu-copia}
+      if [[ $carpeta != *:* ]]; then mkdir -p "$carpeta"; fi
+      if rsync -a "$BACKUP_DIR/$sello" "$carpeta/"; then r=EXITOSO; else r=FALLIDO; fi
+      if [[ $carpeta != *:* ]] && [ "$r" = EXITOSO ]; then
+        (cd "$carpeta/$sello" && sumar -c manifiesto.sha256 >/dev/null) || r=FALLIDO
+        bash "$(dirname "$0")/retencion.sh" "$carpeta" "$(politica diarios 7)" "$(politica semanales 4)" "$(politica mensuales 12)"
+      fi ;;
     s3)
       if aws s3 cp --recursive --only-show-errors ${ZULU_S3_ENDPOINT:+--endpoint-url "$ZULU_S3_ENDPOINT"} \
         "$BACKUP_DIR/$sello" "${ZULU_S3_URI:?Falta ZULU_S3_URI}/$sello/"; then r=EXITOSO; else r=FALLIDO; fi ;;
