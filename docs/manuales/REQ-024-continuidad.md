@@ -5,41 +5,30 @@ Objetivos (§10): **RPO 24 h** (máxima información que se puede perder) y **RT
 ## Estrategia 3-2-1
 1. Datos en producción (volúmenes Docker).
 2. Copia cifrada en el servidor: `~/backups/zulu/cifrados/<fecha UTC>/`.
-3. Copia externa cifrada: su equipo (`traer-copias.sh`); opcional S3 o Drive.
+3. Copia externa cifrada: S3 o Drive (**pendiente de credenciales**).
 
 Se conservan 7 diarios, 4 semanales, 12 mensuales y todo lo de los dos últimos días (configurable en *Administración ZULU > Respaldos*).
 
-## Puesta en marcha (una vez)
-En **su equipo**, cree el par de claves (use una frase de paso) y exporte solo la pública:
+## Estado de la instalación (2026-12-14)
+- El servidor tiene solo la clave **pública** (`~/.config/zulu-respaldo-publica.asc`) y ejecuta `programado.sh` por cron cada 15 minutos.
+- La clave **privada** está en el llavero GPG del Mac de Cesar (`Respaldos ZULU <respaldos@zulu.test>`), **sin frase de paso**. **Si se pierde, los respaldos cifrados no se pueden recuperar.**
+- No hay tareas en equipos personales. **Falta la copia externa** (3-2-1): hasta configurar S3 o Drive, las copias viven solo en el servidor.
+
+Pendiente recomendado, desde el Mac: poner frase de paso y guardar una copia de la clave fuera del equipo.
 
 ```sh
-gpg --quick-generate-key 'Respaldos ZULU <respaldos@zulu.test>' rsa4096 encrypt never
-gpg --armor --export respaldos@zulu.test > zulu-respaldo-publica.asc
-gpg --armor --export-secret-keys respaldos@zulu.test > zulu-respaldo-PRIVADA.asc   # USB o gestor de claves, fuera del servidor
-scp zulu-respaldo-publica.asc cvargas@147.93.1.252:.config/
+gpg --passwd respaldos@zulu.test
+gpg --armor --export-secret-keys respaldos@zulu.test > zulu-respaldo-PRIVADA.asc   # USB o gestor de claves; luego borrar el archivo
 ```
 
-**Sin la clave privada y su frase los respaldos no se pueden recuperar.** Entregue una segunda copia a ZULU.
+## Activar la copia externa
+En el servidor: instalar y configurar `aws` (S3 compatible) o `rclone` (Drive) y ejecutar `bash deploy/respaldo/configurar.sh`. En S3 active versionado y *Object Lock* y use credenciales que no puedan borrar. `traer-copias.sh` queda como alternativa manual.
 
-En el **servidor** (con la carpeta `deploy/` sincronizada y la migración aplicada):
-
-```sh
-cd ~/zuluu
-bash deploy/respaldo/configurar.sh        # pregunta destinos y muestra la línea de cron
-bash deploy/respaldo/respaldar.sh --motivo "Primera copia"
-crontab -e                                # pegue la línea indicada
-```
-
-En **su equipo**, al menos una vez al día (pregunta los datos la primera vez):
-
-```sh
-bash deploy/respaldo/traer-copias.sh
-```
-
-Para S3: `aws configure` en el servidor; para proteger contra borrado, active versionado y *Object Lock* en el bucket y use credenciales que no puedan borrar. Para Drive: `rclone config`.
+## Reinstalar en otro servidor
+Copiar la clave pública a `~/.config/`, ejecutar `bash deploy/respaldo/configurar.sh` y pegar en `crontab -e` la línea que muestra.
 
 ## Prueba de restauración (mensual)
-En su equipo, con Docker y la clave privada:
+En un equipo con Docker y la clave privada (descargue antes la carpeta del respaldo por SSH):
 
 ```sh
 ZULU_SERVIDOR=cvargas@147.93.1.252 bash deploy/respaldo/restaurar-prueba.sh ~/backups/zulu-externo/<fecha>
@@ -68,6 +57,6 @@ Verifica huellas, restaura en un PostgreSQL desechable, comprueba los documentos
 ## Límites conocidos
 - La base activa y los documentos no se cifran en reposo por la aplicación (depende del disco del servidor).
 - Las alertas por correo las envía la API: si el servidor entero cae, no hay aviso (falta un monitor externo).
-- La copia en su equipo depende de que ejecute `traer-copias.sh`; el panel no sabe si lo hizo.
+- Sin copia externa configurada, perder el servidor es perder también los respaldos.
 - El superadministrador puede apagar el 2FA global (decisión vigente).
 - Los plazos de solicitudes de titulares no descuentan festivos colombianos.

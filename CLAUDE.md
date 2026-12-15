@@ -219,7 +219,7 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Secretos solo en `~/zuluu/.env` del servidor (`ZULU_*`, ver `deploy/env.production.example`; SMTP Gmail con clave de aplicación).
 - Desplegar: respaldo `pg_dump` en `~/backups/zulu/` → `rsync` de `apps` y `packages` (excluir node_modules, dist, .env, `._*`) y archivos raíz → `docker compose -f docker-compose.production.yml build && up -d` (migrate aplica migraciones) → verificar `/zulu/api/v1/health`.
 
-## Respaldo y datos personales (REQ-024, implementado; sin desplegar)
+## Respaldo y datos personales (REQ-024, desplegado 2026-12-14)
 
 - `deploy/respaldo/` (cifrado gpg con clave pública, retención, cron, restauración de prueba); manual en `docs/manuales/REQ-024-continuidad.md`. Tras tocar un script: `bash deploy/respaldo/probar.sh`.
 - API `respaldos` (solo superadmin, `/admin/respaldos`): la API no ejecuta respaldos; guarda política y solicitudes y el script del servidor las lee. `respaldo_ejecucion` es de solo lectura para `zulu_app`.
