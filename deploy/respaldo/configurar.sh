@@ -8,13 +8,16 @@ clave=${clave:-$HOME/.config/zulu-respaldo-publica.asc}
 [ -r "$clave" ] || fallar "No existe $clave. Créela en su equipo (ver docs/manuales/REQ-024-continuidad.md)."
 if grep -q 'PRIVATE KEY' "$clave"; then fallar "Ese archivo es la clave PRIVADA. No la copie al servidor."; fi
 
-echo "Destinos de copia externa: equipo (su computador, por SSH), s3, drive. Puede escribir varios."
-read -r -p "Destinos [equipo]: " destinos
-destinos=${destinos:-equipo}
+echo "Destinos de copia externa: carpeta (otra ruta o usuario@host:ruta), equipo (su computador, por SSH), s3, drive. Puede escribir varios."
+read -r -p "Destinos [carpeta]: " destinos
+destinos=${destinos:-carpeta}
 extra=''
 for d in $destinos; do
   case $d in
     equipo) ;;
+    carpeta)
+      read -r -p "Carpeta de la copia [$HOME/backups/zulu-copia]: " carpeta
+      extra+=$(printf 'ZULU_CARPETA_DESTINO=%q' "${carpeta:-$HOME/backups/zulu-copia}")$'\n' ;;
     s3)
       command -v aws >/dev/null || echo "AVISO: instale aws-cli y configure sus credenciales."
       read -r -p "URI S3 (s3://bucket/zulu): " uri

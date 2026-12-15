@@ -5,14 +5,14 @@ Objetivos (§10): **RPO 24 h** (máxima información que se puede perder) y **RT
 ## Estrategia 3-2-1
 1. Datos en producción (volúmenes Docker).
 2. Copia cifrada en el servidor: `~/backups/zulu/cifrados/<fecha UTC>/`.
-3. Copia externa cifrada: S3 o Drive (**pendiente de credenciales**).
+3. Segunda copia cifrada: carpeta `~/backups/zulu-copia/` del mismo servidor. **La copia fuera del servidor sigue pendiente** (otra máquina, S3 o Drive).
 
 Se conservan 7 diarios, 4 semanales, 12 mensuales y todo lo de los dos últimos días (configurable en *Administración ZULU > Respaldos*).
 
 ## Estado de la instalación (2026-12-14)
 - El servidor tiene solo la clave **pública** (`~/.config/zulu-respaldo-publica.asc`) y ejecuta `programado.sh` por cron cada 15 minutos.
 - La clave **privada** está en el llavero GPG del Mac de Cesar (`Respaldos ZULU <respaldos@zulu.test>`), **sin frase de paso**. **Si se pierde, los respaldos cifrados no se pueden recuperar.**
-- No hay tareas en equipos personales. **Falta la copia externa** (3-2-1): hasta configurar S3 o Drive, las copias viven solo en el servidor.
+- No hay tareas en equipos personales. Cada respaldo se duplica en `~/backups/zulu-copia/` (`~/.config/zulu-respaldo.env`). Comparte disco con los originales: **no cumple 3-2-1**.
 
 Pendiente recomendado, desde el Mac: poner frase de paso y guardar una copia de la clave fuera del equipo.
 
@@ -22,6 +22,7 @@ gpg --armor --export-secret-keys respaldos@zulu.test > zulu-respaldo-PRIVADA.asc
 ```
 
 ## Activar la copia externa
+Para otra máquina basta con `ZULU_CARPETA_DESTINO=usuario@host:ruta` (llave SSH sin contraseña desde el servidor); allí la retención no se aplica sola.
 En el servidor: instalar y configurar `aws` (S3 compatible) o `rclone` (Drive) y ejecutar `bash deploy/respaldo/configurar.sh`. En S3 active versionado y *Object Lock* y use credenciales que no puedan borrar. `traer-copias.sh` queda como alternativa manual.
 
 ## Reinstalar en otro servidor
