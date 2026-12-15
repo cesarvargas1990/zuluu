@@ -14,11 +14,17 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { contexto } from '../contexto/contexto-solicitud';
 import { evaluarPermiso } from '../autorizacion/evaluar-permiso';
 import { PrismaService } from '../prisma/prisma.service';
+import { cifrarArchivo, descifrarArchivo } from './cifrado-archivos';
 
 type Upload = { originalname: string; mimetype: string; size: number; buffer: Buffer };
 type NuevoExpediente = { area: AreaCodigo; codigo: string; titulo: string; asunto?: string; responsableId?: string; propietarioId?: string; unidadId?: string; confidencial?: boolean; fechaVencimiento?: string; vencimientoVerificado?: boolean };
 const STORAGE = resolve(process.env.DOCUMENTOS_STORAGE_PATH ?? '/var/lib/zulu/documentos');
 const execFileAsync = promisify(execFile);
+/** Descifra; un archivo alterado se reporta como fallo de integridad y no como error interno. */
+const leerIntegro = (datos: Buffer) => {
+  try { return descifrarArchivo(datos); }
+  catch { throw new BadRequestException('El archivo no supera la validación de integridad.'); }
+};
 const ALLOWED: Record<string, string[]> = {
   '.pdf': ['application/pdf'], '.docx': ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
   '.xlsx': ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'], '.doc': ['application/msword'], '.xls': ['application/vnd.ms-excel'],
@@ -169,7 +175,7 @@ export class DocumentosService {
         const src = await this.prisma.withTenant(this.condominioId, (tx) => tx.versionDocumento.findFirst({ where: { condominioId: this.condominioId, documentoId: doc.id, id: v.id }, select: { rutaPrivada: true } }));
         if (!src) continue;
         const path = resolve(STORAGE, src.rutaPrivada); if (!path.startsWith(`${STORAGE}/`)) continue;
-        const contents = await readFile(path);
+        const contents = leerIntegro(await readFile(path));
         if (createHash('sha256').update(contents).digest('hex') !== v.sha256) throw new BadRequestException('Una versión no supera la validación de integridad.');
         await writeFile(join(tmp, name), contents, { mode: 0o600, flag: 'wx' });
         indice.push({ documento: doc.nombre, categoria: doc.categoria, radicado: doc.radicado, version: v.numero, nombreArchivo: name, sha256: v.sha256, tamano: v.tamano });
@@ -246,7 +252,7 @@ export class DocumentosService {
     const destino = resolve(STORAGE, ruta);
     if (!destino.startsWith(`${STORAGE}/`)) throw new BadRequestException('Ruta de archivo inválida.');
     await mkdir(join(STORAGE, this.condominioId, id), { recursive: true, mode: 0o700 });
-    await writeFile(destino, file.buffer, { mode: 0o600, flag: 'wx' });
+    await writeFile(destino, cifrarArchivo(file.buffer), { mode: 0o600, flag: 'wx' });
     const textoBusqueda = await this.extraerTexto(ext, file.buffer);
     try {
       return await this.prisma.withTenant(this.condominioId, async (tx) => {
@@ -297,7 +303,7 @@ export class DocumentosService {
     const existente = await this.prisma.withTenant(this.condominioId, (tx) => tx.versionDocumento.findFirst({ where: { condominioId: this.condominioId, documentoId }, orderBy: { numero: 'desc' } }));
     const numero = (existente?.numero ?? 0) + 1; const digest = createHash('sha256').update(file.buffer).digest('hex');
     const ruta = join(this.condominioId, expedienteId, `${documentoId}-v${numero}-${randomUUID()}${ext}`); const destino = resolve(STORAGE, ruta);
-    await mkdir(join(STORAGE, this.condominioId, expedienteId), { recursive: true, mode: 0o700 }); await writeFile(destino, file.buffer, { mode: 0o600, flag: 'wx' });
+    await mkdir(join(STORAGE, this.condominioId, expedienteId), { recursive: true, mode: 0o700 }); await writeFile(destino, cifrarArchivo(file.buffer), { mode: 0o600, flag: 'wx' });
     const textoBusqueda = await this.extraerTexto(ext, file.buffer);
     try { return await this.prisma.withTenant(this.condominioId, async (tx) => {
       const v = await tx.versionDocumento.create({ data: { condominioId: this.condominioId, documentoId, numero, nombreArchivo: basename(file.originalname), mimeType: file.mimetype, tamano: file.size, sha256: digest, rutaPrivada: ruta, textoBusqueda, creadoPor: this.usuarioId } });
@@ -378,7 +384,7 @@ export class DocumentosService {
     }
     const path = resolve(STORAGE, v.rutaPrivada);
     if (!path.startsWith(`${STORAGE}/`)) throw new NotFoundException();
-    const contenido = await readFile(path);
+    const contenido = leerIntegro(await readFile(path));
     if (createHash('sha256').update(contenido).digest('hex') !== v.sha256) throw new BadRequestException('El archivo no supera la validación de integridad.');
     await this.auditoria.registrarSuelto({ accion: 'documentos.archivo.descargado', objetoTipo: 'documento_digital', objetoId: documentoId, condominioId: this.condominioId, despues: { version: v.numero, sha256: v.sha256 } });
     return { nombre: v.nombreArchivo, mimeType: v.mimeType, contenido };

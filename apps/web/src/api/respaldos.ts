@@ -6,6 +6,12 @@ export interface Politica {
   semanales: number;
   mensuales: number;
 }
+export interface Destinos {
+  correo: string;
+  s3Uri: string;
+  s3Endpoint: string;
+  latidoUrl: string;
+}
 export interface Ejecucion {
   id: string;
   tipo: 'RESPALDO' | 'COPIA_EXTERNA' | 'RESTAURACION';
@@ -21,6 +27,7 @@ export interface Ejecucion {
 }
 export interface PanelRespaldos {
   politica: Politica;
+  destinos: Destinos;
   rpoHoras: number;
   rtoHoras: number;
   pendiente: { motivo: string; solicitadoEn: string } | null;
@@ -32,6 +39,8 @@ export const respaldosApi = {
   panel: () => api<PanelRespaldos>('/admin/respaldos'),
   guardarPolitica: (p: Politica) =>
     api<PanelRespaldos>('/admin/respaldos/politica', { metodo: 'PATCH', cuerpo: p }),
+  guardarDestinos: (cuerpo: Destinos) =>
+    api<PanelRespaldos>('/admin/respaldos/destinos', { metodo: 'PATCH', cuerpo }),
   solicitar: (motivo: string) =>
     api('/admin/respaldos/solicitudes', { metodo: 'POST', cuerpo: { motivo } }),
 };

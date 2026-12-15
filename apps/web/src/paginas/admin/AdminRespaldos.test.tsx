@@ -19,6 +19,7 @@ describe('panel de respaldos', () => {
         status: 200,
         cuerpo: {
           politica: { frecuenciaHoras: 24, diarios: 7, semanales: 4, mensuales: 12 },
+          destinos: { correo: '', s3Uri: '', s3Endpoint: '', latidoUrl: '' },
           rpoHoras: 24,
           rtoHoras: 8,
           pendiente: null,
@@ -46,6 +47,14 @@ describe('panel de respaldos', () => {
     expect(await screen.findByText('La última ejecución falló.')).toBeInTheDocument();
     expect(screen.getByText('Fallido')).toBeInTheDocument();
     const u = userEvent.setup();
+    s.manejadores['PATCH /admin/respaldos/destinos'] = () => ({ status: 200, cuerpo: {} });
+    await u.type(screen.getByLabelText('Correo que recibe la copia cifrada'), 'copias@demo.test');
+    await u.click(screen.getByRole('button', { name: 'Guardar destinos' }));
+    await waitFor(() =>
+      expect(
+        s.llamadas.find((l) => l.clave === 'PATCH /admin/respaldos/destinos')?.cuerpo,
+      ).toMatchObject({ correo: 'copias@demo.test' }),
+    );
     await u.type(screen.getByLabelText('Motivo del respaldo manual'), 'Antes de desplegar');
     await u.click(screen.getByRole('button', { name: 'Solicitar respaldo' }));
     await waitFor(() =>

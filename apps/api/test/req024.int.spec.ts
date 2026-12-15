@@ -45,6 +45,7 @@ afterAll(async () => {
   const where = { condominioId: { in: e.condominios } };
   await e.owner.solicitudTitular.deleteMany({ where });
   await e.owner.autorizacionDatos.deleteMany({ where });
+  await e.owner.textoDatos.deleteMany({ where });
   await e.owner.solicitudRespaldo.deleteMany({ where: { solicitadoPor: { in: e.usuarios } } });
   await e.cerrar();
 });
@@ -98,6 +99,52 @@ describe('panel de respaldos', () => {
 
   it('la aplicación no puede escribir ni borrar el historial', async () => {
     await expect(e.app.get(PrismaService).respaldoEjecucion.deleteMany()).rejects.toThrow();
+  });
+});
+
+describe('destinos externos y textos legales', () => {
+  it('el superadmin configura correo, S3 y monitor; se validan', async () => {
+    const destinos = {
+      correo: 'copias@demo.test',
+      s3Uri: 's3://ficticio/zulu',
+      s3Endpoint: '',
+      latidoUrl: 'https://monitor.example/ping/abc',
+    };
+    expect((await pedir(adminA).patch('/admin/respaldos/destinos', destinos)).status).toBe(403);
+    const r = await pedir(sa).patch('/admin/respaldos/destinos', destinos);
+    expect(r.status).toBe(200);
+    expect(r.body.destinos).toEqual(destinos);
+    for (const malo of [
+      { correo: 'no-es-correo' },
+      { s3Uri: 'http://x' },
+      { latidoUrl: 'http://interno' },
+    ])
+      expect(
+        (await pedir(sa).patch('/admin/respaldos/destinos', { ...destinos, ...malo })).status,
+      ).toBe(400);
+    await pedir(sa).patch('/admin/respaldos/destinos', {
+      correo: '',
+      s3Uri: '',
+      s3Endpoint: '',
+      latidoUrl: '',
+    });
+  });
+
+  it('textos: borrador por defecto, versiones nuevas sin borrar y aislados por copropiedad', async () => {
+    const borrador = await pedir(adminA, A).get('/datos-personales/textos');
+    expect(borrador.body).toMatchObject({ version: 'borrador', aprobadoPor: null });
+    expect(borrador.body.politica).toContain('Ley 1581');
+    const nuevo = {
+      version: 'v1',
+      politica: 'Política ficticia aprobada para pruebas. '.repeat(3),
+      autorizacion: 'Autorizo el tratamiento de mis datos (texto ficticio).',
+      aprobadoPor: 'Asamblea ficticia',
+    };
+    expect((await pedir(adminA, A).post('/datos-personales/textos', nuevo)).status).toBe(201);
+    expect((await pedir(adminA, A).post('/datos-personales/textos', nuevo)).status).toBe(409);
+    expect((await pedir(adminA, A).get('/datos-personales/textos')).body.version).toBe('v1');
+    expect((await pedir(adminB, B).get('/datos-personales/textos')).body.version).toBe('borrador');
+    expect((await pedir(consejo, A).post('/datos-personales/textos', nuevo)).status).toBe(403);
   });
 });
 

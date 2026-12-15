@@ -60,6 +60,7 @@ services:
       SMTP_SECURE: ${ZULU_SMTP_SECURE:-}
       MAIL_FROM: ${ZULU_MAIL_FROM:-ZULU ADMIN <no-responder@zulu.test>}
       DOCUMENTOS_STORAGE_PATH: /var/lib/zulu/documentos
+      DOCUMENTOS_ENC_KEY: ${ZULU_DOCUMENTOS_ENC_KEY:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

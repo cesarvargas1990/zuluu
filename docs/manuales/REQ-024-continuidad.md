@@ -1,63 +1,86 @@
-# Contingencia y recuperación ante desastres (REQ-024)
+# Respaldo, recuperación y protección de datos (REQ-024)
 
 Objetivos (§10): **RPO 24 h** (máxima información que se puede perder) y **RTO 8 h** (tiempo máximo para recuperar).
+Todo corre en el servidor (`cvargas@147.93.1.252`, carpeta `~/zuluu`). No hay tareas en equipos personales.
 
-## Estrategia 3-2-1
-1. Datos en producción (volúmenes Docker).
-2. Copia cifrada en el servidor: `~/backups/zulu/cifrados/<fecha UTC>/`.
-3. Segunda copia cifrada: carpeta `~/backups/zulu-copia/` del mismo servidor. **La copia fuera del servidor sigue pendiente** (otra máquina, S3 o Drive).
+## Cómo funciona
+1. Cada 15 minutos el servidor mira si toca respaldar (por defecto cada 24 h) o si alguien pidió uno desde la web.
+2. Guarda base de datos, documentos y configuración **cifrados** en `~/backups/zulu/cifrados/<fecha UTC>/`.
+3. Copia cada respaldo en `~/backups/zulu-copia/` y, si se configuraron, lo envía por **correo** o a **S3**.
+4. Avisa al **monitor externo** (si se configuró) y la API escribe al superadministrador si algo falla.
 
-Se conservan 7 diarios, 4 semanales, 12 mensuales y todo lo de los dos últimos días (configurable en *Administración ZULU > Respaldos*).
+Se conservan 7 diarios, 4 semanales, 12 mensuales y todo lo de los dos últimos días (configurable en la web).
 
-## Estado de la instalación (2026-12-14)
-- El servidor tiene solo la clave **pública** (`~/.config/zulu-respaldo-publica.asc`) y ejecuta `programado.sh` por cron cada 15 minutos.
-- La clave **privada** está en el llavero GPG del Mac de Cesar (`Respaldos ZULU <respaldos@zulu.test>`), **sin frase de paso**. **Si se pierde, los respaldos cifrados no se pueden recuperar.**
-- No hay tareas en equipos personales. Cada respaldo se duplica en `~/backups/zulu-copia/` (`~/.config/zulu-respaldo.env`). Comparte disco con los originales: **no cumple 3-2-1**.
+## Qué hacer una sola vez
 
-Pendiente recomendado, desde el Mac: poner frase de paso y guardar una copia de la clave fuera del equipo.
+### 1. Clave con frase de paso (usted, desde una terminal)
+```sh
+ssh -t cvargas@147.93.1.252 'bash zuluu/deploy/respaldo/crear-clave.sh'
+```
+Pide dos veces una **frase de paso** (la inventa usted; guárdela en un gestor de claves) y luego un correo para guardar la
+segunda copia de la clave. Esa copia va protegida con la misma frase: el correo solo, sin la frase, no sirve.
+También queda en `~/zulu-clave-respaldo-PROTEGIDA.asc`.
+
+**Sin la frase de paso nadie puede recuperar los respaldos, ni nosotros.**
+Los respaldos anteriores a este paso se abren con la clave que está en el llavero GPG del Mac de Cesar.
+
+### 2. Copia fuera del servidor y monitor (web, superadmin)
+*Administración ZULU > Respaldos > Copias fuera del servidor y vigilancia.* Todo es opcional:
+
+| Campo | Qué es | Qué necesita |
+|---|---|---|
+| Correo | Recibe cada copia cifrada como adjunto (Gmail sirve) | Nada más: usa el correo que ya envía el sistema. Máximo 20 MB |
+| Destino S3 | `s3://bucket/carpeta` (AWS, Backblaze, R2…) | Credenciales en el servidor: `~/.aws/credentials` |
+| Monitor externo | Dirección que el servidor llama para decir "sigo vivo" | Crear un chequeo gratuito (p. ej. healthchecks.io, periodo 30 min) y pegar su URL |
+
+Con **correo o S3** hay copia fuera del servidor (3-2-1). Mientras estén vacíos, **no la hay**.
+
+### 3. Textos legales (web, administrador)
+*Datos personales > Política y autorización.* Hay un **borrador** con la razón social y el NIT de la copropiedad.
+ZULU y su asesoría deben completar lo marcado `[completar]`, escribir un número de versión y quién lo aprobó.
+Cada cambio crea una versión nueva. No es un concepto jurídico.
+
+## Recuperar lo borrado de UNA copropiedad
+Desde el servidor, un solo comando; pregunta fecha, copropiedad y frase de paso:
 
 ```sh
-gpg --passwd respaldos@zulu.test
-gpg --armor --export-secret-keys respaldos@zulu.test > zulu-respaldo-PRIVADA.asc   # USB o gestor de claves; luego borrar el archivo
+ssh -t cvargas@147.93.1.252 'bash zuluu/deploy/respaldo/restaurar-copropiedad.sh'            # solo muestra qué falta
+ssh -t cvargas@147.93.1.252 'bash zuluu/deploy/respaldo/restaurar-copropiedad.sh ultimo <NIT> --aplicar'
 ```
 
-## Activar la copia externa
-Para otra máquina basta con `ZULU_CARPETA_DESTINO=usuario@host:ruta` (llave SSH sin contraseña desde el servidor); allí la retención no se aplica sola.
-En el servidor: instalar y configurar `aws` (S3 compatible) o `rclone` (Drive) y ejecutar `bash deploy/respaldo/configurar.sh`. En S3 active versionado y *Object Lock* y use credenciales que no puedan borrar. `traer-copias.sh` queda como alternativa manual.
+- Recupera **filas y archivos que ya no existen**. No sobrescribe, no borra, no toca otras copropiedades ni la auditoría.
+- Antes de aplicar hace un respaldo del estado actual, pide confirmación y deja registro en la auditoría.
+- Si algo choca con datos nuevos, no aplica **nada** y lo informa.
+- Datos *modificados* por error no se revierten: se corrigen en la aplicación (en cartera, con reversos).
 
-## Reinstalar en otro servidor
-Copiar la clave pública a `~/.config/`, ejecutar `bash deploy/respaldo/configurar.sh` y pegar en `crontab -e` la línea que muestra.
-
-## Prueba de restauración (mensual)
-En un equipo con Docker y la clave privada (descargue antes la carpeta del respaldo por SSH):
-
+## Probar que los respaldos sirven (mensual)
 ```sh
-ZULU_SERVIDOR=cvargas@147.93.1.252 bash deploy/respaldo/restaurar-prueba.sh ~/backups/zulu-externo/<fecha>
+ssh -t cvargas@147.93.1.252 'bash zuluu/deploy/respaldo/restaurar-prueba.sh ~/backups/zulu/cifrados/<fecha>'
 ```
-
-Verifica huellas, restaura en un PostgreSQL desechable, comprueba los documentos, mide el tiempo y anota el resultado en el panel.
-
-## Escenarios
-| Situación | Qué hacer |
-|---|---|
-| Borrado accidental o datos dañados en **una** copropiedad | `restaurar-prueba.sh <copia anterior> --condominio <UUID> --salida <carpeta>`; comparar los CSV con producción y corregir con operaciones de la aplicación (reversos), nunca sobrescribiendo auditoría ni cartera. |
-| Base dañada | Restauración total (abajo). |
-| Servidor perdido | Servidor nuevo con Docker, código del repositorio, `configuracion.tar.gz` (trae `.env`) y restauración total. |
-| Copia alterada | Las huellas fallan: usar la anterior o la copia externa. |
-| Sospecha de intrusión | Aislar el servidor, no borrar evidencia, rotar `.env` y claves SMTP/S3, restaurar desde la copia externa anterior al incidente y evaluar el reporte a la SIC (Ley 1581). |
+Restaura en una base desechable, verifica los documentos, mide el tiempo y lo anota en el panel.
 
 ## Restauración total (requiere autorización; reemplaza datos)
 1. Avisar a los usuarios y respaldar el estado actual, aunque esté dañado.
-2. En su equipo: descifrar `base.dump.gpg`, `documentos.tar.gz.gpg` y `configuracion.tar.gz.gpg` con `gpg -d` y copiarlos al servidor.
-3. En el servidor: `docker compose -f docker-compose.production.yml stop api web`.
-4. `... up -d db` y `... exec -T db pg_restore --clean --if-exists --exit-on-error -U zulu_owner -d zulu_admin < base.dump`. En un servidor nuevo el rol `zulu_app` lo crea `deploy/01-app-role.sh`.
-5. Extraer los documentos en el volumen: `... run --rm -T api tar -xzf - -C /var/lib/zulu/documentos < documentos.tar.gz`.
-6. `... up -d`, verificar `/zulu/api/v1/health`, ingresar y revisar una ficha y un documento.
-7. Borrar los archivos descifrados y registrar el incidente (quién, cuándo, motivo, resultado).
+2. En el servidor: `export GNUPGHOME=~/.zulu-gnupg GPG_TTY=$(tty)` y descifrar con `gpg -d` los tres `.gpg`.
+   En un servidor nuevo, importar antes la segunda copia de la clave: `gpg --import zulu-clave-respaldo-PROTEGIDA.asc`.
+3. `docker compose -f docker-compose.production.yml stop api web`
+4. `... up -d db` y `... exec -T db pg_restore --clean --if-exists --exit-on-error -U zulu_owner -d zulu_admin < base.dump`.
+   En un servidor nuevo, `.env` sale de `configuracion.tar.gz` y el rol `zulu_app` lo crea `deploy/01-app-role.sh`.
+5. `... run --rm -T api tar -xzf - -C /var/lib/zulu/documentos < documentos.tar.gz`
+6. `... up -d`, verificar `/zulu/api/v1/health`, revisar una ficha y un documento, y borrar los archivos descifrados.
 
-## Límites conocidos
-- La base activa y los documentos no se cifran en reposo por la aplicación (depende del disco del servidor).
-- Las alertas por correo las envía la API: si el servidor entero cae, no hay aviso (falta un monitor externo).
-- Sin copia externa configurada, perder el servidor es perder también los respaldos.
+## Otros escenarios
+| Situación | Qué hacer |
+|---|---|
+| Copia alterada | Las huellas fallan: usar otra copia (carpeta, correo o S3). |
+| Sospecha de intrusión | Aislar, no borrar evidencia, rotar claves de `.env`, correo y S3, restaurar de una copia externa anterior y evaluar el reporte a la SIC (Ley 1581). |
+
+## Cifrado de documentos
+Los archivos de expedientes se guardan cifrados (AES-256-GCM) con `ZULU_DOCUMENTOS_ENC_KEY` del `.env`, que viaja
+cifrada dentro de cada respaldo. **No cambiarla ni perderla.** Los adjuntos que se guardan dentro de la base (soportes de
+pago, documentos de propietarios, anexos ambientales) no tienen cifrado propio; sí van cifrados en los respaldos.
+
+## Límites
 - El superadministrador puede apagar el 2FA global (decisión vigente).
-- Los plazos de solicitudes de titulares no descuentan festivos colombianos.
+- Los plazos de solicitudes de titulares no descuentan festivos.
+- S3 y Drive se han probado con programas simulados.

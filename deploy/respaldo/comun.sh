@@ -14,6 +14,10 @@ DB_USER=${ZULU_DB_USER:-zulu_owner}
 DB_NAME=${ZULU_DB_NAME:-zulu_admin}
 DOCS_DIR=${ZULU_DOCS_DIR:-/var/lib/zulu/documentos}
 PATRON_SELLO='^[0-9]{8}T[0-9]{6}Z$'
+# Proceso de la API: reutiliza su Node y el correo SMTP ya configurado.
+API_EXEC=${ZULU_API_EXEC:-docker compose -f $RAIZ/docker-compose.production.yml exec -T -w /app/apps/api api}
+# Llavero del servidor donde vive la clave privada protegida con frase de paso (crear-clave.sh).
+LLAVERO=${ZULU_GNUPGHOME:-$HOME/.zulu-gnupg}
 
 fallar() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -38,6 +42,16 @@ VALUES ('respaldo.ejecutado', 'respaldo', NULLIF(:'nombre',''), 'ADMINISTRACION'
   CASE WHEN :'resultado' = 'FALLIDO' THEN 'ALTO' ELSE 'INFORMATIVO' END,
   jsonb_build_object('tipo', :'tipo', 'resultado', :'resultado', 'operador', :'operador', 'motivo', :'motivo', 'destino', :'destino'));
 SQL
+}
+
+# Ajuste de destinos guardado desde la web (vacío si no hay).
+ajuste() {
+  echo "SELECT valor->>:'campo' FROM parametro_sistema WHERE clave='respaldo_destinos';" | sql -v campo="$1" 2>/dev/null || true
+}
+
+# enviar_correo DESTINATARIO ASUNTO NOMBRE_ADJUNTO  (contenido por la entrada estándar)
+enviar_correo() {
+  $API_EXEC node -e "$(cat "$RAIZ/deploy/respaldo/enviar-correo.cjs")" "$1" "$2" "$3"
 }
 
 # Valor entero de la política guardada desde la web; si no se puede leer, el valor por defecto.
