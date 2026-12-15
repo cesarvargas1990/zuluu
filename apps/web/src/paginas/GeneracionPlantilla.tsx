@@ -11,6 +11,9 @@ import Row from 'react-bootstrap/Row';
 import Table from 'react-bootstrap/Table';
 import { Link, useParams } from 'react-router';
 import { generacionApi } from '@/api/generacion';
+import { Editor } from '@/componentes/editor/Editor';
+import type { ControlEditor } from '@/componentes/editor/EditorDocumento';
+import { VistaDocumento } from '@/componentes/editor/VistaDocumento';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
 import { useSesion } from '@/sesion/useSesion';
@@ -18,7 +21,7 @@ import { ETIQUETA_ESTADO_VERSION } from './generacionEtiquetas';
 import { mensajeError } from './juridicoEtiquetas';
 import { fecha } from './recaudos/formato';
 
-/** Editor de plantilla: texto con variables agrupadas por módulo, vista previa con ejemplos y versionado. */
+/** Editor de plantilla: editor visual con variables agrupadas por módulo, vista previa con ejemplos y versionado. */
 export function GeneracionPlantilla() {
   const { id = '' } = useParams();
   useTitulo('Plantilla de documento');
@@ -30,7 +33,7 @@ export function GeneracionPlantilla() {
   const [aviso, setAviso] = useState('');
   const [asunto, setAsunto] = useState<string | null>(null);
   const [contenido, setContenido] = useState<string | null>(null);
-  const area = useRef<HTMLTextAreaElement>(null);
+  const editor = useRef<ControlEditor>(null);
   const p = pl.data;
   const borrador = p?.versiones.find((v) => v.estado === 'BORRADOR');
   const publicada = p?.versiones.find((v) => v.estado === 'PUBLICADA');
@@ -47,12 +50,7 @@ export function GeneracionPlantilla() {
   const asuntoActual = asunto ?? borrador?.asunto ?? publicada?.asunto ?? '';
   const contenidoActual = contenido ?? borrador?.contenido ?? publicada?.contenido ?? '';
   const desconocidas = variablesDesconocidas(`${asuntoActual}\n${contenidoActual}`);
-  const insertar = (clave: string) => {
-    const t = area.current; const marca = `{{${clave}}}`;
-    const ini = t?.selectionStart ?? contenidoActual.length; const fin = t?.selectionEnd ?? ini;
-    setContenido(contenidoActual.slice(0, ini) + marca + contenidoActual.slice(fin));
-    requestAnimationFrame(() => { t?.focus(); t?.setSelectionRange(ini + marca.length, ini + marca.length); });
-  };
+  const insertar = (clave: string) => editor.current?.insertar(`{{${clave}}}`);
   const ejemplos: Record<string, string> = Object.fromEntries(CATALOGO_VARIABLES.map((v) => [v.clave, v.ejemplo]));
   for (const c of extraerVariables(contenidoActual)) if (c.startsWith('manual.') && !(c in ejemplos)) ejemplos[c] = `[${c.slice(7).replace(/_/g, ' ')}]`;
   const vista = renderizar(contenidoActual, ejemplos).texto;
@@ -70,8 +68,9 @@ export function GeneracionPlantilla() {
             <div className="mb-2">{borrador ? <Badge bg="warning" text="dark">Editando borrador v{borrador.numero}</Badge> : <Badge bg="success">Publicada v{publicada?.numero ?? '—'} (solo lectura)</Badge>}</div>
             <Form.Label htmlFor="p-asunto">Asunto</Form.Label>
             <Form.Control id="p-asunto" value={asuntoActual} readOnly={!editable} onChange={(e) => setAsunto(e.target.value)} />
-            <Form.Label htmlFor="p-contenido" className="mt-2">Contenido (líneas con «#» son títulos, «- » viñetas)</Form.Label>
-            <Form.Control id="p-contenido" as="textarea" ref={area} rows={16} value={contenidoActual} readOnly={!editable} onChange={(e) => setContenido(e.target.value)} spellCheck lang="es" />
+            <div id="p-contenido-rotulo" className="form-label mt-2">Contenido</div>
+            <Editor id="p-contenido" rotulo="p-contenido-rotulo" control={editor} valor={contenidoActual} soloLectura={!editable} alCambiar={setContenido} />
+            {editable && <p className="small text-body-secondary mt-1 mb-0">Enter crea un párrafo nuevo; Mayús + Enter baja de línea dentro del mismo párrafo.</p>}
             {desconocidas.length > 0 && <Alert variant="danger" className="mt-2 mb-0">Variables que no existen: {desconocidas.join(', ')}</Alert>}
             <div className="d-flex flex-wrap gap-2 mt-3">
               {editable && <Button disabled={ejecutar.isPending || desconocidas.length > 0} onClick={() => ejecutar.mutate(() => generacionApi.guardarBorrador(id, { asunto: asuntoActual, contenido: contenidoActual }))}>Guardar borrador</Button>}
@@ -82,7 +81,7 @@ export function GeneracionPlantilla() {
           </Card.Body></Card>
           <Card className="mb-3"><Card.Body>
             <h2 className="h6">Vista previa con datos de ejemplo</h2>
-            <pre className="mb-0" style={{ whiteSpace: 'pre-wrap' }} aria-label="Vista previa">{vista}</pre>
+            <VistaDocumento texto={vista} etiqueta="Vista previa" />
           </Card.Body></Card>
           <h2 className="h6">Versiones</h2>
           <Table size="sm" responsive aria-label="Versiones de la plantilla">

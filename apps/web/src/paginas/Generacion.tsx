@@ -20,6 +20,7 @@ import { pqrsApi } from '@/api/pqrs';
 import { propietariosApi } from '@/api/propietarios';
 import { Combo } from '@/componentes/Combo';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
+import { Editor } from '@/componentes/editor/Editor';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
 import { useSesion } from '@/sesion/useSesion';
@@ -151,14 +152,17 @@ function FormGenerar({ plantillas, onError }: { plantillas: { id: string; nombre
   );
 }
 
+const CONTENIDO_INICIAL = '# TÍTULO\n\n{{general.ciudad_fecha}}\n\n{{manual.mensaje}}';
+
 function FormPlantilla({ tiposEditables, onCreada, onError }: { tiposEditables: readonly TipoDocumento[]; onCreada: () => Promise<void>; onError: (e: unknown) => void }) {
   const [abierto, setAbierto] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  const [contenido, setContenido] = useState(CONTENIDO_INICIAL);
   if (!tiposEditables.length) return null;
   const enviar = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = datosDeFormulario(e.currentTarget);
-    generacionApi.crearPlantilla(d).then(async () => { form.current?.reset(); setAbierto(false); await onCreada(); }).catch(onError);
+    generacionApi.crearPlantilla(d).then(async () => { form.current?.reset(); setContenido(CONTENIDO_INICIAL); setAbierto(false); await onCreada(); }).catch(onError);
   };
   return (
     <div className="mb-3">
@@ -168,7 +172,7 @@ function FormPlantilla({ tiposEditables, onCreada, onError }: { tiposEditables: 
           <Col md={4}><Form.Label htmlFor="np-nombre">Nombre</Form.Label><Form.Control id="np-nombre" name="nombre" required minLength={3} /></Col>
           <Col md={3}><Form.Label htmlFor="np-tipo">Tipo</Form.Label><Combo id="np-tipo" name="tipo" required defaultValue={tiposEditables[0]}>{tiposEditables.map((t) => <option key={t} value={t}>{ETIQUETA_TIPO_DOCUMENTO[t]}</option>)}</Combo></Col>
           <Col md={5}><Form.Label htmlFor="np-asunto">Asunto</Form.Label><Form.Control id="np-asunto" name="asunto" required defaultValue="{{manual.asunto}}" /></Col>
-          <Col md={12}><Form.Label htmlFor="np-contenido">Contenido</Form.Label><Form.Control id="np-contenido" name="contenido" as="textarea" rows={5} required defaultValue={'# TÍTULO\n\n{{general.ciudad_fecha}}\n\n{{manual.mensaje}}'} spellCheck lang="es" /></Col>
+          <Col md={12}><div id="np-contenido-rotulo" className="form-label">Contenido</div><Editor id="np-contenido" rotulo="np-contenido-rotulo" valor={contenido} alCambiar={setContenido} /><input type="hidden" name="contenido" value={contenido} /></Col>
           <Col md={12}><Button type="submit">Crear plantilla</Button><span className="text-body-secondary small ms-3">Después podrá editarla con el panel de variables y publicarla.</span></Col>
         </Form>
       )}

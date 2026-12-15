@@ -127,19 +127,76 @@ export function renderizar(texto: string, valores: Readonly<Record<string, strin
 /** Marcas `[PENDIENTE: …]` que siguen en el texto (el editor las reemplaza al verificar el dato). */
 export const marcasPendientes = (texto: string): string[] => [...texto.matchAll(RE_MARCA_PENDIENTE)].map((m) => m[1] ?? '');
 
-export type Bloque = { tipo: 'titulo' | 'subtitulo' | 'parrafo' | 'vineta'; texto: string };
-/** Texto simple → bloques: `# Título`, `## Subtítulo`, `- viñeta`; las líneas contiguas forman un párrafo. */
+/** Trozo de una línea con su formato. */
+export interface Tramo { texto: string; negrita?: true; cursiva?: true; subrayado?: true }
+export type Alineacion = 'centro' | 'derecha';
+export interface Bloque {
+  tipo: 'titulo' | 'subtitulo' | 'parrafo' | 'vineta' | 'numerada' | 'separador';
+  /** Texto sin marcas; las líneas de un párrafo van separadas por salto. */
+  texto: string;
+  lineas: Tramo[][];
+  alineacion?: Alineacion;
+  numero?: number;
+}
+
+const RE_MARCA_FORMATO = /\[(\/?)([biu])\]/g;
+const CAMPO_FORMATO = { b: 'negrita', i: 'cursiva', u: 'subrayado' } as const;
+
+/** Separa `[b]`, `[i]` y `[u]` de una línea; el formato abierto sigue en la línea siguiente del mismo bloque. */
+function tramos(linea: string, activos: Set<'b' | 'i' | 'u'>): Tramo[] {
+  const r: Tramo[] = [];
+  let desde = 0;
+  const agregar = (texto: string) => {
+    if (!texto) return;
+    const t: Tramo = { texto };
+    for (const m of activos) t[CAMPO_FORMATO[m]] = true;
+    r.push(t);
+  };
+  for (const m of linea.matchAll(RE_MARCA_FORMATO)) {
+    agregar(linea.slice(desde, m.index));
+    const marca = m[2] as 'b' | 'i' | 'u';
+    if (m[1]) activos.delete(marca); else activos.add(marca);
+    desde = m.index + m[0].length;
+  }
+  agregar(linea.slice(desde));
+  return r;
+}
+
+/**
+ * Texto con marcas sencillas → bloques. `# Título`, `## Subtítulo`, `- viñeta`, `1. numerada`, `---` separador,
+ * `[centro]`/`[derecha]` al inicio y `[b]`, `[i]`, `[u]` dentro del texto. Las líneas contiguas forman un párrafo
+ * y conservan el salto de línea.
+ */
 export function aBloques(texto: string): Bloque[] {
   const bloques: Bloque[] = [];
   let parrafo: string[] = [];
-  const cerrar = () => { if (parrafo.length) bloques.push({ tipo: 'parrafo', texto: parrafo.join(' ') }); parrafo = []; };
+  let alineado: Alineacion | undefined;
+  const crear = (tipo: Bloque['tipo'], crudas: string[], alineacion?: Alineacion, numero?: number) => {
+    const activos = new Set<'b' | 'i' | 'u'>();
+    const lineas = crudas.map((l) => tramos(l, activos));
+    bloques.push({ tipo, lineas, texto: lineas.map((l) => l.map((t) => t.texto).join('')).join('\n'), ...(alineacion ? { alineacion } : {}), ...(numero !== undefined ? { numero } : {}) });
+  };
+  const cerrar = () => { if (parrafo.length) crear('parrafo', parrafo, alineado); parrafo = []; alineado = undefined; };
+  const separarAlineacion = (l: string): [Alineacion | undefined, string] => {
+    const m = /^\[(centro|derecha)\]\s*/.exec(l);
+    return m ? [m[1] as Alineacion, l.slice(m[0].length)] : [undefined, l];
+  };
   for (const cruda of texto.replace(/\r\n/g, '\n').split('\n')) {
     const l = cruda.trim();
     if (!l) { cerrar(); continue; }
-    if (l.startsWith('## ')) { cerrar(); bloques.push({ tipo: 'subtitulo', texto: l.slice(3).trim() }); }
-    else if (l.startsWith('# ')) { cerrar(); bloques.push({ tipo: 'titulo', texto: l.slice(2).trim() }); }
-    else if (/^[-•] /.test(l)) { cerrar(); bloques.push({ tipo: 'vineta', texto: l.slice(2).trim() }); }
-    else parrafo.push(l);
+    const numerada = /^(\d{1,2})\. (.*)$/.exec(l);
+    if (l === '---') { cerrar(); crear('separador', []); }
+    else if (l.startsWith('## ') || l.startsWith('# ')) {
+      cerrar();
+      const [al, resto] = separarAlineacion(l.replace(/^##? /, '').trim());
+      crear(l.startsWith('## ') ? 'subtitulo' : 'titulo', [resto], al);
+    } else if (/^[-•] /.test(l)) { cerrar(); crear('vineta', [l.slice(2).trim()]); }
+    else if (numerada) { cerrar(); crear('numerada', [numerada[2]!.trim()], undefined, Number(numerada[1])); }
+    else {
+      const [al, resto] = separarAlineacion(l);
+      if (al && al !== alineado) { cerrar(); alineado = al; }
+      parrafo.push(resto);
+    }
   }
   cerrar();
   return bloques;

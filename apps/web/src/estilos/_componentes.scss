@@ -449,3 +449,56 @@
     background: var(--bs-primary);
   }
 }
+
+// Editor de plantillas y documentos: barra de herramientas y «hoja» parecida al documento exportado.
+.editor-documento {
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  overflow: clip;
+
+  .editor-barra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    background: var(--bs-body-bg);
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+  .editor-lienzo {
+    background: var(--bs-secondary-bg);
+    padding: 1rem;
+    max-height: 70vh;
+    overflow: auto;
+  }
+  .hoja {
+    background: #fff;
+    color: #111;
+    max-width: 46rem;
+    min-height: 20rem;
+    margin: 0 auto;
+    padding: clamp(1rem, 6%, 3.5rem);
+    box-shadow: var(--bs-box-shadow-sm);
+    font-family: Helvetica, Arial, sans-serif;
+    text-align: justify;
+    overflow-wrap: anywhere;
+
+    h1, h2, h3, h4 { font-family: inherit; color: #111; }
+    h1, h3 { font-size: 1.3rem; text-align: center; margin: 0.5rem 0 1rem; }
+    h2, h4 { font-size: 1.05rem; text-align: left; }
+    p { margin-bottom: 0.9rem; }
+    li p { margin-bottom: 0.25rem; }
+    .text-center { text-align: center !important; }
+    .text-end { text-align: right !important; }
+  }
+  &.solo-lectura .hoja { min-height: 0; }
+  .editor-variable {
+    background: var(--bs-success-bg-subtle);
+    color: var(--bs-success-text-emphasis);
+    border-radius: 0.2rem;
+  }
+  .editor-pendiente {
+    background: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis);
+    border-radius: 0.2rem;
+  }
+}

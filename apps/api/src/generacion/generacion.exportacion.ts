@@ -1,5 +1,5 @@
-import { aBloques } from '@zulu/shared';
-import { AlignmentType, Document, HeadingLevel, ImageRun, Packer, Paragraph, TextRun } from 'docx';
+import { aBloques, type Bloque, type Tramo } from '@zulu/shared';
+import { AlignmentType, BorderStyle, Document, HeadingLevel, ImageRun, LevelFormat, Packer, Paragraph, TextRun } from 'docx';
 import PDFDocument from 'pdfkit';
 
 export interface DatosExportacion {
@@ -27,6 +27,64 @@ export function imagenDeDataUrl(data: string | null | undefined): { buffer: Buff
 const pie = (d: DatosExportacion) => `${d.codigo} · versión ${d.version} · aprobado por ${d.aprobadoPor} el ${d.aprobadoEn}`;
 const colorHex = (c: string | null) => (c && /^#[0-9a-fA-F]{6}$/.test(c) ? c : '#14522f');
 
+const ANCHO = 484;
+const fuente = (t: Tramo, negrita: boolean) => {
+  const b = negrita || t.negrita;
+  return b && t.cursiva ? 'Helvetica-BoldOblique' : b ? 'Helvetica-Bold' : t.cursiva ? 'Helvetica-Oblique' : 'Helvetica';
+};
+
+/**
+ * Una línea con varios formatos. pdfkit no centra ni alinea bien los tramos encadenados, así que en esos casos
+ * se calcula el margen; si la línea no cabe en el ancho, queda alineada a la izquierda.
+ */
+function escribirLinea(doc: PDFKit.PDFDocument, linea: Tramo[], o: { negrita: boolean; tamano: number; alinear: 'left' | 'center' | 'right' | 'justify'; sangria: number; prefijo: string }) {
+  const tramos: Tramo[] = o.prefijo ? [{ texto: o.prefijo }, ...linea] : linea;
+  doc.fontSize(o.tamano);
+  const ancho = ANCHO - o.sangria;
+  let x = 64 + o.sangria;
+  if (tramos.length <= 1) {
+    const t = tramos[0] ?? { texto: ' ' };
+    doc.font(fuente(t, o.negrita)).text(t.texto, x, doc.y, { width: ancho, align: o.alinear, underline: !!t.subrayado });
+    return;
+  }
+  if (o.alinear === 'center' || o.alinear === 'right') {
+    const largo = tramos.reduce((s, t) => s + doc.font(fuente(t, o.negrita)).widthOfString(t.texto), 0);
+    if (largo < ancho) x += o.alinear === 'center' ? (ancho - largo) / 2 : ancho - largo;
+  }
+  const y = doc.y;
+  tramos.forEach((t, i) => {
+    doc.font(fuente(t, o.negrita));
+    const opciones = { continued: i < tramos.length - 1, underline: !!t.subrayado, width: 64 + ANCHO - x };
+    if (i === 0) doc.text(t.texto, x, y, opciones);
+    else doc.text(t.texto, opciones);
+  });
+}
+
+function escribirBloque(doc: PDFKit.PDFDocument, b: Bloque) {
+  const alineado = b.alineacion === 'centro' ? 'center' : b.alineacion === 'derecha' ? 'right' : undefined;
+  if (b.tipo === 'separador') {
+    doc.moveDown(0.3).moveTo(64, doc.y).lineTo(64 + ANCHO, doc.y).strokeColor('#999').lineWidth(0.6).stroke();
+    doc.moveDown(0.8);
+    return;
+  }
+  const titulo = b.tipo === 'titulo';
+  const subtitulo = b.tipo === 'subtitulo';
+  const lista = b.tipo === 'vineta' || b.tipo === 'numerada';
+  if (titulo) doc.moveDown(0.4);
+  if (subtitulo) doc.moveDown(0.3);
+  b.lineas.forEach((linea, i) =>
+    escribirLinea(doc, linea, {
+      negrita: titulo || subtitulo,
+      tamano: titulo ? 15 : subtitulo ? 12 : 11,
+      alinear: alineado ?? (titulo ? 'center' : subtitulo ? 'left' : 'justify'),
+      sangria: lista ? 14 : 0,
+      prefijo: i ? '' : b.tipo === 'vineta' ? '•  ' : b.tipo === 'numerada' ? `${b.numero}.  ` : '',
+    }),
+  );
+  doc.x = 64;
+  doc.moveDown(titulo ? 0.6 : subtitulo || lista ? 0.3 : 0.7);
+}
+
 export function generarPdf(d: DatosExportacion): Promise<Buffer> {
   return new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({ size: 'LETTER', margin: 64, bufferPages: true, info: { Title: d.titulo, Author: d.copropiedad.nombre, Subject: d.codigo } });
@@ -44,12 +102,8 @@ export function generarPdf(d: DatosExportacion): Promise<Buffer> {
     doc.moveTo(64, 112).lineTo(548, 112).strokeColor(color).lineWidth(1.2).stroke();
     doc.y = 128; doc.x = 64;
     doc.fillColor('#111');
-    for (const b of aBloques(d.contenido)) {
-      if (b.tipo === 'titulo') doc.moveDown(0.4).font('Helvetica-Bold').fontSize(15).text(b.texto, { align: 'center' }).moveDown(0.6);
-      else if (b.tipo === 'subtitulo') doc.moveDown(0.3).font('Helvetica-Bold').fontSize(12).text(b.texto).moveDown(0.3);
-      else if (b.tipo === 'vineta') doc.font('Helvetica').fontSize(11).text(`•  ${b.texto}`, { indent: 14, align: 'justify' }).moveDown(0.3);
-      else doc.font('Helvetica').fontSize(11).text(b.texto, { align: 'justify' }).moveDown(0.7);
-    }
+    for (const b of aBloques(d.contenido)) escribirBloque(doc, b);
+    doc.x = 64;
     if (d.firma) {
       doc.moveDown(1.5);
       if (doc.y > 600) doc.addPage();
@@ -62,10 +116,27 @@ export function generarPdf(d: DatosExportacion): Promise<Buffer> {
     const paginas = doc.bufferedPageRange();
     for (let i = 0; i < paginas.count; i++) {
       doc.switchToPage(paginas.start + i);
+      // El pie va dentro del margen inferior: sin esto pdfkit abre una hoja en blanco para escribirlo.
+      doc.page.margins.bottom = 0;
       doc.font('Helvetica').fontSize(8).fillColor('#666').text(`${pie(d)}  ·  Página ${i + 1} de ${paginas.count}`, 64, 740, { align: 'center', width: 484, lineBreak: false });
     }
     doc.end();
   });
+}
+
+function parrafoWord(b: Bloque, lista: number): Paragraph {
+  if (b.tipo === 'separador') return new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: '999999', space: 1 } }, spacing: { after: 160 } });
+  const titulo = b.tipo === 'titulo';
+  const subtitulo = b.tipo === 'subtitulo';
+  const children = b.lineas.flatMap((linea, i) =>
+    linea.map((t, j) => new TextRun({ text: t.texto, bold: titulo || subtitulo || !!t.negrita, italics: !!t.cursiva, ...(t.subrayado ? { underline: {} } : {}), ...(i > 0 && j === 0 ? { break: 1 } : {}) })),
+  );
+  const alineado = b.alineacion === 'centro' ? AlignmentType.CENTER : b.alineacion === 'derecha' ? AlignmentType.RIGHT : undefined;
+  if (titulo) return new Paragraph({ heading: HeadingLevel.HEADING_1, alignment: alineado ?? AlignmentType.CENTER, spacing: { after: 200 }, children });
+  if (subtitulo) return new Paragraph({ heading: HeadingLevel.HEADING_2, ...(alineado ? { alignment: alineado } : {}), spacing: { after: 120 }, children });
+  if (b.tipo === 'vineta') return new Paragraph({ bullet: { level: 0 }, alignment: AlignmentType.JUSTIFIED, spacing: { after: 80 }, children });
+  if (b.tipo === 'numerada') return new Paragraph({ numbering: { reference: `lista-${lista}`, level: 0 }, alignment: AlignmentType.JUSTIFIED, spacing: { after: 80 }, children });
+  return new Paragraph({ alignment: alineado ?? AlignmentType.JUSTIFIED, spacing: { after: 160 }, children });
 }
 
 export async function generarWord(d: DatosExportacion): Promise<Buffer> {
@@ -77,11 +148,13 @@ export async function generarWord(d: DatosExportacion): Promise<Buffer> {
   hijos.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `NIT ${d.copropiedad.nit}`, size: 18, color: '444444' })] }));
   if (d.copropiedad.membrete) hijos.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: d.copropiedad.membrete, size: 18, color: '444444' })] }));
   hijos.push(new Paragraph({ text: '' }));
+  // Cada lista numerada reinicia su cuenta en el número con el que empieza.
+  const listas: number[] = [];
+  let anterior: Bloque['tipo'] | undefined;
   for (const b of aBloques(d.contenido)) {
-    if (b.tipo === 'titulo') hijos.push(new Paragraph({ heading: HeadingLevel.HEADING_1, alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [new TextRun({ text: b.texto, bold: true })] }));
-    else if (b.tipo === 'subtitulo') hijos.push(new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { after: 120 }, children: [new TextRun({ text: b.texto, bold: true })] }));
-    else if (b.tipo === 'vineta') hijos.push(new Paragraph({ bullet: { level: 0 }, alignment: AlignmentType.JUSTIFIED, spacing: { after: 80 }, children: [new TextRun(b.texto)] }));
-    else hijos.push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 160 }, children: [new TextRun(b.texto)] }));
+    if (b.tipo === 'numerada' && anterior !== 'numerada') listas.push(b.numero ?? 1);
+    hijos.push(parrafoWord(b, listas.length - 1));
+    anterior = b.tipo;
   }
   hijos.push(new Paragraph({ text: '' }));
   if (d.firma) {
@@ -91,6 +164,12 @@ export async function generarWord(d: DatosExportacion): Promise<Buffer> {
   } else hijos.push(new Paragraph({ children: [new TextRun(d.aprobadoPor)] }));
   hijos.push(new Paragraph({ text: '' }));
   hijos.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: pie(d), size: 16, color: '666666' })] }));
-  const documento = new Document({ creator: d.copropiedad.nombre, title: d.titulo, description: d.codigo, sections: [{ children: hijos }] });
+  const numbering = {
+    config: listas.map((inicio, i) => ({
+      reference: `lista-${i}`,
+      levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', start: inicio, alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }],
+    })),
+  };
+  const documento = new Document({ numbering, creator: d.copropiedad.nombre, title: d.titulo, description: d.codigo, sections: [{ children: hijos }] });
   return Buffer.from(await Packer.toBuffer(documento));
 }

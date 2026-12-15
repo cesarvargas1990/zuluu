@@ -43,9 +43,16 @@ describe('renderizar', () => {
 
 describe('bloques y diferencias', () => {
   it('convierte el texto en bloques', () => {
-    expect(aBloques('# Título\n\nlínea uno\nlínea dos\n\n- punto')).toEqual([
-      { tipo: 'titulo', texto: 'Título' }, { tipo: 'parrafo', texto: 'línea uno línea dos' }, { tipo: 'vineta', texto: 'punto' },
+    expect(aBloques('# Título\n\nlínea uno\nlínea dos\n\n- punto').map((b) => [b.tipo, b.texto])).toEqual([
+      ['titulo', 'Título'], ['parrafo', 'línea uno\nlínea dos'], ['vineta', 'punto'],
     ]);
+  });
+  it('lee negrita, cursiva, alineación, listas numeradas y separador', () => {
+    const b = aBloques('[derecha]Cali\n\nUno [b]dos [i]tres[/i][/b] ****4567 a_b\n\n1. primero\n2. segundo\n---');
+    expect(b.map((x) => x.tipo)).toEqual(['parrafo', 'parrafo', 'numerada', 'numerada', 'separador']);
+    expect(b[0]).toMatchObject({ alineacion: 'derecha', texto: 'Cali' });
+    expect(b[1]!.lineas[0]).toEqual([{ texto: 'Uno ' }, { texto: 'dos ', negrita: true }, { texto: 'tres', negrita: true, cursiva: true }, { texto: ' ****4567 a_b' }]);
+    expect(b[3]).toMatchObject({ numero: 2, texto: 'segundo' });
   });
   it('marca líneas agregadas y eliminadas entre versiones', () => {
     const d = diferenciaLineas('a\nb\nc', 'a\nc\nd');

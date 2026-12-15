@@ -10,6 +10,7 @@ import Table from 'react-bootstrap/Table';
 import { Link, useParams } from 'react-router';
 import { generacionApi } from '@/api/generacion';
 import { propietariosApi } from '@/api/propietarios';
+import { Editor } from '@/componentes/editor/Editor';
 import { DialogoConfirmacion } from '@/componentes/Dialogo';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
@@ -85,8 +86,8 @@ export function GeneracionDocumento() {
         <Form onSubmit={(e: FormEvent) => e.preventDefault()} aria-label="Contenido del documento">
           <Form.Label htmlFor="d-asunto">Asunto</Form.Label>
           <Form.Control id="d-asunto" value={asuntoActual} readOnly={!editable} onChange={(e) => setAsunto(e.target.value)} />
-          <Form.Label htmlFor="d-contenido" className="mt-2">Contenido</Form.Label>
-          <Form.Control id="d-contenido" as="textarea" rows={16} value={contenidoActual} readOnly={!editable} onChange={(e) => setContenido(e.target.value)} spellCheck lang="es" />
+          <div id="d-contenido-rotulo" className="form-label mt-2">Contenido</div>
+          <Editor id="d-contenido" rotulo="d-contenido-rotulo" valor={contenidoActual} soloLectura={!editable} alCambiar={setContenido} />
           {editable && <Button className="mt-2" disabled={!cambiado || ejecutar.isPending} onClick={() => ejecutar.mutate(() => generacionApi.editar(id, { asunto: asuntoActual, contenido: contenidoActual }))}>Guardar cambios (nueva versión)</Button>}
         </Form>
       </Card.Body></Card>
