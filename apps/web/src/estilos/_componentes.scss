@@ -330,6 +330,7 @@
   font-size: clamp(1.1rem, 0.9rem + 0.5vw, 1.4rem);
   line-height: 1.25;
   white-space: normal;
+  overflow-wrap: break-word;
 }
 .cuenta-cobro-papel {
   background: #fff;

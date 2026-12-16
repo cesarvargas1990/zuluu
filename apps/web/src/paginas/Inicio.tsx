@@ -72,18 +72,18 @@ export function Inicio() {
         }
       />
 
-      <Row xs={1} sm={2} xl={4} className="g-3 mb-4">
+      <Row xs={1} sm={2} xxl={4} className="g-3 mb-4">
         <Col>
           <KpiCard
             etiqueta={condominioActivo.grupoNombre ? condominioActivo.grupoNombre : 'Copropiedad'}
-            valor={<span className="fs-5">{condominioActivo.razonSocial}</span>}
+            valor={condominioActivo.razonSocial}
             icono="bi-buildings"
           />
         </Col>
         <Col>
           <KpiCard
             etiqueta="Su rol"
-            valor={<span className="fs-5">{NOMBRE_ROL[condominioActivo.rol]}</span>}
+            valor={NOMBRE_ROL[condominioActivo.rol]}
             icono="bi-person-badge"
           />
         </Col>
