@@ -103,6 +103,7 @@ export const MENU: SeccionMenu[] = [
       { ruta: '/generacion', texto: 'Generación de documentos', icono: 'bi-file-earmark-text', roles: ['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO'] },
       { ruta: '/tesoreria', texto: 'Tesorería', icono: 'bi-bank', roles: ['ADMINISTRADOR', 'CONTADOR'] },
       { ruta: '/reservas', texto: 'Reservas', icono: 'bi-calendar2-event', roles: ['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO'] },
+      { ruta: '/reuniones', texto: 'Reuniones y actas', icono: 'bi-mic', roles: ['ADMINISTRADOR', 'ASISTENTE'] },
       { ruta: '/reglamento', texto: 'Reglamento', icono: 'bi-journal-text', roles: ['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO'] },
       { ruta: '/informes', texto: 'Informes', icono: 'bi-file-earmark-bar-graph', roles: ['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO', 'OPERACIONES', 'CONSEJO'] },
       {

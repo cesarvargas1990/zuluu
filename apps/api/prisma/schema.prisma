@@ -199,6 +199,8 @@ model Condominio {
   informeEventos            InformeEvento[]
   resZonas                  ResZona[]
   resReservas               ResReserva[]
+  reuReuniones              ReuReunion[]
+  reuProveedores            ReuProveedor[]
   resBloqueos               ResBloqueo[]
   resPagos                  ResPago[]
   resEventos                ResEvento[]
@@ -3540,4 +3542,275 @@ model TextoDatos {
 
   @@unique([condominioId, version], map: "texto_datos_condominio_version_key")
   @@map("texto_datos")
+}
+
+// ───────────────────────────── REQ-020 · Reuniones, transcripciones y actas ─────────────────────────────
+
+model ReuReunion {
+  id                  String   @id @default(uuid()) @db.Uuid
+  condominioId        String   @map("condominio_id") @db.Uuid
+  consecutivo         Int
+  codigo              String   @db.VarChar(20)
+  tipo                String   @db.VarChar(30)
+  titulo              String   @db.VarChar(240)
+  fechaHora           DateTime @map("fecha_hora") @db.Timestamptz(3)
+  lugar               String?  @db.VarChar(240)
+  ordenDelDia         String?  @map("orden_del_dia") @db.VarChar(8000)
+  estado              String   @default("PROGRAMADA") @db.VarChar(20)
+  autorizaGrabacion   Boolean  @default(false) @map("autoriza_grabacion")
+  notaAutorizacion    String?  @map("nota_autorizacion") @db.VarChar(1000)
+  claveIdempotencia   String   @map("clave_idempotencia") @db.VarChar(80)
+  expedienteDigitalId String   @map("expediente_digital_id") @db.Uuid
+  creadoPor           String   @map("creado_por") @db.Uuid
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio      Condominio         @relation(fields: [condominioId], references: [id])
+  participantes   ReuParticipante[]
+  grabaciones     ReuGrabacion[]
+  transcripciones ReuTranscripcion[]
+  decisiones      ReuDecision[]
+  compromisos     ReuCompromiso[]
+  actas           ReuActa[]
+  eventos         ReuEvento[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, consecutivo])
+  @@unique([condominioId, claveIdempotencia])
+  @@index([condominioId, estado])
+  @@index([condominioId, fechaHora])
+  @@map("reu_reunion")
+}
+
+model ReuParticipante {
+  id                String   @id @default(uuid()) @db.Uuid
+  condominioId      String   @map("condominio_id") @db.Uuid
+  reunionId         String   @map("reunion_id") @db.Uuid
+  nombre            String   @db.VarChar(180)
+  calidad           String   @db.VarChar(30)
+  unidadId          String?  @map("unidad_id") @db.Uuid
+  coeficiente       Decimal? @db.Decimal(9, 6)
+  presente          Boolean  @default(false)
+  autorizaGrabacion Boolean? @map("autoriza_grabacion")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  reunion ReuReunion @relation(fields: [condominioId, reunionId], references: [condominioId, id])
+
+  @@index([condominioId, reunionId])
+  @@map("reu_participante")
+}
+
+model ReuGrabacion {
+  id            String   @id @default(uuid()) @db.Uuid
+  condominioId  String   @map("condominio_id") @db.Uuid
+  reunionId     String   @map("reunion_id") @db.Uuid
+  nombreArchivo String   @map("nombre_archivo") @db.VarChar(240)
+  mime          String   @db.VarChar(100)
+  tamano        Int
+  sha256        String   @db.VarChar(64)
+  rutaPrivada   String   @map("ruta_privada") @db.VarChar(400)
+  origen        String   @db.VarChar(10)
+  creadoPor     String   @map("creado_por") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  reunion ReuReunion @relation(fields: [condominioId, reunionId], references: [condominioId, id])
+
+  @@unique([condominioId, id])
+  @@index([condominioId, reunionId])
+  @@map("reu_grabacion")
+}
+
+model ReuTranscripcion {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  reunionId    String   @map("reunion_id") @db.Uuid
+  grabacionId  String?  @map("grabacion_id") @db.Uuid
+  proveedor    String   @db.VarChar(30)
+  estado       String   @default("PROCESANDO") @db.VarChar(15)
+  error        String?  @db.VarChar(500)
+  creadoPor    String   @map("creado_por") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  reunion   ReuReunion    @relation(fields: [condominioId, reunionId], references: [condominioId, id])
+  segmentos ReuSegmento[]
+
+  @@unique([condominioId, id])
+  @@index([condominioId, reunionId])
+  @@map("reu_transcripcion")
+}
+
+model ReuSegmento {
+  id                   String  @id @default(uuid()) @db.Uuid
+  condominioId         String  @map("condominio_id") @db.Uuid
+  transcripcionId      String  @map("transcripcion_id") @db.Uuid
+  orden                Int
+  inicioSeg            Float?  @map("inicio_seg")
+  finSeg               Float?  @map("fin_seg")
+  interlocutor         String? @db.VarChar(120)
+  texto                String  @db.VarChar(6000)
+  textoOriginal        String  @map("texto_original") @db.VarChar(6000)
+  interlocutorOriginal String? @map("interlocutor_original") @db.VarChar(120)
+  editado              Boolean @default(false)
+
+  transcripcion ReuTranscripcion     @relation(fields: [condominioId, transcripcionId], references: [condominioId, id])
+  ediciones     ReuSegmentoEdicion[]
+
+  @@unique([condominioId, id])
+  @@unique([transcripcionId, orden])
+  @@map("reu_segmento")
+}
+
+model ReuSegmentoEdicion {
+  id                   String   @id @default(uuid()) @db.Uuid
+  condominioId         String   @map("condominio_id") @db.Uuid
+  segmentoId           String   @map("segmento_id") @db.Uuid
+  textoAnterior        String   @map("texto_anterior") @db.VarChar(6000)
+  textoNuevo           String   @map("texto_nuevo") @db.VarChar(6000)
+  interlocutorAnterior String?  @map("interlocutor_anterior") @db.VarChar(120)
+  interlocutorNuevo    String?  @map("interlocutor_nuevo") @db.VarChar(120)
+  actorId              String   @map("actor_id") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  segmento ReuSegmento @relation(fields: [condominioId, segmentoId], references: [condominioId, id])
+
+  @@index([condominioId, segmentoId])
+  @@map("reu_segmento_edicion")
+}
+
+model ReuDecision {
+  id              String   @id @default(uuid()) @db.Uuid
+  condominioId    String   @map("condominio_id") @db.Uuid
+  reunionId       String   @map("reunion_id") @db.Uuid
+  tipo            String   @db.VarChar(15)
+  texto           String   @db.VarChar(2000)
+  votosFavor      Int?     @map("votos_favor")
+  votosContra     Int?     @map("votos_contra")
+  votosAbstencion Int?     @map("votos_abstencion")
+  segmentoId      String?  @map("segmento_id") @db.Uuid
+  estado          String   @default("SUGERIDA") @db.VarChar(12)
+  origen          String   @db.VarChar(10)
+  validadoPor     String?  @map("validado_por") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  reunion ReuReunion @relation(fields: [condominioId, reunionId], references: [condominioId, id])
+
+  @@index([condominioId, reunionId])
+  @@map("reu_decision")
+}
+
+model ReuCompromiso {
+  id                String    @id @default(uuid()) @db.Uuid
+  condominioId      String    @map("condominio_id") @db.Uuid
+  reunionId         String    @map("reunion_id") @db.Uuid
+  texto             String    @db.VarChar(2000)
+  responsableId     String?   @map("responsable_id") @db.Uuid
+  responsableNombre String?   @map("responsable_nombre") @db.VarChar(180)
+  fechaLimite       DateTime? @map("fecha_limite") @db.Date
+  segmentoId        String?   @map("segmento_id") @db.Uuid
+  estado            String    @default("SUGERIDA") @db.VarChar(12)
+  origen            String    @db.VarChar(10)
+  tareaId           String?   @map("tarea_id") @db.Uuid
+  validadoPor       String?   @map("validado_por") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  reunion ReuReunion @relation(fields: [condominioId, reunionId], references: [condominioId, id])
+
+  @@index([condominioId, reunionId])
+  @@map("reu_compromiso")
+}
+
+model ReuActa {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  reunionId    String   @map("reunion_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  reunion   ReuReunion       @relation(fields: [condominioId, reunionId], references: [condominioId, id])
+  versiones ReuActaVersion[]
+
+  @@unique([condominioId, id])
+  @@unique([condominioId, reunionId])
+  @@map("reu_acta")
+}
+
+model ReuActaVersion {
+  id               String    @id @default(uuid()) @db.Uuid
+  condominioId     String    @map("condominio_id") @db.Uuid
+  actaId           String    @map("acta_id") @db.Uuid
+  numero           Int
+  estado           String    @default("BORRADOR") @db.VarChar(15)
+  contenido        String    @db.Text
+  origen           String    @db.VarChar(10)
+  proveedor        String?   @db.VarChar(30)
+  transcripcionId  String?   @map("transcripcion_id") @db.Uuid
+  autorId          String    @map("autor_id") @db.Uuid
+  motivoDevolucion String?   @map("motivo_devolucion") @db.VarChar(1000)
+  aprobadoPor      String?   @map("aprobado_por") @db.Uuid
+  aprobadoEn       DateTime? @map("aprobado_en") @db.Timestamptz(3)
+  publicadoPor     String?   @map("publicado_por") @db.Uuid
+  publicadoEn      DateTime? @map("publicado_en") @db.Timestamptz(3)
+  huella           String?   @db.VarChar(64)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  acta   ReuActa    @relation(fields: [condominioId, actaId], references: [condominioId, id])
+  firmas ReuFirma[]
+
+  @@unique([condominioId, id])
+  @@unique([actaId, numero])
+  @@map("reu_acta_version")
+}
+
+model ReuFirma {
+  id           String    @id @default(uuid()) @db.Uuid
+  condominioId String    @map("condominio_id") @db.Uuid
+  versionId    String    @map("version_id") @db.Uuid
+  usuarioId    String    @map("usuario_id") @db.Uuid
+  nombre       String    @db.VarChar(180)
+  cargo        String    @db.VarChar(120)
+  firmadoEn    DateTime? @map("firmado_en") @db.Timestamptz(3)
+  huella       String?   @db.VarChar(64)
+
+  version ReuActaVersion @relation(fields: [condominioId, versionId], references: [condominioId, id])
+
+  @@unique([versionId, usuarioId])
+  @@map("reu_firma")
+}
+
+model ReuProveedor {
+  id             String   @id @default(uuid()) @db.Uuid
+  condominioId   String   @map("condominio_id") @db.Uuid
+  finalidad      String   @db.VarChar(15)
+  proveedor      String   @db.VarChar(30)
+  endpoint       String?  @db.VarChar(300)
+  modelo         String?  @db.VarChar(120)
+  claveCifrada   String?  @map("clave_cifrada") @db.Text
+  claveUltimos4  String?  @map("clave_ultimos4") @db.VarChar(4)
+  activo         Boolean  @default(true)
+  actualizadoPor String   @map("actualizado_por") @db.Uuid
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  condominio Condominio @relation(fields: [condominioId], references: [id])
+
+  @@unique([condominioId, finalidad])
+  @@map("reu_proveedor")
+}
+
+model ReuEvento {
+  id           String   @id @default(uuid()) @db.Uuid
+  condominioId String   @map("condominio_id") @db.Uuid
+  reunionId    String   @map("reunion_id") @db.Uuid
+  actorId      String   @map("actor_id") @db.Uuid
+  accion       String   @db.VarChar(40)
+  detalle      Json?
+  motivo       String?  @db.VarChar(1000)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  reunion ReuReunion @relation(fields: [condominioId, reunionId], references: [condominioId, id])
+
+  @@index([condominioId, reunionId])
+  @@map("reu_evento")
 }

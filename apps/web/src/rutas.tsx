@@ -45,6 +45,9 @@ import { Restablecer } from '@/paginas/Restablecer';
 import { DatosPersonales } from '@/paginas/DatosPersonales';
 import { AdminRespaldos } from '@/paginas/admin/AdminRespaldos';
 import { Reservas } from '@/paginas/Reservas';
+import { Reuniones } from '@/paginas/Reuniones';
+import { ReunionDetalle } from '@/paginas/ReunionDetalle';
+import { ReunionesConfiguracion } from '@/paginas/ReunionesConfiguracion';
 import { Generacion } from '@/paginas/Generacion';
 import { GeneracionDocumento } from '@/paginas/GeneracionDocumento';
 import { GeneracionPlantilla } from '@/paginas/GeneracionPlantilla';
@@ -234,6 +237,9 @@ export const rutas: RouteObject[] = [
           { path: '/generacion/documentos/:id', element: <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO']}><GeneracionDocumento /></RequiereRol> },
           { path: '/generacion/plantillas/:id', element: <RequiereRol roles={['ADMINISTRADOR', 'ASISTENTE', 'CONTADOR', 'ASESOR_JURIDICO']}><GeneracionPlantilla /></RequiereRol> },
           { path: '/tesoreria', element: <RequiereRol roles={['ADMINISTRADOR', 'CONTADOR']}><Tesoreria /></RequiereRol> },
+          { path: '/reuniones', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE']}><Reuniones /></RequiereRol> },
+          { path: '/reuniones/configuracion', element: <RequiereRol roles={['ADMINISTRADOR']}><ReunionesConfiguracion /></RequiereRol> },
+          { path: '/reuniones/:reunionId', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE']}><ReunionDetalle /></RequiereRol> },
           { path: '/reservas', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><Reservas /></RequiereRol> },
           { path: '/reservas/:reservaId', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReservaDetalle /></RequiereRol> },
           { path: '/reglamento', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><Reglamento /></RequiereRol> },
