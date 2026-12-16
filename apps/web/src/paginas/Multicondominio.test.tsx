@@ -93,6 +93,11 @@ describe('Panel de copropiedades', () => {
     const uno = within(screen.getByRole('table')).getByText('Villa Uno').closest('tr')!;
     expect(within(uno).getByText('40')).toBeInTheDocument();
     expect(within(uno).getByRole('button', { name: 'Trabajar aquí' })).toBeInTheDocument();
+    // Accesos directos: tarjeta y cifra llevan al módulo; sin permiso no hay enlace.
+    expect(screen.getByRole('link', { name: 'Ir a PQRS' })).toHaveAttribute('href', '/pqrs');
+    expect(screen.getByRole('link', { name: 'Ir a Propietarios y unidades' })).toHaveAttribute('href', '/propietarios');
+    expect(screen.queryByRole('link', { name: 'Ir a Tareas y alertas' })).not.toBeInTheDocument();
+    expect(within(uno).getByRole('link', { name: 'Órdenes de mantenimiento abiertas de Villa Uno: 1' })).toHaveAttribute('href', '/mantenimiento');
   });
 });
 

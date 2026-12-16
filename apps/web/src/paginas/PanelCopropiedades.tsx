@@ -3,6 +3,7 @@ import Card from 'react-bootstrap/Card';
 import Col from 'react-bootstrap/Col';
 import Row from 'react-bootstrap/Row';
 import Table from 'react-bootstrap/Table';
+import { Link } from 'react-router';
 import { multicondominioApi, type Indicadores } from '@/api/multicondominio';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
@@ -12,11 +13,11 @@ import { useTitulo } from '@/componentes/useTitulo';
 import { NOMBRE_ROL } from '@/permisos/etiquetas';
 import { useSesion } from '@/sesion/useSesion';
 
-const COLUMNAS: ReadonlyArray<{ clave: keyof Indicadores; titulo: string; icono: string }> = [
-  { clave: 'unidades', titulo: 'Unidades privadas', icono: 'bi-houses' },
-  { clave: 'pqrsAbiertas', titulo: 'PQRS abiertas', icono: 'bi-chat-left-text' },
-  { clave: 'tareasVencidas', titulo: 'Tareas vencidas', icono: 'bi-alarm' },
-  { clave: 'ordenesAbiertas', titulo: 'Órdenes de mantenimiento abiertas', icono: 'bi-tools' },
+const COLUMNAS: ReadonlyArray<{ clave: keyof Indicadores; titulo: string; icono: string; ruta: string; modulo: string }> = [
+  { clave: 'unidades', titulo: 'Unidades privadas', icono: 'bi-houses', ruta: '/propietarios', modulo: 'Propietarios y unidades' },
+  { clave: 'pqrsAbiertas', titulo: 'PQRS abiertas', icono: 'bi-chat-left-text', ruta: '/pqrs', modulo: 'PQRS' },
+  { clave: 'tareasVencidas', titulo: 'Tareas vencidas', icono: 'bi-alarm', ruta: '/tareas', modulo: 'Tareas y alertas' },
+  { clave: 'ordenesAbiertas', titulo: 'Órdenes de mantenimiento abiertas', icono: 'bi-tools', ruta: '/mantenimiento', modulo: 'Mantenimiento' },
 ];
 
 /** Un indicador que el usuario no puede ver no se muestra como cero. */
@@ -24,8 +25,20 @@ const celda = (v: number | null | undefined) => (v === null || v === undefined ?
 
 export function PanelCopropiedades() {
   useTitulo('Panel de copropiedades');
-  const { elegirCondominio } = useSesion();
+  const { condominioActivo, elegirCondominio } = useSesion();
   const consulta = useQuery({ queryKey: ['multicondominio', 'panel'], queryFn: multicondominioApi.panel });
+
+  /** Copropiedad que abre la tarjeta: la actual si tiene datos; si no, la primera que los tenga. */
+  const destino = (clave: keyof Indicadores) => {
+    const conAcceso = (consulta.data?.copropiedades ?? []).filter(
+      (f) => f.estado === 'ACTIVO' && typeof f.indicadores?.[clave] === 'number',
+    );
+    const conDatos = conAcceso.filter((f) => f.indicadores![clave]! > 0);
+    const candidatas = conDatos.length ? conDatos : conAcceso;
+    const fila =
+      candidatas.find((f) => f.condominioId === condominioActivo?.condominioId) ?? candidatas[0];
+    return fila && { fila, varias: conAcceso.length > 1 };
+  };
 
   return (
     <>
@@ -48,16 +61,26 @@ export function PanelCopropiedades() {
       ) : (
         <>
           <Row className="g-3 mb-4">
-            {COLUMNAS.map((c) => (
-              <Col key={c.clave} sm={6} xl={3}>
-                <KpiCard
-                  etiqueta={`${c.titulo} (total)`}
-                  valor={celda(consulta.data.consolidado[c.clave])}
-                  icono={c.icono}
-                  detalle="Suma de las copropiedades activas que puede consultar"
-                />
-              </Col>
-            ))}
+            {COLUMNAS.map((c) => {
+              const d = destino(c.clave);
+              return (
+                <Col key={c.clave} sm={6} xl={3}>
+                  <KpiCard
+                    etiqueta={`${c.titulo} (total)`}
+                    valor={celda(consulta.data.consolidado[c.clave])}
+                    icono={c.icono}
+                    detalle="Suma de las copropiedades activas que puede consultar"
+                    enlace={
+                      d && {
+                        a: c.ruta,
+                        texto: `Ir a ${c.modulo}${d.varias ? ` de ${d.fila.razonSocial}` : ''}`,
+                        alPulsar: () => elegirCondominio(d.fila.condominioId),
+                      }
+                    }
+                  />
+                </Col>
+              );
+            })}
           </Row>
           <Card>
             <Table responsive hover className="align-middle mb-0">
@@ -101,7 +124,17 @@ export function PanelCopropiedades() {
                     </td>
                     {COLUMNAS.map((c) => (
                       <td key={c.clave} className="text-end tabular">
-                        {celda(f.indicadores?.[c.clave])}
+                        {f.estado === 'ACTIVO' && typeof f.indicadores?.[c.clave] === 'number' ? (
+                          <Link
+                            to={c.ruta}
+                            aria-label={`${c.titulo} de ${f.razonSocial}: ${f.indicadores[c.clave]}`}
+                            onClick={() => elegirCondominio(f.condominioId)}
+                          >
+                            {f.indicadores[c.clave]}
+                          </Link>
+                        ) : (
+                          celda(f.indicadores?.[c.clave])
+                        )}
                       </td>
                     ))}
                     <td className="pe-4 text-end">
