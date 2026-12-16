@@ -236,6 +236,7 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - API `respaldos` (solo superadmin, `/admin/respaldos`): la API no ejecuta respaldos; guarda política y solicitudes y el script del servidor las lee. `respaldo_ejecucion` es de solo lectura para `zulu_app`.
 - Documentos en disco cifrados (`documentos/cifrado-archivos.ts`, `DOCUMENTOS_ENC_KEY`): leer y escribir siempre con esas funciones.
 - Manual para personas: `docs/manuales/REQ-024-continuidad.md`.
+- Textos legales (`/datos-personales`): editor visual de Generación con variables de la copropiedad y fechas (`packages/shared/src/datos-personales.ts`, plantillas base incluidas). Al guardar se congela el texto resuelto (`politica_final`, `autorizacion_final`); no se aprueba con datos por completar ni se admiten variables de personas.
 - API `datos-personales` (área 01, Ley 1581): autorizaciones y solicitudes con RLS, sin borrado. Estado: `openspec/changes/req024-respaldo-proteccion/`.
 
 ## Web (`apps/web`)

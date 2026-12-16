@@ -146,6 +146,26 @@ describe('destinos externos y textos legales', () => {
     expect((await pedir(adminB, B).get('/datos-personales/textos')).body.version).toBe('borrador');
     expect((await pedir(consejo, A).post('/datos-personales/textos', nuevo)).status).toBe(403);
   });
+
+  it('textos: variables resueltas, ajenas rechazadas y no se aprueba con datos por completar', async () => {
+    const base = {
+      version: 'v2',
+      politica: '# Política\n\nResponsable: {{copropiedad.nombre}}, NIT {{copropiedad.nit}}. Texto ficticio.',
+      autorizacion: 'Autorizo a {{copropiedad.nombre}} (texto ficticio).',
+    };
+    const actual = await pedir(adminA, A).get('/datos-personales/textos');
+    const nombre = actual.body.valores['copropiedad.nombre'];
+    expect(nombre).toBeTruthy();
+    const ajena = { ...base, autorizacion: 'Autorizo a {{propietario.nombre}} (ficticio).' };
+    expect((await pedir(adminA, A).post('/datos-personales/textos', ajena)).status).toBe(400);
+    const incompleto = { ...base, autorizacion: 'Desde [completar fecha] (texto ficticio).', aprobadoPor: 'Asamblea ficticia' };
+    expect((await pedir(adminA, A).post('/datos-personales/textos', incompleto)).status).toBe(400);
+    const r = await pedir(adminA, A).post('/datos-personales/textos', { ...base, aprobadoPor: 'Asamblea ficticia' });
+    expect(r.status).toBe(201);
+    expect(r.body.politica).toContain('{{copropiedad.nombre}}');
+    expect(r.body.politicaFinal).toContain(nombre);
+    expect(r.body.politicaFinal).not.toContain('{{');
+  });
 });
 
 describe('datos personales', () => {

@@ -28,6 +28,9 @@ export interface Textos {
   politica: string;
   autorizacion: string;
   aprobadoPor: string | null;
+  politicaFinal: string | null;
+  autorizacionFinal: string | null;
+  valores: Record<string, string | null>;
 }
 
 const base = '/datos-personales';

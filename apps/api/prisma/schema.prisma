@@ -3539,6 +3539,8 @@ model TextoDatos {
   aprobadoPor  String?  @map("aprobado_por") @db.VarChar(180)
   creadoPor    String   @map("creado_por") @db.Uuid
   creadoEn     DateTime @default(now()) @map("creado_en") @db.Timestamptz(3)
+  politicaFinal     String? @map("politica_final") @db.Text
+  autorizacionFinal String? @map("autorizacion_final") @db.Text
 
   @@unique([condominioId, version], map: "texto_datos_condominio_version_key")
   @@map("texto_datos")

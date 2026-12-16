@@ -22,8 +22,8 @@ const autorizacion = z
 const textos = z
   .object({
     version: texto(1, 40, 'Indique la versión'),
-    politica: texto(50, 20000, 'Escriba la política'),
-    autorizacion: texto(20, 5000, 'Escriba el texto de autorización'),
+    politica: texto(50, 30000, 'Escriba la política'),
+    autorizacion: texto(20, 8000, 'Escriba el texto de autorización'),
     aprobadoPor: z.string().trim().max(180).optional(),
   })
   .strict();
