@@ -15,3 +15,4 @@ export * from './auditoria';
 export * from './auditoria-clasificacion';
 export * from './portal';
 export * from './generacion-documentos';
+export * from './datos-personales';

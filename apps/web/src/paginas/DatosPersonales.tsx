@@ -2,17 +2,17 @@ import { permisosPorDefecto } from '@zulu/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import Card from 'react-bootstrap/Card';
-import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal';
 import Table from 'react-bootstrap/Table';
 import { ErrorApi } from '@/api/cliente';
-import { datosApi, type Solicitud, type Textos } from '@/api/datos-personales';
+import { datosApi, type Solicitud } from '@/api/datos-personales';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { DialogoConfirmacion } from '@/componentes/Dialogo';
 import { Alerta, Boton, Campo, Etiqueta, Selector } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
 import { useSesion } from '@/sesion/useSesion';
+import { TextosLegales } from './datos-personales/TextosLegales';
 
 const mensajeDe = (e: unknown) =>
   e instanceof ErrorApi ? e.message : 'Ocurrió un error inesperado.';
@@ -114,79 +114,6 @@ function Gestionar({
         </Modal.Footer>
       </form>
     </Modal>
-  );
-}
-
-function TextosLegales({
-  actual,
-  editar,
-  onGuardar,
-  cargando,
-}: {
-  actual: Textos;
-  editar: boolean;
-  onGuardar: (t: object) => void;
-  cargando: boolean;
-}) {
-  const [t, setT] = useState({
-    version: '',
-    politica: actual.politica,
-    autorizacion: actual.autorizacion,
-    aprobadoPor: '',
-  });
-  return (
-    <form
-      className="row g-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onGuardar(t);
-      }}
-    >
-      <div>
-        <Etiqueta tono={actual.aprobadoPor ? 'ok' : 'aviso'}>
-          {actual.aprobadoPor
-            ? `Versión ${actual.version} · aprobada por ${actual.aprobadoPor}`
-            : `Versión ${actual.version} · pendiente de aprobación`}
-        </Etiqueta>
-      </div>
-      {(['politica', 'autorizacion'] as const).map((campo) => (
-        <Form.Group key={campo} controlId={`texto-${campo}`} className="col-12">
-          <Form.Label>
-            {campo === 'politica' ? 'Política de tratamiento de datos' : 'Texto de autorización'}
-          </Form.Label>
-          <Form.Control
-            as="textarea"
-            rows={campo === 'politica' ? 12 : 6}
-            readOnly={!editar}
-            value={t[campo]}
-            onChange={(e) => setT({ ...t, [campo]: e.target.value })}
-          />
-        </Form.Group>
-      ))}
-      {editar && (
-        <>
-          <Campo
-            className="col-md-3"
-            etiqueta="Nueva versión"
-            required
-            maxLength={40}
-            value={t.version}
-            onChange={(e) => setT({ ...t, version: e.target.value })}
-          />
-          <Campo
-            className="col-md-5"
-            etiqueta="Aprobado por (vacío si aún es borrador)"
-            value={t.aprobadoPor}
-            onChange={(e) => setT({ ...t, aprobadoPor: e.target.value })}
-          />
-          <div className="col-12">
-            <Boton type="submit" cargando={cargando}>
-              Guardar versión
-            </Boton>
-          </div>
-        </>
-      )}
-    </form>
   );
 }
 

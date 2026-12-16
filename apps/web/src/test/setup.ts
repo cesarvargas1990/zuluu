@@ -18,3 +18,13 @@ if (!window.matchMedia) {
 }
 
 afterEach(() => cleanup());
+
+// jsdom no calcula geometría; el editor visual la consulta al mover el cursor.
+if (typeof window !== 'undefined') {
+  const rects = () => [] as unknown as DOMRectList;
+  const rect = () => new DOMRect(0, 0, 0, 0);
+  for (const prototipo of [Range.prototype, Text.prototype] as unknown as Record<string, unknown>[]) {
+    prototipo.getClientRects ??= rects;
+    prototipo.getBoundingClientRect ??= rect;
+  }
+}

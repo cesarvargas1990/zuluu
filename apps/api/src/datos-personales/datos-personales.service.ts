@@ -4,12 +4,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { AutorizacionDatos, SolicitudTitular } from '@prisma/client';
+import {
+  PLANTILLA_AUTORIZACION,
+  PLANTILLA_POLITICA,
+  pendientesTextoDatos,
+  resolverTextoDatos,
+  variablesNoAdmitidas,
+} from '@zulu/shared';
+import type { AutorizacionDatos, Prisma, SolicitudTitular } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { contexto } from '../contexto/contexto-solicitud';
 import { PrismaService } from '../prisma/prisma.service';
 import { hoyEnBogota } from '../recaudos/recaudos.reglas';
-import { textosBorrador } from './textos-borrador';
 import {
   fechaLimite,
   puedeCambiarEstado,
@@ -49,6 +55,26 @@ const vista = (s: SolicitudTitular) => ({
   fechaRecibida: dia(s.fechaRecibida),
   fechaLimite: dia(s.fechaLimite),
 });
+
+const fechaLarga = (iso: string) =>
+  new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso));
+
+/** Valores de las variables de los textos legales; lo que no esté en el perfil queda en null. */
+async function valoresDe(tx: Prisma.TransactionClient, condominioId: string) {
+  const c = await tx.condominio.findUnique({ where: { id: condominioId } });
+  const hoy = fechaLarga(hoyEnBogota());
+  return {
+    'copropiedad.nombre': c?.razonSocial ?? null,
+    'copropiedad.nit': c?.nit ?? null,
+    'copropiedad.direccion': c?.direccion ?? null,
+    'copropiedad.ciudad': c?.ciudad ?? null,
+    'copropiedad.representante': c?.representanteLegal ?? null,
+    'copropiedad.telefono': c?.telefono ?? null,
+    'copropiedad.correo': c?.correoContacto ?? null,
+    'general.fecha_hoy': hoy,
+    'general.ciudad_fecha': c?.ciudad ? `${c.ciudad}, ${hoy}` : null,
+  } satisfies Record<string, string | null>;
+}
 
 @Injectable()
 export class DatosPersonalesService {
@@ -107,30 +133,47 @@ export class DatosPersonalesService {
     });
   }
 
-  /** La versión más reciente; si no hay ninguna, el borrador de partida. */
+  /** La versión más reciente; si no hay ninguna, la plantilla base. Incluye los valores de las variables. */
   textos() {
     const { condominioId } = this.ctx;
     return this.prisma.withTenant(condominioId, async (tx) => {
+      const valores = await valoresDe(tx, condominioId);
       const ultimo = await tx.textoDatos.findFirst({ orderBy: { creadoEn: 'desc' } });
-      if (ultimo) return ultimo;
-      const c = await tx.condominio.findUnique({ where: { id: condominioId } });
+      if (ultimo) return { ...ultimo, valores };
       return {
         version: 'borrador',
         aprobadoPor: null,
-        ...textosBorrador(c?.razonSocial ?? '[copropiedad]', c?.nit ?? '[NIT]'),
+        politica: PLANTILLA_POLITICA,
+        autorizacion: PLANTILLA_AUTORIZACION,
+        politicaFinal: null,
+        autorizacionFinal: null,
+        valores,
       };
     });
   }
 
   async guardarTexto(datos: NuevoTexto) {
     const { condominioId, usuarioId } = this.ctx;
+    const ajenas = variablesNoAdmitidas(`${datos.politica}\n${datos.autorizacion}`);
+    if (ajenas.length)
+      throw new BadRequestException(`Variables no admitidas: ${ajenas.join(', ')}.`);
     return this.prisma.withTenant(condominioId, async (tx) => {
+      const valores = await valoresDe(tx, condominioId);
+      const politicaFinal = resolverTextoDatos(datos.politica, valores);
+      const autorizacionFinal = resolverTextoDatos(datos.autorizacion, valores);
+      const pendientes = pendientesTextoDatos(`${politicaFinal}\n${autorizacionFinal}`);
+      if (datos.aprobadoPor && pendientes.length)
+        throw new BadRequestException(
+          `No se puede aprobar: falta completar ${pendientes.join(', ')}.`,
+        );
       if (await tx.textoDatos.findFirst({ where: { version: datos.version } }))
         throw new ConflictException('Ya existe esa versión. Use un número de versión nuevo.');
       const t = await tx.textoDatos.create({
         data: {
           ...datos,
           aprobadoPor: datos.aprobadoPor || null,
+          politicaFinal,
+          autorizacionFinal,
           condominioId,
           creadoPor: usuarioId,
         },
