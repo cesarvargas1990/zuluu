@@ -502,3 +502,10 @@
     border-radius: 0.2rem;
   }
 }
+
+// Tarjeta de indicador que funciona como acceso directo (toda la superficie es el enlace).
+.kpi.kpi-enlace {
+  transition: box-shadow 0.15s ease;
+  &:hover { box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.12); }
+  &:focus-within { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+}
