@@ -208,6 +208,7 @@
   height: 100%;
   .kpi-icono {
     display: inline-grid;
+    flex-shrink: 0;
     place-items: center;
     width: 2.75rem;
     height: 2.75rem;
@@ -323,6 +324,12 @@
   font-size: clamp(1.15rem, 0.7rem + 1vw, 1.75rem);
   overflow-wrap: anywhere;
   white-space: nowrap;
+}
+// Los valores de texto (nombre de la copropiedad) sí saltan de línea para no salirse de la tarjeta.
+.kpi .kpi-valor.kpi-texto {
+  font-size: clamp(1.1rem, 0.9rem + 0.5vw, 1.4rem);
+  line-height: 1.25;
+  white-space: normal;
 }
 .cuenta-cobro-papel {
   background: #fff;
