@@ -202,6 +202,18 @@ Manual: `docs/manuales/REQ-024-continuidad.md`.
 - **P-RESP-6** Datos personales: borrador de política y autorización en la app; falta que ZULU lo apruebe; los plazos no descuentan festivos.
 - **P-RESP-7** S3 y Drive probados solo con programas simulados; el ZIP adjunto de TT-52 no se pudo descargar ni contrastar.
 
+### REQ-020 · Reuniones, transcripciones y actas (implementado el 2026-12-15; `openspec/changes/req020-reuniones-actas/`)
+
+- **P-REU-1** El rol CONSEJO no tiene permisos en el área 09 (matriz borrador): no ve reuniones ni actas. Decidir si lee actas publicadas.
+- **P-REU-2** Transcripción con servicio compatible con OpenAI y redacción con Claude/OpenAI **no se probaron con claves reales** (solo con respuestas simuladas). Sin identificación automática de interlocutores salvo la que devuelva el servicio; se corrige a mano. Un servicio como el de OpenAI limita el audio a 25 MB (el sistema admite 100 MB).
+- **P-REU-3** La transcripción corre en el proceso del API: si el servidor se reinicia a mitad, queda «Procesando» y hay que volver a lanzarla. Transcripciones y prompts de más de ~180 000 caracteres no se trocean.
+- **P-REU-4** La firma del acta es una confirmación dentro del sistema con huella SHA-256 (no es firma electrónica certificada, Ley 527); la exportación lista las firmas sin imagen.
+- **P-REU-5** La autorización de grabación se declara en la reunión (casilla y nota) y por participante; no hay captura de consentimiento individual con evidencia. Sin política de retención de grabaciones.
+- **P-REU-6** El quórum se calcula solo por coeficientes; no hay mayorías calificadas ni votos ponderados.
+- **P-REU-7** Las actas publicadas no se muestran en el portal de propietarios (ver P-POR-7).
+- **P-REU-8** Los compromisos validados crean tareas con categoría «Administrativa» y prioridad «Media» fijas.
+- **P-REU-9** Las claves de proveedores se guardan cifradas con `DOCUMENTOS_ENC_KEY`; si esa clave se pierde hay que volver a ingresarlas.
+
 ## 3. Orden sugerido para cerrar deuda
 
 1. **P-GEN-3** recorridos autenticados + segundo condominio (desbloquea 5 aceptaciones).

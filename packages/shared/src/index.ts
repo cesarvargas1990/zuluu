@@ -9,6 +9,7 @@ export * from './tareas';
 export * from './mantenimiento';
 export * from './informes';
 export * from './reservas';
+export * from './reuniones';
 export * from './reglamento';
 export * from './auditoria';
 export * from './auditoria-clasificacion';

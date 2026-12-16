@@ -207,6 +207,17 @@ docker compose up -d mailpit && pnpm test:e2e   # Playwright contra API + web en
 - Reglas puras en `packages/shared/src/generacion-documentos.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`.
 - Pruebas: `test/generacion.int.spec.ts`, `generacion-documentos.spec.ts`, `src/paginas/Generacion.test.tsx`.
 
+## Reuniones, transcripción y actas (REQ-020, implementado el 2026-12-15)
+
+- API `apps/api/src/reuniones/` (`/api/v1/reuniones`), web `/reuniones`, `/reuniones/:reunionId` y `/reuniones/configuracion`; área de permisos **09**. Estado: `openspec/changes/req020-reuniones-actas/` (brechas `P-REU-*`).
+- Reuniones `REU-0001` (candado `pg_advisory_xact_lock`, `claveIdempotencia`), expediente digital confidencial área 09, participantes con coeficiente (el quórum es `null` si falta alguno: nunca se rellena con cero). Grabaciones: exigen autorización registrada, se guardan **cifradas** en `DOCUMENTOS_STORAGE_PATH/<cop>/reuniones/…` con SHA-256 y se reproducen con soporte de rangos; alterar el archivo se detecta (400).
+- **Proveedores conectables** (`reu_proveedor`, por copropiedad, pantalla `/reuniones/configuracion`, `aprobar`): TRANSCRIPCION = MANUAL | OPENAI_COMPATIBLE | SIMULADO; REDACCION = PLANTILLA | ANTHROPIC | OPENAI_COMPATIBLE. Los externos exigen clave (cifrada con `DOCUMENTOS_ENC_KEY`, nunca se devuelve ni se audita) y confirmar el tratamiento de datos (Ley 1581); endpoints solo https y no a redes internas. Sin proveedor todo funciona con texto pegado y plantillas.
+- **No inventar**: lo que propone la herramienta (reglas o IA) nace `SUGERIDA`, apunta a un segmento de la transcripción (la IA que cite un segmento inexistente se descarta) y solo lo `VALIDADA` por una persona entra al acta; votaciones sin conteo quedan `[PENDIENTE: …]`. Compromisos validados → tarea (`TareasService`, origen OTRO, idempotente por compromiso).
+- Segmentos de transcripción: el texto original se conserva y cada corrección queda en `reu_segmento_edicion` (solo inserción).
+- Acta: `reu_acta` → `reu_acta_version` BORRADOR→EN_REVISION→APROBADA→PUBLICADA (SUPERADA/ANULADA). Aprobar/devolver exige `aprobar` y persona distinta del autor; no se aprueba con marcas `[PENDIENTE: …]`; los firmantes se definen al enviar a revisión y firman uno a uno (huella SHA-256); publicar exige todas las firmas. Un trigger impide cambiar el texto fuera de borrador y tocar una versión publicada o una firma puesta. Exporta PDF/Word con las funciones de `generacion.exportacion.ts` (solo aprobada/publicada).
+- Reglas puras en `packages/shared/src/reuniones.ts`; tras cambiarlas, `pnpm --filter @zulu/shared build`. Auditoría `reunion.*` (módulo REUNIONES).
+- Pruebas: `test/reuniones.int.spec.ts`, `src/reuniones/reuniones.reglas.spec.ts`, `reuniones.spec.ts` (shared), `src/paginas/Reuniones.test.tsx`.
+
 ## Scheduler de alertas (P-GEN-5, implementado el 2026-12-06)
 
 - `apps/api/src/programador/`: intervalo en proceso, **desactivado por defecto** (`SCHEDULER_ACTIVO=true`, `SCHEDULER_INTERVALO_MIN`, en producción `ZULU_SCHEDULER_*` en `~/zuluu/.env`). Ejecuta alertas de contratos, tareas, mantenimiento, recordatorios de reservas, alertas de auditoría e informes programados por copropiedad, con `pg_try_advisory_lock` y auditoría `programador.*`.

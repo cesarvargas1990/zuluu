@@ -26,6 +26,7 @@ import { PqrsModule } from './pqrs/pqrs.module';
 import { ContratosModule } from './contratos/contratos.module';
 import { GastosModule } from './gastos/gastos.module';
 import { ReservasModule } from './reservas/reservas.module';
+import { ReunionesModule } from './reuniones/reuniones.module';
 import { TesoreriaModule } from './tesoreria/tesoreria.module';
 import { GeneracionModule } from './generacion/generacion.module';
 import { ReglamentoModule } from './reglamento/reglamento.module';
@@ -62,6 +63,7 @@ import { DatosPersonalesModule } from './datos-personales/datos-personales.modul
     MantenimientoModule,
     InformesModule,
     ReservasModule,
+    ReunionesModule,
     TesoreriaModule,
     GeneracionModule,
     ReglamentoModule,
