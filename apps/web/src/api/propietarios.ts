@@ -37,7 +37,8 @@ export interface UnidadPrivada {
     id: string;
     tipo: TipoTitularidad;
     estado: EstadoTitularidad;
-    propietario: { id: string; nombre: string };
+    /** `correo` solo lo envía el listado de unidades. */
+    propietario: { id: string; nombre: string; correo?: string | null };
   }>;
 }
 

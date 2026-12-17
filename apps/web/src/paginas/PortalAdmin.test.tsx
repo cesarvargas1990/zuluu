@@ -21,4 +21,24 @@ describe('Administración del portal', () => {
     await elegirOpcion(u, campo, 'u1');
     expect(campo).toHaveValue('101-1 · Persona Ficticia Uno, Persona Ficticia Dos');
   });
+
+  it('al elegir la unidad llena titular, nombre y correo; otro perfil los limpia', async () => {
+    const conTitular = { ...unidad('u1', '101-1', []), titularidades: [{ id: 't1', tipo: 'TITULAR', estado: 'VALIDADO', propietario: { id: 'p1', nombre: 'Persona Ficticia', correo: 'persona@demo.test' } }] };
+    servidorFalso({
+      'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
+      'GET /auth/yo': () => ({ status: 200, cuerpo: yoDe({ condominios: [{ condominioId: 'c1', razonSocial: 'Villa Uno', rol: 'ADMINISTRADOR' }], mfa: { requerido: false, configurado: true, verificado: true } }) }),
+      'GET /portal-admin/accesos': () => ({ status: 200, cuerpo: [] }),
+      'GET /unidades?buscar=&estado=activas': () => ({ status: 200, cuerpo: [conTitular] }),
+    });
+    renderApp('/portal-admin');
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('button', { name: /Dar acceso al portal/ }));
+    await elegirOpcion(u, await screen.findByLabelText('Unidad'), 'u1');
+    expect(screen.getByLabelText('Nombre completo')).toHaveValue('Persona Ficticia');
+    expect(screen.getByLabelText('Correo electrónico')).toHaveValue('persona@demo.test');
+    expect(screen.getByLabelText('Titular de la unidad')).toHaveValue('Persona Ficticia');
+    await elegirOpcion(u, screen.getByLabelText('Perfil'), 'ARRENDATARIO');
+    expect(screen.getByLabelText('Nombre completo')).toHaveValue('');
+    expect(screen.getByLabelText('Correo electrónico')).toHaveValue('');
+  });
 });

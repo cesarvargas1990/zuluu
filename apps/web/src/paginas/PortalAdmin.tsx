@@ -110,6 +110,18 @@ function FormAcceso({ unidades, onCerrar, onListo }: { unidades: Awaited<ReturnT
   const unidad = unidades.find((u) => u.id === unidadId);
   const titulares = (unidad?.titularidades ?? []).filter((t) => t.estado === 'VALIDADO');
 
+  /** Al elegir unidad, perfil o titular se llenan nombre y correo del propietario (solo para ese perfil). */
+  function proponer(idUnidad: string, nuevoPerfil: PerfilPortal, idPropietario = '') {
+    const todas = unidades.find((u) => u.id === idUnidad)?.titularidades ?? [];
+    const validadas = todas.filter((t) => t.estado === 'VALIDADO');
+    // Sin titular validado se muestran los datos del registrado, pero no se puede otorgar como propietario.
+    const t = validadas.find((x) => x.propietario.id === idPropietario) ?? validadas[0] ?? todas[0];
+    const p = nuevoPerfil === 'PROPIETARIO' ? t?.propietario : undefined;
+    setPropietarioId(p && t?.estado === 'VALIDADO' ? p.id : '');
+    setNombre(p?.nombre ?? '');
+    setEmail(p?.correo ?? '');
+  }
+
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -128,7 +140,7 @@ function FormAcceso({ unidades, onCerrar, onListo }: { unidades: Awaited<ReturnT
         <Row className="g-3">
           <Col md={4}>
             <Form.Group controlId="acc-unidad"><Form.Label>Unidad</Form.Label>
-              <Combo value={unidadId} onChange={(e) => { setUnidadId(e.target.value); setPropietarioId(''); }}>
+              <Combo value={unidadId} onChange={(e) => { setUnidadId(e.target.value); proponer(e.target.value, perfil); }}>
                 <option value="">Seleccione…</option>
                 {[...unidades].sort((a, b) => compararUnidades(a.codigo, b.codigo)).map((u) => <option key={u.id} value={u.id}>{etiquetaUnidad(u)}</option>)}
               </Combo>
@@ -137,7 +149,7 @@ function FormAcceso({ unidades, onCerrar, onListo }: { unidades: Awaited<ReturnT
           </Col>
           <Col md={4}>
             <Form.Group controlId="acc-perfil"><Form.Label>Perfil</Form.Label>
-              <Combo value={perfil} onChange={(e) => setPerfil(e.target.value as PerfilPortal)}>
+              <Combo value={perfil} onChange={(e) => { const nuevo = e.target.value as PerfilPortal; setPerfil(nuevo); proponer(unidadId, nuevo); }}>
                 {PERFILES_PORTAL.map((p) => <option key={p} value={p}>{NOMBRE_PERFIL_PORTAL[p]}</option>)}
               </Combo>
             </Form.Group>
@@ -145,7 +157,7 @@ function FormAcceso({ unidades, onCerrar, onListo }: { unidades: Awaited<ReturnT
           {perfil === 'PROPIETARIO' && (
             <Col md={4}>
               <Form.Group controlId="acc-prop"><Form.Label>Titular de la unidad</Form.Label>
-                <Combo value={propietarioId} disabled={!unidadId} onChange={(e) => { setPropietarioId(e.target.value); const t = titulares.find((x) => x.propietario.id === e.target.value); if (t && !nombre) setNombre(t.propietario.nombre); }}>
+                <Combo value={propietarioId} disabled={!unidadId} onChange={(e) => proponer(unidadId, perfil, e.target.value)}>
                   <option value="">{titulares.length ? 'Seleccione…' : 'Sin titulares validados'}</option>
                   {titulares.map((t) => <option key={t.id} value={t.propietario.id}>{t.propietario.nombre}</option>)}
                 </Combo>
@@ -153,7 +165,7 @@ function FormAcceso({ unidades, onCerrar, onListo }: { unidades: Awaited<ReturnT
             </Col>
           )}
           <Col md={6}><Campo etiqueta="Nombre completo" value={nombre} onChange={(e) => setNombre(e.target.value)} error={error?.deCampo('nombre')} /></Col>
-          <Col md={6}><Campo etiqueta="Correo electrónico" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={error?.deCampo('email')} ayuda="A este correo llegará la invitación para crear su contraseña." /></Col>
+          <Col md={6}><Campo etiqueta="Correo electrónico" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={error?.deCampo('email')} ayuda={perfil === 'PROPIETARIO' && unidadId && nombre && !email ? 'El propietario no tiene correo registrado: escríbalo aquí.' : 'A este correo llegará la invitación para crear su contraseña.'} /></Col>
         </Row>
         <div className="d-flex gap-2 mt-4"><Boton type="submit" cargando={crear.isPending}>Otorgar acceso</Boton><Boton variante="secundario" type="button" onClick={onCerrar}>Cancelar</Boton></div>
       </Form>
