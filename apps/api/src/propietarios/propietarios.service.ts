@@ -481,7 +481,7 @@ export class PropietariosService {
         include: {
           titularidades: {
             where: { hasta: null },
-            include: { propietario: { select: { id: true, nombre: true } } },
+            include: { propietario: { select: { id: true, nombre: true, correo: true } } },
             orderBy: { createdAt: 'desc' },
           },
         },
