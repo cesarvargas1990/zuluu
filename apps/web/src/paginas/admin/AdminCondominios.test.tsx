@@ -20,6 +20,7 @@ const grupos: GrupoAdmin[] = [
   {
     id: 'g1',
     nombre: 'Majagua Villa Campestre',
+    nit: null,
     copropiedades: 0,
     creadoEn: '2026-11-10T00:00:00Z',
   },

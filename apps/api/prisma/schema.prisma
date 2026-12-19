@@ -225,6 +225,7 @@ model Condominio {
 model GrupoCondominio {
   id        String   @id @default(uuid()) @db.Uuid
   nombre    String   @unique @db.VarChar(200)
+  nit       String?  @unique @db.VarChar(40)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 

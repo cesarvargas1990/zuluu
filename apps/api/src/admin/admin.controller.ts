@@ -34,7 +34,13 @@ const crearCondominio = z
     grupoId: z.uuid('Condominio inválido').nullish(),
   })
   .strict();
-const grupo = z.object({ nombre: z.string().trim().min(2, 'Escriba el nombre').max(200) }).strict();
+const grupo = z
+  .object({
+    nombre: z.string().trim().min(2, 'Escriba el nombre').max(200),
+    /** Sin enviar = no cambia; vacío o null = quitarlo. */
+    nit: z.string().trim().max(40).nullish(),
+  })
+  .strict();
 const asignarGrupo = z.object({ grupoId: z.uuid('Condominio inválido').nullable() }).strict();
 const cambiarMfaGlobal = z
   .object({ activo: z.boolean('Indique si el control está activo') })
@@ -85,7 +91,7 @@ export class AdminController {
 
   @Post('grupos')
   crearGrupo(@Body(new ZodPipe(grupo)) body: z.infer<typeof grupo>) {
-    return this.admin.crearGrupo(body.nombre);
+    return this.admin.crearGrupo(body.nombre, body.nit || null);
   }
 
   @Patch('grupos/:id')
@@ -93,7 +99,7 @@ export class AdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodPipe(grupo)) body: z.infer<typeof grupo>,
   ) {
-    return this.admin.renombrarGrupo(id, body.nombre);
+    return this.admin.renombrarGrupo(id, body.nombre, body.nit);
   }
 
   @Patch('condominios/:id/grupo')

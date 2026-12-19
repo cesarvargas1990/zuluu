@@ -19,7 +19,7 @@ const sesion = {
 describe('Administración de condominios agrupadores (superadmin)', () => {
   it('lista, crea (409 si el nombre se repite) y renombra', async () => {
     const lista: GrupoAdmin[] = [
-      { id: 'g1', nombre: 'Majagua', copropiedades: 3, creadoEn: '2026-11-10T00:00:00Z' },
+      { id: 'g1', nombre: 'Majagua', nit: null, copropiedades: 3, creadoEn: '2026-11-10T00:00:00Z' },
     ];
     let creados = 0;
     servidorFalso({
@@ -32,6 +32,7 @@ describe('Administración de condominios agrupadores (superadmin)', () => {
         const g = {
           id: 'g2',
           nombre: (c as { nombre: string }).nombre,
+          nit: (c as { nit?: string }).nit ?? null,
           copropiedades: 0,
           creadoEn: '2026-11-11T00:00:00Z',
         };
@@ -40,7 +41,8 @@ describe('Administración de condominios agrupadores (superadmin)', () => {
       },
       'PATCH /admin/grupos/g1': (c) => {
         lista[0]!.nombre = (c as { nombre: string }).nombre;
-        return { status: 200, cuerpo: { id: 'g1', nombre: lista[0]!.nombre } };
+        lista[0]!.nit = (c as { nit?: string }).nit || null;
+        return { status: 200, cuerpo: { id: 'g1', nombre: lista[0]!.nombre, nit: lista[0]!.nit } };
       },
     });
     renderApp('/admin/grupos');
@@ -60,11 +62,13 @@ describe('Administración de condominios agrupadores (superadmin)', () => {
       'Ya existe un condominio con ese nombre.',
     );
 
-    await u.click(screen.getByRole('button', { name: 'Renombrar Majagua' }));
+    await u.click(screen.getByRole('button', { name: 'Editar Majagua' }));
     const campo = screen.getByLabelText('Nuevo nombre de Majagua');
     await u.clear(campo);
     await u.type(campo, 'Majagua Villa Campestre');
-    await u.click(screen.getByRole('button', { name: 'Guardar nombre' }));
+    await u.type(screen.getByLabelText('NIT de Majagua'), '901316201');
+    await u.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('Majagua Villa Campestre')).toBeInTheDocument();
+    expect(await screen.findByText('901316201')).toBeInTheDocument();
   });
 });

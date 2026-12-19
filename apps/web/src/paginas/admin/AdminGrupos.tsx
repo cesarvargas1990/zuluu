@@ -81,6 +81,7 @@ export function AdminGrupos() {
                 <th scope="col" className="ps-4">
                   Condominio
                 </th>
+                <th scope="col">NIT</th>
                 <th scope="col">Copropiedades</th>
                 <th scope="col" className="pe-4 text-end">
                   <span className="visually-hidden">Acciones</span>
@@ -102,20 +103,21 @@ export function AdminGrupos() {
 function FilaGrupo({ grupo, onCambio }: { grupo: GrupoAdmin; onCambio: () => void }) {
   const [editando, setEditando] = useState(false);
   const [nombre, setNombre] = useState(grupo.nombre);
+  const [nit, setNit] = useState(grupo.nit ?? '');
   const [error, setError] = useState<string | null>(null);
   const renombrar = useMutation({
-    mutationFn: (n: string) => adminApi.renombrarGrupo(grupo.id, n),
+    mutationFn: (v: { n: string; nit: string }) => adminApi.renombrarGrupo(grupo.id, v.n, v.nit),
   });
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError(null);
     try {
-      await renombrar.mutateAsync(nombre.trim());
+      await renombrar.mutateAsync({ n: nombre.trim(), nit: nit.trim() });
       setEditando(false);
       onCambio();
     } catch (err) {
-      setError(err instanceof ErrorApi ? err.message : 'No se pudo cambiar el nombre.');
+      setError(err instanceof ErrorApi ? err.message : 'No se pudo guardar.');
     }
   }
 
@@ -130,13 +132,19 @@ function FilaGrupo({ grupo, onCambio }: { grupo: GrupoAdmin; onCambio: () => voi
               onChange={(e) => setNombre(e.target.value)}
               error={error ?? undefined}
             />
+            <Campo
+              etiqueta={`NIT de ${grupo.nombre}`}
+              value={nit}
+              onChange={(e) => setNit(e.target.value)}
+              maxLength={40}
+            />
             <Boton
               type="submit"
               className="btn-sm"
               cargando={renombrar.isPending}
               disabled={!nombre.trim()}
             >
-              Guardar nombre
+              Guardar
             </Boton>
             <Boton variante="secundario" className="btn-sm" onClick={() => setEditando(false)}>
               Cancelar
@@ -146,20 +154,22 @@ function FilaGrupo({ grupo, onCambio }: { grupo: GrupoAdmin; onCambio: () => voi
           <span className="fw-semibold">{grupo.nombre}</span>
         )}
       </td>
+      <td className="tabular">{grupo.nit ?? '—'}</td>
       <td className="tabular">{grupo.copropiedades}</td>
       <td className="pe-4 text-end">
         {!editando && (
           <Boton
             variante="secundario"
             className="btn-sm"
-            aria-label={`Renombrar ${grupo.nombre}`}
+            aria-label={`Editar ${grupo.nombre}`}
             onClick={() => {
               setNombre(grupo.nombre);
+              setNit(grupo.nit ?? '');
               setEditando(true);
             }}
           >
             <i className="bi bi-pencil" aria-hidden="true" />
-            Renombrar
+            Editar
           </Boton>
         )}
       </td>
@@ -175,14 +185,15 @@ function FormGrupo({
   onListo: (nombre: string) => void;
 }) {
   const [nombre, setNombre] = useState('');
+  const [nit, setNit] = useState('');
   const [error, setError] = useState<ErrorApi | null>(null);
-  const crear = useMutation({ mutationFn: adminApi.crearGrupo });
+  const crear = useMutation({ mutationFn: (v: { n: string; nit: string }) => adminApi.crearGrupo(v.n, v.nit) });
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setError(null);
     try {
-      const g = await crear.mutateAsync(nombre.trim());
+      const g = await crear.mutateAsync({ n: nombre.trim(), nit: nit.trim() });
       onListo(g.nombre);
     } catch (err) {
       setError(err instanceof ErrorApi ? err : new ErrorApi(0, 'No se pudo crear el condominio.'));
@@ -207,6 +218,7 @@ function FormGrupo({
           error={error?.deCampo('nombre')}
           ayuda="Por ejemplo, Majagua Villa Campestre"
         />
+        <Campo className="mt-3" etiqueta="NIT del condominio (opcional)" value={nit} maxLength={40} onChange={(e) => setNit(e.target.value)} error={error?.deCampo('nit')} />
         <div className="d-flex gap-2 mt-4">
           <Boton type="submit" cargando={crear.isPending} disabled={!nombre.trim()}>
             Guardar condominio
