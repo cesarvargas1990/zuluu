@@ -77,7 +77,7 @@ export class PortalController {
   }
 
   @Get('visitantes') visitantes() { return this.servicio.visitantes(); }
-  @Post('visitantes') autorizar(@Body(new ZodPipe(visitanteDto)) b: z.infer<typeof visitanteDto>) { return this.servicio.autorizarVisitante(b); }
+  @Post('visitantes') solicitarVisita(@Body(new ZodPipe(visitanteDto)) b: z.infer<typeof visitanteDto>) { return this.servicio.solicitarVisitante(b); }
   @Post('visitantes/:id/cancelar') cancelarVisita(@Param('id', ParseUUIDPipe) id: string) { return this.servicio.cancelarVisitante(id); }
 
   @Get('comunicados') comunicados() { return this.servicio.comunicados(); }

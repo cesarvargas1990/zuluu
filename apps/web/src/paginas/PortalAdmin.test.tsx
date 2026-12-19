@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { elegirOpcion } from '@/test/combo';
@@ -42,19 +42,23 @@ describe('Administración del portal', () => {
     expect(screen.getByLabelText('Correo electrónico')).toHaveValue('');
   });
 
-  it('la pestaña Visitantes lista quién registró cada visita', async () => {
+  it('la pestaña Visitantes permite autorizar y rechazar solicitudes', async () => {
+    const enviados: unknown[] = [];
     servidorFalso({
       'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
       'GET /auth/yo': () => ({ status: 200, cuerpo: yoDe({ condominios: [{ condominioId: 'c1', razonSocial: 'Villa Uno', rol: 'ADMINISTRADOR' }], mfa: { requerido: false, configurado: true, verificado: true } }) }),
       'GET /portal-admin/accesos': () => ({ status: 200, cuerpo: [] }),
       'GET /unidades?buscar=&estado=activas': () => ({ status: 200, cuerpo: [unidad('u1', '101-1', [])] }),
-      'GET /portal-admin/visitantes': () => ({ status: 200, cuerpo: [{ id: 'v1', unidad: '101-1', nombre: 'Carlos Visita', documento: '123', placa: 'ABC123', fechaVisita: '2026-12-20', motivo: null, estado: 'AUTORIZADA', registradoPor: 'Persona Ficticia', registradoPorEmail: 'persona@demo.test', registradoEn: '2026-12-18T15:00:00Z' }] }),
+      'GET /portal-admin/visitantes': () => ({ status: 200, cuerpo: [{ id: 'v1', unidad: '101-1', nombre: 'Carlos Visita', documento: '123', placa: 'ABC123', fechaVisita: '2026-12-20', motivo: null, estado: 'SOLICITADA', motivoDecision: null, registradoPor: 'Persona Ficticia', registradoPorEmail: 'persona@demo.test', registradoEn: '2026-12-18T15:00:00Z' }] }),
+      'POST /portal-admin/visitantes/v1/resolver': (c) => { enviados.push(c); return { status: 201, cuerpo: { id: 'v1', estado: 'AUTORIZADA' } }; },
     });
     renderApp('/portal-admin');
     const u = userEvent.setup();
     await u.click(await screen.findByRole('tab', { name: 'Visitantes' }));
     expect(await screen.findByText('Carlos Visita')).toBeInTheDocument();
     expect(screen.getByText(/persona@demo.test/)).toBeInTheDocument();
-    expect(screen.getByText('Autorizada')).toBeInTheDocument();
+    expect(screen.getByText('1 pendiente de decisión.')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Autorizar la visita de Carlos Visita' }));
+    await waitFor(() => expect(enviados).toEqual([{ decision: 'AUTORIZAR' }]));
   });
 });

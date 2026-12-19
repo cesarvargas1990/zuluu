@@ -445,11 +445,13 @@ export class PortalService {
         fechaVisita: dia(x.fechaVisita),
         motivo: x.motivo,
         estado: x.estado,
+        motivoDecision: x.motivoDecision,
       }));
     });
   }
 
-  async autorizarVisitante(d: z.infer<typeof visitanteDto>) {
+  /** El propietario solo solicita: la Administración autoriza o rechaza (`PortalAdminService.resolverVisitante`). */
+  async solicitarVisitante(d: z.infer<typeof visitanteDto>) {
     const a = await this.exigir(d.unidadId, 'visitantes');
     const { condominioId, usuarioId } = ctx();
     if (d.fechaVisita < hoyEnBogota()) {
@@ -469,7 +471,7 @@ export class PortalService {
         },
       });
       await this.auditoria.registrar(tx, {
-        accion: 'portal.visitante_autorizado',
+        accion: 'portal.visitante_solicitado',
         objetoTipo: 'portal_visitante',
         objetoId: v.id,
         condominioId,
@@ -484,7 +486,9 @@ export class PortalService {
     return this.prisma.withTenant(condominioId, async (tx) => {
       const v = await tx.portalVisitante.findFirst({ where: { id, condominioId, solicitanteId: usuarioId } });
       if (!v) throw new NotFoundException(SIN_ACCESO);
-      if (v.estado === 'CANCELADA') throw new ConflictException('La autorización ya está cancelada.');
+      if (v.estado !== 'SOLICITADA' && v.estado !== 'AUTORIZADA') {
+        throw new ConflictException(`La solicitud ya está ${v.estado === 'CANCELADA' ? 'cancelada' : 'rechazada'}.`);
+      }
       await tx.portalVisitante.update({ where: { id }, data: { estado: 'CANCELADA', canceladoEn: new Date() } });
       await this.auditoria.registrar(tx, {
         accion: 'portal.visitante_cancelado',

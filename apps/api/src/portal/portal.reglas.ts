@@ -99,6 +99,14 @@ export const visitanteDto = z
     motivo: texto(300),
   })
   .strict();
+export const ESTADOS_VISITANTE = ['SOLICITADA', 'AUTORIZADA', 'RECHAZADA', 'CANCELADA'] as const;
+export const resolverVisitanteDto = z
+  .object({ decision: z.enum(['AUTORIZAR', 'RECHAZAR'], 'Decisión no válida'), motivo: texto(300) })
+  .strict()
+  .refine((d) => d.decision === 'AUTORIZAR' || (d.motivo?.length ?? 0) >= 3, {
+    message: 'Escriba el motivo del rechazo',
+    path: ['motivo'],
+  });
 export const consultaFechaDto = z.object({ fecha }).strict();
 export const consultaUnidadDto = z.object({ unidadId: z.uuid().optional() }).strict();
 

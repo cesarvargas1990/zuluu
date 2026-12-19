@@ -38,6 +38,18 @@ export const ESTADO_RESERVA: Record<string, string> = {
   CANCELADA: 'Cancelada',
   FINALIZADA: 'Finalizada',
 };
+export const ESTADO_VISITANTE: Record<string, string> = {
+  SOLICITADA: 'Pendiente de autorización',
+  AUTORIZADA: 'Autorizada',
+  RECHAZADA: 'Rechazada',
+  CANCELADA: 'Cancelada',
+};
+export const TONO_VISITANTE: Record<string, 'ok' | 'aviso' | 'error' | 'info'> = {
+  SOLICITADA: 'aviso',
+  AUTORIZADA: 'ok',
+  RECHAZADA: 'error',
+  CANCELADA: 'info',
+};
 export const TIPO_COMUNICADO: Record<string, string> = {
   CIRCULAR: 'Circular',
   COMUNICADO: 'Comunicado',

@@ -115,8 +115,10 @@ export interface VisitantePortal {
   placa: string | null;
   fechaVisita: string;
   motivo: string | null;
-  estado: 'AUTORIZADA' | 'CANCELADA';
+  estado: EstadoVisitante;
+  motivoDecision: string | null;
 }
+export type EstadoVisitante = 'SOLICITADA' | 'AUTORIZADA' | 'RECHAZADA' | 'CANCELADA';
 export interface VisitanteAdmin extends VisitantePortal {
   registradoPor: string;
   registradoPorEmail: string;
@@ -166,7 +168,7 @@ export const portalApi = {
   cancelarReserva: (id: string, motivo: string) =>
     api(`/portal/reservas/${id}/cancelar`, { metodo: 'POST', cuerpo: { motivo } }),
   visitantes: () => api<VisitantePortal[]>('/portal/visitantes'),
-  autorizarVisitante: (d: { unidadId: string; nombre: string; documento?: string; placa?: string; fechaVisita: string; motivo?: string }) =>
+  solicitarVisitante: (d: { unidadId: string; nombre: string; documento?: string; placa?: string; fechaVisita: string; motivo?: string }) =>
     api('/portal/visitantes', { metodo: 'POST', cuerpo: d }),
   cancelarVisitante: (id: string) => api(`/portal/visitantes/${id}/cancelar`, { metodo: 'POST' }),
   comunicados: () => api<ComunicadoPortal[]>('/portal/comunicados'),
@@ -198,7 +200,9 @@ export const portalAdminApi = {
     api<{ id: string; correoEnviado: boolean }>('/portal-admin/accesos', { metodo: 'POST', cuerpo: d }),
   cambiarAcceso: (id: string, activo: boolean) =>
     api(`/portal-admin/accesos/${id}`, { metodo: 'PATCH', cuerpo: { activo } }),
-  visitantes: (f: { unidadId?: string; desde?: string; hasta?: string }) => {
+  resolverVisitante: (id: string, d: { decision: 'AUTORIZAR' | 'RECHAZAR'; motivo?: string }) =>
+    api<{ id: string; estado: EstadoVisitante }>(`/portal-admin/visitantes/${id}/resolver`, { metodo: 'POST', cuerpo: d }),
+  visitantes: (f: { unidadId?: string; desde?: string; hasta?: string; estado?: string }) => {
     const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString();
     return api<VisitanteAdmin[]>(`/portal-admin/visitantes${q ? `?${q}` : ''}`);
   },
