@@ -32,6 +32,7 @@ export const MENU: SeccionMenu[] = [
     items: [
       { ruta: '/portal', texto: 'Inicio', icono: 'bi-house-heart', roles: ['PROPIETARIO'] },
       { ruta: '/portal/cuenta', texto: 'Estado de cuenta', icono: 'bi-wallet2', roles: ['PROPIETARIO'] },
+      { ruta: '/portal/pagar', texto: 'Pagar en línea', icono: 'bi-credit-card', roles: ['PROPIETARIO'] },
       { ruta: '/portal/pqrs', texto: 'Mis solicitudes', icono: 'bi-chat-left-text', roles: ['PROPIETARIO'] },
       { ruta: '/portal/reservas', texto: 'Reservas', icono: 'bi-calendar-check', roles: ['PROPIETARIO'] },
       { ruta: '/portal/visitantes', texto: 'Visitantes', icono: 'bi-person-badge', roles: ['PROPIETARIO'] },

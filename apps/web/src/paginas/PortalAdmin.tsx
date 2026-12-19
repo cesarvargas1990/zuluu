@@ -331,9 +331,28 @@ function Medios({ puedeCrear }: { puedeCrear: boolean }) {
   const guardar = useMutation({ mutationFn: portalAdminApi.guardarMedios, onSuccess: () => { setAviso('Medios de pago guardados.'); void qc.invalidateQueries({ queryKey: ['portal'] }); void qc.invalidateQueries({ queryKey: ['portal-admin', 'medios'] }); }, onError: (e) => setError(e instanceof ErrorApi ? e.message : 'No se pudo guardar.') });
   const actuales = medios ?? consulta.data ?? [];
   const cambia = (i: number, campo: keyof MedioPago, v: string) => setMedios(actuales.map((m, j) => (j === i ? { ...m, [campo]: v } : m)));
+  const enlace = useQuery({ queryKey: ['portal-admin', 'enlace-pago'], queryFn: portalAdminApi.enlacePago });
+  const [url, setUrl] = useState<string | null>(null);
+  const [avisoEnlace, setAvisoEnlace] = useState<string | null>(null);
+  const [errorEnlace, setErrorEnlace] = useState<string | null>(null);
+  const guardarEnlace = useMutation({
+    mutationFn: portalAdminApi.guardarEnlacePago,
+    onSuccess: () => { setAvisoEnlace('Enlace de pago guardado.'); void qc.invalidateQueries({ queryKey: ['portal'] }); void qc.invalidateQueries({ queryKey: ['portal-admin', 'enlace-pago'] }); },
+    onError: (e) => setErrorEnlace(e instanceof ErrorApi ? (e.deCampo('url') ?? e.message) : 'No se pudo guardar.'),
+  });
+  const urlActual = url ?? enlace.data?.url ?? '';
   return (
+    <>
+    <Tarjeta className="mb-4">
+      <h2 className="h5">Pago en línea</h2>
+      <p className="text-body-secondary">Dirección de la pasarela de pagos de esta copropiedad. Los propietarios la ven en «Pagar en línea» y se abre en una pestaña nueva. Déjela vacía para ocultar la opción.</p>
+      {avisoEnlace && <Alerta tono="ok" className="mb-3">{avisoEnlace}</Alerta>}
+      {errorEnlace && <Alerta tono="error" className="mb-3">{errorEnlace}</Alerta>}
+      <Campo etiqueta="Enlace de pago (https)" type="url" value={urlActual} disabled={!puedeCrear} onChange={(e) => setUrl(e.target.value)} />
+      {puedeCrear && <div className="mt-3"><Boton cargando={guardarEnlace.isPending} onClick={() => { setAvisoEnlace(null); setErrorEnlace(null); guardarEnlace.mutate(urlActual.trim()); }}>Guardar enlace</Boton></div>}
+    </Tarjeta>
     <Tarjeta>
-      <p className="text-body-secondary">Son informativos: el portal los muestra al reportar un pago. Todavía no hay pasarela de pagos en línea.</p>
+      <p className="text-body-secondary">Son informativos: el portal los muestra al reportar un pago.</p>
       {aviso && <Alerta tono="ok" className="mb-3">{aviso}</Alerta>}
       {error && <Alerta tono="error" className="mb-3">{error}</Alerta>}
       {actuales.map((m, i) => (
@@ -350,5 +369,6 @@ function Medios({ puedeCrear }: { puedeCrear: boolean }) {
         </div>
       )}
     </Tarjeta>
+    </>
   );
 }

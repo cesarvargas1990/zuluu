@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { RecuperacionService } from '../auth/recuperacion.service';
 import { contexto } from '../contexto/contexto-solicitud';
@@ -307,6 +308,34 @@ export class PortalAdminService {
     return leerMedios(c.config);
   }
 
+  async enlacePago(): Promise<{ url: string | null }> {
+    const { condominioId } = ctx();
+    const c = await this.prisma.withTenant(condominioId, (tx) =>
+      tx.condominio.findUniqueOrThrow({ where: { id: condominioId }, select: { config: true } }),
+    );
+    return { url: leerEnlacePago(c.config) };
+  }
+
+  async guardarEnlacePago(url: string) {
+    const { condominioId } = ctx();
+    return this.prisma.withTenant(condominioId, async (tx) => {
+      const c = await tx.condominio.findUniqueOrThrow({ where: { id: condominioId }, select: { config: true } });
+      const base = typeof c.config === 'object' && c.config && !Array.isArray(c.config) ? c.config : {};
+      const config: Prisma.JsonObject = { ...(base as Prisma.JsonObject) };
+      if (url) config.enlacePago = url;
+      else delete config.enlacePago;
+      await tx.condominio.update({ where: { id: condominioId }, data: { config } });
+      await this.auditoria.registrar(tx, {
+        accion: 'portal.enlace_pago_actualizado',
+        objetoTipo: 'condominio',
+        objetoId: condominioId,
+        condominioId,
+        despues: { dominio: url ? new URL(url).host : null },
+      });
+      return { url: url || null };
+    });
+  }
+
   async guardarMediosPago(medios: MedioPago[]) {
     const { condominioId } = ctx();
     return this.prisma.withTenant(condominioId, async (tx) => {
@@ -331,4 +360,9 @@ export const leerMedios = (config: unknown): MedioPago[] => {
   return Array.isArray(m)
     ? m.filter((x): x is MedioPago => typeof x?.nombre === 'string' && typeof x?.instrucciones === 'string')
     : [];
+};
+
+export const leerEnlacePago = (config: unknown): string | null => {
+  const u = (config as { enlacePago?: unknown } | null)?.enlacePago;
+  return typeof u === 'string' && u.startsWith('https://') ? u : null;
 };

@@ -15,7 +15,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RecaudosService, type ArchivoCargado } from '../recaudos/recaudos.service';
 import { hoyEnBogota } from '../recaudos/recaudos.reglas';
 import { ReservasService } from '../reservas/reservas.service';
-import { leerMedios } from './portal-admin.service';
+import { leerEnlacePago, leerMedios } from './portal-admin.service';
 import type {
   cancelarReservaDto,
   radicarPqrsDto,
@@ -140,6 +140,7 @@ export class PortalService {
         capacidades: CAPACIDADES_POR_PERFIL[a.perfil],
       })),
       mediosPago: leerMedios(c.config),
+      enlacePago: leerEnlacePago(c.config),
     };
   }
 
