@@ -10,7 +10,7 @@ import { KpiCard } from '@/componentes/dashboard/KpiCard';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
 import { useTitulo } from '@/componentes/useTitulo';
 import { NOMBRE_ACCION, NOMBRE_ROL } from '@/permisos/etiquetas';
-import { nombreCompleto } from '@/sesion/nombre';
+import { grupoAparte, nombreCompleto } from '@/sesion/nombre';
 import { useSesion, useYo } from '@/sesion/useSesion';
 
 export function Inicio() {
@@ -76,9 +76,9 @@ export function Inicio() {
       <Row xs={1} sm={2} xxl={4} className="g-3 mb-4">
         <Col>
           <KpiCard
-            etiqueta={condominioActivo.grupoNombre ? 'Condominio' : 'Copropiedad'}
-            valor={condominioActivo.grupoNombre ?? condominioActivo.razonSocial}
-            detalle={condominioActivo.grupoNombre ? `Copropiedad: ${condominioActivo.razonSocial}` : undefined}
+            etiqueta={grupoAparte(condominioActivo) ? 'Condominio' : 'Copropiedad'}
+            valor={grupoAparte(condominioActivo) ?? condominioActivo.razonSocial}
+            detalle={grupoAparte(condominioActivo) ? `Copropiedad: ${condominioActivo.razonSocial}` : undefined}
             icono="bi-buildings"
           />
         </Col>
