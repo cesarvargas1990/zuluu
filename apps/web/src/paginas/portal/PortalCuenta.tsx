@@ -5,6 +5,7 @@ import Col from 'react-bootstrap/Col';
 import Form from 'react-bootstrap/Form';
 import Row from 'react-bootstrap/Row';
 import Table from 'react-bootstrap/Table';
+import { Link } from 'react-router';
 import { ErrorApi } from '@/api/cliente';
 import { portalApi } from '@/api/portal';
 import { Combo } from '@/componentes/Combo';
@@ -51,6 +52,12 @@ export function PortalCuenta() {
         descripcion="Obligaciones, pagos y saldos de su unidad, al día de hoy."
         acciones={
           <>
+            {yo.data?.enlacePago && (
+              <Link to="/portal/pagar" className="btn btn-primary">
+                <i className="bi bi-credit-card me-2" aria-hidden="true" />
+                Pagar en línea
+              </Link>
+            )}
             <Boton variante="secundario" onClick={() => window.print()}>
               <i className="bi bi-printer me-2" aria-hidden="true" />
               Imprimir
