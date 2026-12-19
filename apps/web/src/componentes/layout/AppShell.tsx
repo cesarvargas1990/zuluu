@@ -3,6 +3,7 @@ import Offcanvas from 'react-bootstrap/Offcanvas';
 import { Outlet } from 'react-router';
 import { Combo } from '@/componentes/Combo';
 import { NOMBRE_ROL } from '@/permisos/etiquetas';
+import { nombreCompleto } from '@/sesion/nombre';
 import { useSesion, useYo } from '@/sesion/useSesion';
 import { Boton } from '../ui';
 import { Sidebar } from './Sidebar';
@@ -99,7 +100,7 @@ export function AppShell() {
               >
                 {yo.condominios.filter((c) => c.estado !== 'INACTIVO').map((c) => (
                   <option key={c.condominioId} value={c.condominioId}>
-                    {c.grupoNombre ? `${c.grupoNombre} · ${c.razonSocial}` : c.razonSocial}
+                    {nombreCompleto(c)}
                   </option>
                 ))}
               </Combo>
@@ -112,7 +113,7 @@ export function AppShell() {
                 ) : (
                   <i className="bi bi-buildings" aria-hidden="true" />
                 )}
-                {condominioActivo.razonSocial}
+                {nombreCompleto(condominioActivo)}
               </span>
             )
           )}
