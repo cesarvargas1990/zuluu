@@ -153,4 +153,15 @@ describe('Portal · rutas protegidas', () => {
     expect(await screen.findByText('Pago en línea no disponible')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Ir a pagar/ })).not.toBeInTheDocument();
   });
+
+  it('con enlace de pago configurado, Pagar en línea aparece en el inicio y en el estado de cuenta', async () => {
+    servidorFalso({
+      ...sesion(),
+      'GET /portal/yo': () => ({ status: 200, cuerpo: { ...portalYo('PROPIETARIO', TODAS), enlacePago: 'https://pagos.ejemplo.test/convenio' } }),
+      'GET /portal/novedades': () => ({ status: 200, cuerpo: [] }),
+    });
+    renderApp('/portal');
+    await screen.findByText('Mis unidades');
+    expect(screen.getAllByRole('link', { name: /Pagar en línea/ }).length).toBeGreaterThanOrEqual(2);
+  });
 });
