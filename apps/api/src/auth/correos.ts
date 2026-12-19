@@ -25,7 +25,7 @@ function plantilla(
   return `<!doctype html><html lang="es"><body style="margin:0;background:#f4f6f4;font-family:Arial,Helvetica,sans-serif;color:#142019">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f4;padding:24px 0"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden">
-<tr><td style="background:#0b2e1a;padding:20px 28px;color:#ffffff;font-size:22px;font-weight:bold;letter-spacing:1px">ZULU <span style="font-size:12px;font-weight:normal;letter-spacing:0">ADMIN · Majagua Digital</span></td></tr>
+<tr><td style="background:#0b2e1a;padding:20px 28px;color:#ffffff;font-size:22px;font-weight:bold;letter-spacing:1px">ZULU <span style="font-size:12px;font-weight:normal;letter-spacing:0">ADMIN</span></td></tr>
 <tr><td style="height:4px;background:linear-gradient(90deg,#8cc63f 50%,#f08a24 50%)"></td></tr>
 <tr><td style="padding:28px">
 <h1 style="font-size:20px;margin:0 0 16px">${titulo}</h1>

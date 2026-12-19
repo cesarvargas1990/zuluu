@@ -33,6 +33,7 @@ import { Informes } from '@/paginas/Informes';
 import { Auditoria } from '@/paginas/Auditoria';
 import { PortalAdmin } from '@/paginas/PortalAdmin';
 import { PortalCuenta } from '@/paginas/portal/PortalCuenta';
+import { PortalPagar } from '@/paginas/portal/PortalPagar';
 import { PortalInicio } from '@/paginas/portal/PortalInicio';
 import { PortalComunicados, PortalReservas, PortalVisitantes } from '@/paginas/portal/PortalConvivencia';
 import { PortalPqrs, PortalPqrsDetalle } from '@/paginas/portal/PortalPqrs';
@@ -246,6 +247,7 @@ export const rutas: RouteObject[] = [
           { path: '/reglamento/casos/:casoId', element: <RequiereRol roles={['ADMINISTRADOR','ASISTENTE','CONTADOR','ASESOR_JURIDICO','OPERACIONES','CONSEJO']}><ReglamentoCaso /></RequiereRol> },
           { path: '/portal', element: <RequiereRol roles={['PROPIETARIO']}><PortalInicio /></RequiereRol> },
           { path: '/portal/cuenta', element: <RequiereRol roles={['PROPIETARIO']}><PortalCuenta /></RequiereRol> },
+          { path: '/portal/pagar', element: <RequiereRol roles={['PROPIETARIO']}><PortalPagar /></RequiereRol> },
           { path: '/portal/pqrs', element: <RequiereRol roles={['PROPIETARIO']}><PortalPqrs /></RequiereRol> },
           { path: '/portal/pqrs/:casoId', element: <RequiereRol roles={['PROPIETARIO']}><PortalPqrsDetalle /></RequiereRol> },
           { path: '/portal/reservas', element: <RequiereRol roles={['PROPIETARIO']}><PortalReservas /></RequiereRol> },

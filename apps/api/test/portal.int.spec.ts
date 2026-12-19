@@ -23,6 +23,7 @@ const api = (token: string, condominio: string = A) => {
     get: (p: string) => h(e.http.get(`/api/v1${p}`)),
     post: (p: string, d: object = {}) => h(e.http.post(`/api/v1${p}`)).send(d),
     patch: (p: string, d: object) => h(e.http.patch(`/api/v1${p}`)).send(d),
+    put: (p: string, d: object) => h(e.http.put(`/api/v1${p}`)).send(d),
   };
 };
 const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
@@ -254,6 +255,20 @@ describe('Comunicados y novedades', () => {
     const n = (await api(prop.token).get('/portal/novedades')).body;
     expect(n.some((x: { tipo: string; titulo: string }) => x.tipo === 'VENCIMIENTO' && x.titulo.includes('Villa 01'))).toBe(true);
     expect(n.some((x: { titulo: string }) => x.titulo.includes('Villa 02'))).toBe(false);
+  });
+});
+
+describe('Enlace de pago en línea', () => {
+  it('el administrador lo configura (solo https), el propietario lo ve y no puede cambiarlo', async () => {
+    const url = 'https://pagos.ejemplo.test/convenio?id=123';
+    expect((await api(admin.token).put('/portal-admin/enlace-pago', { url: 'http://inseguro.test' })).status).toBe(400);
+    expect((await api(admin.token).put('/portal-admin/enlace-pago', { url: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await api(prop.token).put('/portal-admin/enlace-pago', { url })).status).toBe(403);
+    expect((await api(admin.token).put('/portal-admin/enlace-pago', { url })).status).toBe(200);
+    expect((await api(admin.token).get('/portal-admin/enlace-pago')).body).toEqual({ url });
+    expect((await api(prop.token).get('/portal/yo')).body.enlacePago).toBe(url);
+    await api(admin.token).put('/portal-admin/enlace-pago', { url: '' });
+    expect((await api(prop.token).get('/portal/yo')).body.enlacePago).toBeNull();
   });
 });
 

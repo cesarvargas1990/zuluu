@@ -38,7 +38,7 @@ export function Sidebar({ alNavegar }: { alNavegar?: () => void }) {
           </div>
         ))}
       </nav>
-      <p className="sidebar-pie mb-0">ZULU ADMIN · Majagua Digital</p>
+      <p className="sidebar-pie mb-0">ZULU ADMIN</p>
     </div>
   );
 }

@@ -16,6 +16,8 @@ export interface YoPortal {
   copropiedad: { razonSocial: string; logoData: string | null; colorPrimario: string | null; membrete: string | null };
   unidades: UnidadPortal[];
   mediosPago: MedioPago[];
+  /** Pasarela de pago en línea de la copropiedad (https), si la Administración la configuró. */
+  enlacePago: string | null;
 }
 export interface ObligacionPortal {
   id: string;
@@ -207,6 +209,8 @@ export const portalAdminApi = {
     api('/portal-admin/comunicados', { metodo: 'POST', cuerpo: d }),
   anular: (id: string, motivo: string) =>
     api(`/portal-admin/comunicados/${id}/anular`, { metodo: 'POST', cuerpo: { motivo } }),
+  enlacePago: () => api<{ url: string | null }>('/portal-admin/enlace-pago'),
+  guardarEnlacePago: (url: string) => api<{ url: string | null }>('/portal-admin/enlace-pago', { metodo: 'PUT', cuerpo: { url } }),
   medios: () => api<MedioPago[]>('/portal-admin/medios-pago'),
   guardarMedios: (medios: MedioPago[]) =>
     api<MedioPago[]>('/portal-admin/medios-pago', { metodo: 'PUT', cuerpo: { medios } }),

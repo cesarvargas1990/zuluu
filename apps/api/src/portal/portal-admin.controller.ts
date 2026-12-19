@@ -7,6 +7,7 @@ import {
   anularComunicadoDto,
   comunicadoDto,
   crearAccesoDto,
+  enlacePagoDto,
   estadoAccesoDto,
   mediosPagoDto,
 } from './portal.reglas';
@@ -46,6 +47,12 @@ export class PortalAdminController {
 
   @Get('medios-pago') @RequierePermiso('01', 'leer')
   medios() { return this.servicio.mediosPago(); }
+
+  @Get('enlace-pago') @RequierePermiso('01', 'leer')
+  enlace() { return this.servicio.enlacePago(); }
+
+  @Put('enlace-pago') @RequierePermiso('01', 'editar')
+  guardarEnlace(@Body(new ZodPipe(enlacePagoDto)) b: z.infer<typeof enlacePagoDto>) { return this.servicio.guardarEnlacePago(b.url); }
 
   @Put('medios-pago') @RequierePermiso('01', 'editar')
   guardarMedios(@Body(new ZodPipe(mediosPagoDto)) b: z.infer<typeof mediosPagoDto>) { return this.servicio.guardarMediosPago(b.medios); }
