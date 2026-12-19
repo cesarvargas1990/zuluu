@@ -41,4 +41,20 @@ describe('Administración del portal', () => {
     expect(screen.getByLabelText('Nombre completo')).toHaveValue('');
     expect(screen.getByLabelText('Correo electrónico')).toHaveValue('');
   });
+
+  it('la pestaña Visitantes lista quién registró cada visita', async () => {
+    servidorFalso({
+      'POST /auth/refresh': () => ({ status: 200, cuerpo: { accessToken: 't' } }),
+      'GET /auth/yo': () => ({ status: 200, cuerpo: yoDe({ condominios: [{ condominioId: 'c1', razonSocial: 'Villa Uno', rol: 'ADMINISTRADOR' }], mfa: { requerido: false, configurado: true, verificado: true } }) }),
+      'GET /portal-admin/accesos': () => ({ status: 200, cuerpo: [] }),
+      'GET /unidades?buscar=&estado=activas': () => ({ status: 200, cuerpo: [unidad('u1', '101-1', [])] }),
+      'GET /portal-admin/visitantes': () => ({ status: 200, cuerpo: [{ id: 'v1', unidad: '101-1', nombre: 'Carlos Visita', documento: '123', placa: 'ABC123', fechaVisita: '2026-12-20', motivo: null, estado: 'AUTORIZADA', registradoPor: 'Persona Ficticia', registradoPorEmail: 'persona@demo.test', registradoEn: '2026-12-18T15:00:00Z' }] }),
+    });
+    renderApp('/portal-admin');
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('tab', { name: 'Visitantes' }));
+    expect(await screen.findByText('Carlos Visita')).toBeInTheDocument();
+    expect(screen.getByText(/persona@demo.test/)).toBeInTheDocument();
+    expect(screen.getByText('Autorizada')).toBeInTheDocument();
+  });
 });

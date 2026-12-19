@@ -228,6 +228,12 @@ describe('Reservas y visitantes', () => {
     expect((await api(prop.token).post(`/portal/visitantes/${v.body.id}/cancelar`)).status).toBe(404);
     expect((await api(residente.token).post(`/portal/visitantes/${v.body.id}/cancelar`)).status).toBe(201);
     expect((await api(residente.token).post(`/portal/visitantes/${v.body.id}/cancelar`)).status).toBe(409);
+    const vistos = await api(admin.token).get('/portal-admin/visitantes');
+    expect(vistos.status).toBe(200);
+    expect(vistos.body.find((x: { id: string }) => x.id === v.body.id)).toMatchObject({ nombre: 'Carlos Visita', estado: 'CANCELADA', registradoPorEmail: expect.stringContaining('@') });
+    expect((await api(admin.token).get(`/portal-admin/visitantes?unidadId=${U2}`)).body).toEqual([]);
+    expect((await api(admin.token).get('/portal-admin/visitantes?desde=ayer')).status).toBe(400);
+    expect((await api(residente.token).get('/portal-admin/visitantes')).status).toBe(403);
     expect((await api(residente.token).post('/portal/visitantes', { unidadId: U1, nombre: 'Pasado', fechaVisita: '2020-01-01' })).status).toBe(409);
     expect((await api(residente.token).post('/portal/visitantes', { unidadId: U2, nombre: 'Ajena', fechaVisita: manana(1) })).status).toBe(404);
   });
