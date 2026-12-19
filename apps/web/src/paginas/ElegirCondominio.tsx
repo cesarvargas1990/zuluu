@@ -4,6 +4,7 @@ import { MarcoAcceso } from '@/componentes/layout/MarcoAcceso';
 import { Boton } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
 import { NOMBRE_ROL } from '@/permisos/etiquetas';
+import { grupoAparte } from '@/sesion/nombre';
 import { useSesion } from '@/sesion/useSesion';
 
 const SIN_GRUPO = 'Sin condominio asignado';
@@ -26,7 +27,7 @@ export function ElegirCondominio() {
   // condominio → copropiedades (cada una una sola vez, con todos sus roles)
   const porGrupo = new Map<string, Map<string, Copropiedad>>();
   for (const c of yo.condominios) {
-    const nombreGrupo = c.grupoNombre ?? SIN_GRUPO;
+    const nombreGrupo = grupoAparte(c) ?? SIN_GRUPO;
     const copropiedades = porGrupo.get(nombreGrupo) ?? new Map<string, Copropiedad>();
     const cop = copropiedades.get(c.condominioId) ?? {
       id: c.condominioId,
@@ -61,10 +62,12 @@ export function ElegirCondominio() {
       ) : (
         grupos.map(([nombreGrupo, copropiedades]) => (
           <div key={nombreGrupo} role="group" aria-label={nombreGrupo} className="mb-3">
-            <h2 className="h6 text-body-secondary text-uppercase small mb-2">
-              <i className="bi bi-diagram-3 me-1" aria-hidden="true" />
-              {nombreGrupo}
-            </h2>
+            {(nombreGrupo !== SIN_GRUPO || grupos.length > 1) && (
+              <h2 className="h6 text-body-secondary text-uppercase small mb-2">
+                <i className="bi bi-diagram-3 me-1" aria-hidden="true" />
+                {nombreGrupo}
+              </h2>
+            )}
             <div className="list-group">
               {[...copropiedades.values()]
                 .sort((a, b) => a.razonSocial.localeCompare(b.razonSocial, 'es'))
