@@ -20,6 +20,7 @@ const portalYo = (perfil: 'PROPIETARIO' | 'RESIDENTE', capacidades: string[]): Y
   copropiedad: { razonSocial: 'Majagua Demo', logoData: null, colorPrimario: null, membrete: null },
   unidades: [{ unidadId: 'u1', codigo: 'Villa 01', tipo: 'VILLA', perfil, capacidades: capacidades as never }],
   mediosPago: [{ nombre: 'Bancolombia', instrucciones: 'Cuenta demo 000' }],
+  enlacePago: null,
 });
 
 const cuenta: EstadoCuentaPortal = {
@@ -126,5 +127,30 @@ describe('Portal · rutas protegidas', () => {
     servidorFalso({ ...sesion() , 'GET /portal/yo': () => ({ status: 200, cuerpo: portalYo('PROPIETARIO', TODAS) }) });
     renderApp('/recaudos');
     expect(await screen.findByText('No tiene acceso a esta sección')).toBeInTheDocument();
+  });
+
+  it('Pagar en línea abre la pasarela configurada en una pestaña nueva; sin enlace avisa', async () => {
+    let enlace: string | null = 'https://pagos.ejemplo.test/convenio';
+    servidorFalso({
+      ...sesion(),
+      'GET /portal/yo': () => ({ status: 200, cuerpo: { ...portalYo('PROPIETARIO', TODAS), enlacePago: enlace } }),
+    });
+    renderApp('/portal/pagar');
+    const ir = await screen.findByRole('link', { name: /Ir a pagar/ });
+    expect(ir).toHaveAttribute('href', 'https://pagos.ejemplo.test/convenio');
+    expect(ir).toHaveAttribute('target', '_blank');
+    expect(ir).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    expect(screen.getByRole('link', { name: 'Pagar en línea' })).toBeInTheDocument();
+    enlace = null;
+  });
+
+  it('sin enlace configurado muestra que el pago en línea no está disponible', async () => {
+    servidorFalso({
+      ...sesion(),
+      'GET /portal/yo': () => ({ status: 200, cuerpo: portalYo('PROPIETARIO', TODAS) }),
+    });
+    renderApp('/portal/pagar');
+    expect(await screen.findByText('Pago en línea no disponible')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Ir a pagar/ })).not.toBeInTheDocument();
   });
 });

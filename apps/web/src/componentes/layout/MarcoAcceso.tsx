@@ -15,7 +15,7 @@ export function MarcoAcceso({ titulo, children }: { titulo: string; children: Re
           </Card.Body>
         </Card>
         <p className="text-center small mt-4 mb-0" style={{ color: 'rgba(255,255,255,.7)' }}>
-          ZULU ADMIN · Majagua Digital
+          ZULU ADMIN
         </p>
       </div>
     </div>

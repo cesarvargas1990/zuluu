@@ -33,6 +33,23 @@ export const comunicadoDto = z
 export const anularComunicadoDto = z
   .object({ motivo: z.string().trim().min(3, 'Escriba el motivo').max(500) })
   .strict();
+/** Enlace de pago en línea de la copropiedad (pasarela externa); vacío lo quita. Solo https. */
+export const enlacePagoDto = z
+  .object({
+    url: z
+      .string()
+      .trim()
+      .max(500)
+      .refine((v) => {
+        if (v === '') return true;
+        try {
+          return new URL(v).protocol === 'https:';
+        } catch {
+          return false;
+        }
+      }, 'Escriba una dirección https válida'),
+  })
+  .strict();
 export const mediosPagoDto = z
   .object({
     medios: z
