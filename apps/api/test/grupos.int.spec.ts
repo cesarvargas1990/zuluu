@@ -85,6 +85,17 @@ describe('Condominios (agrupadores)', () => {
       nombre: string;
     }[];
     expect(lista.find((x) => x.id === g.id)?.nombre).toBe(nuevo);
+    // El NIT es opcional, único y se puede quitar; sin enviarlo no cambia.
+    const nit = `9${String(Date.now()).slice(-8)}`;
+    expect((await api(sa.token).patch(`/admin/grupos/${g.id}`, { nombre: nuevo, nit })).status).toBe(200);
+    expect((await api(sa.token).patch(`/admin/grupos/${g.id}`, { nombre: nuevo })).status).toBe(200);
+    const conNit = (await api(sa.token).get('/admin/grupos')).body as { id: string; nit: string | null }[];
+    expect(conNit.find((x) => x.id === g.id)?.nit).toBe(nit);
+    const otro = (await api(sa.token).post('/admin/grupos', { nombre: `Etapa 2 ${e.sufijo}` })).body;
+    grupos.push(otro.id);
+    expect((await api(sa.token).patch(`/admin/grupos/${otro.id}`, { nombre: `Etapa 2 ${e.sufijo}`, nit })).status).toBe(409);
+    expect((await api(sa.token).patch(`/admin/grupos/${g.id}`, { nombre: nuevo, nit: '' })).status).toBe(200);
+    expect(((await api(sa.token).get('/admin/grupos')).body as { id: string; nit: string | null }[]).find((x) => x.id === g.id)?.nit).toBeNull();
     expect(
       (
         await api(sa.token).patch('/admin/grupos/99999999-9999-4999-8999-999999999999', {

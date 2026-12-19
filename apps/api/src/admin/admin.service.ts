@@ -128,35 +128,37 @@ export class AdminService {
     return grupos.map((g) => ({
       id: g.id,
       nombre: g.nombre,
+      nit: g.nit,
       copropiedades: por.get(g.id) ?? 0,
       creadoEn: g.createdAt,
     }));
   }
 
-  async crearGrupo(nombre: string) {
+  async crearGrupo(nombre: string, nit: string | null = null) {
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const g = await tx.grupoCondominio.create({ data: { nombre } });
+        const g = await tx.grupoCondominio.create({ data: { nombre, nit } });
         await this.auditoria.registrar(tx, {
           accion: 'grupo.creado',
           objetoTipo: 'condominio_grupo',
           objetoId: g.id,
           actorId: contexto.actual().usuarioId ?? null,
-          despues: { nombre },
+          despues: { nombre, nit },
         });
-        return { id: g.id, nombre: g.nombre, copropiedades: 0, creadoEn: g.createdAt };
+        return { id: g.id, nombre: g.nombre, nit: g.nit, copropiedades: 0, creadoEn: g.createdAt };
       });
     } catch (e) {
-      if (esDuplicado(e)) throw new ConflictException('Ya existe un condominio con ese nombre.');
+      if (esDuplicado(e)) throw new ConflictException('Ya existe un condominio con ese nombre o NIT.');
       throw e;
     }
   }
 
-  async renombrarGrupo(id: string, nombre: string) {
+  async renombrarGrupo(id: string, nombre: string, nit?: string | null) {
     const antes = await this.exigirGrupo(id);
+    const nuevoNit = nit === undefined ? antes.nit : nit?.trim() || null;
     try {
       await this.prisma.$transaction(async (tx) => {
-        await tx.grupoCondominio.update({ where: { id }, data: { nombre } });
+        await tx.grupoCondominio.update({ where: { id }, data: { nombre, nit: nuevoNit } });
         if (antes.nombre !== nombre)
           await this.auditoria.registrar(tx, {
             accion: 'grupo.renombrado',
@@ -166,15 +168,23 @@ export class AdminService {
             antes: { nombre: antes.nombre },
             despues: { nombre },
           });
+        if (antes.nit !== nuevoNit)
+          await this.auditoria.registrar(tx, {
+            accion: 'grupo.nit_actualizado',
+            objetoTipo: 'condominio_grupo',
+            objetoId: id,
+            actorId: contexto.actual().usuarioId ?? null,
+            antes: { nit: antes.nit },
+            despues: { nit: nuevoNit },
+          });
       });
     } catch (e) {
-      if (esDuplicado(e)) throw new ConflictException('Ya existe un condominio con ese nombre.');
+      if (esDuplicado(e)) throw new ConflictException('Ya existe un condominio con ese nombre o NIT.');
       throw e;
     }
-    return { id, nombre };
+    return { id, nombre, nit: nuevoNit };
   }
 
-  /** Asigna (o quita, con `null`) el condominio al que pertenece una copropiedad. */
   async asignarGrupo(condominioId: string, grupoId: string | null) {
     const grupo = grupoId ? await this.exigirGrupo(grupoId) : null;
     return this.prisma.withTenant(condominioId, async (tx) => {

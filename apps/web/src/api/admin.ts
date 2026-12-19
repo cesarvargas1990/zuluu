@@ -20,6 +20,7 @@ export interface CondominioAdmin {
 export interface GrupoAdmin {
   id: string;
   nombre: string;
+  nit: string | null;
   copropiedades: number;
   creadoEn: string;
 }
@@ -81,12 +82,12 @@ export const adminApi = {
       cuerpo: { activo, motivo },
     }),
   grupos: () => api<GrupoAdmin[]>('/admin/grupos'),
-  crearGrupo: (nombre: string) =>
-    api<GrupoAdmin>('/admin/grupos', { metodo: 'POST', cuerpo: { nombre } }),
-  renombrarGrupo: (id: string, nombre: string) =>
-    api<{ id: string; nombre: string }>(`/admin/grupos/${id}`, {
+  crearGrupo: (nombre: string, nit?: string) =>
+    api<GrupoAdmin>('/admin/grupos', { metodo: 'POST', cuerpo: { nombre, nit: nit || undefined } }),
+  renombrarGrupo: (id: string, nombre: string, nit?: string) =>
+    api<{ id: string; nombre: string; nit: string | null }>(`/admin/grupos/${id}`, {
       metodo: 'PATCH',
-      cuerpo: { nombre },
+      cuerpo: { nombre, nit },
     }),
   asignarGrupo: (condominioId: string, grupoId: string | null) =>
     api<{ id: string; grupoId: string | null; grupoNombre: string | null }>(
