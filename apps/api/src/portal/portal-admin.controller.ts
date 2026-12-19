@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import type { z } from 'zod';
 import { RequiereCondominio, RequierePermiso } from '../autorizacion/decoradores';
 import { ZodPipe } from '../common/zod.pipe';
@@ -19,6 +19,11 @@ export class PortalAdminController {
 
   @Get('accesos') @RequierePermiso('01', 'leer')
   accesos() { return this.servicio.listarAccesos(); }
+
+  @Get('visitantes') @RequierePermiso('01', 'leer')
+  visitantes(@Query('unidadId') unidadId?: string, @Query('desde') desde?: string, @Query('hasta') hasta?: string) {
+    return this.servicio.listarVisitantes({ unidadId, desde, hasta });
+  }
 
   @Post('accesos') @RequierePermiso('01', 'crear')
   crear(@Body(new ZodPipe(crearAccesoDto)) b: z.infer<typeof crearAccesoDto>) { return this.servicio.crearAcceso(b); }

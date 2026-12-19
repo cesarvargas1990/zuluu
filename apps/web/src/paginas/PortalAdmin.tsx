@@ -31,8 +31,9 @@ export function PortalAdmin() {
         titulo="Portal de propietarios"
         descripcion="Dé acceso a propietarios, arrendatarios y residentes, publique comunicados y configure los medios de pago que verán."
       />
-      <Tabs defaultActiveKey="accesos" className="mb-4">
+      <Tabs defaultActiveKey="accesos" mountOnEnter className="mb-4">
         <Tab eventKey="accesos" title="Accesos"><Accesos puedeCrear={puedeCrear} /></Tab>
+        <Tab eventKey="visitantes" title="Visitantes"><Visitantes /></Tab>
         <Tab eventKey="comunicados" title="Comunicados"><Comunicados puedeCrear={puedeCrear} /></Tab>
         <Tab eventKey="medios" title="Medios de pago"><Medios puedeCrear={puedeCrear} /></Tab>
       </Tabs>
@@ -169,6 +170,46 @@ function FormAcceso({ unidades, onCerrar, onListo }: { unidades: Awaited<ReturnT
         </Row>
         <div className="d-flex gap-2 mt-4"><Boton type="submit" cargando={crear.isPending}>Otorgar acceso</Boton><Boton variante="secundario" type="button" onClick={onCerrar}>Cancelar</Boton></div>
       </Form>
+    </Tarjeta>
+  );
+}
+
+/** Visitantes que registraron los propietarios: quién, para qué unidad y cuándo (solo lectura). */
+function Visitantes() {
+  const [unidadId, setUnidadId] = useState('');
+  const [desde, setDesde] = useState('');
+  const [hasta, setHasta] = useState('');
+  const unidades = useQuery({ queryKey: ['portal-admin', 'unidades'], queryFn: () => propietariosApi.listarUnidades('', 'activas') });
+  const lista = useQuery({ queryKey: ['portal-admin', 'visitantes', unidadId, desde, hasta], queryFn: () => portalAdminApi.visitantes({ unidadId, desde, hasta }) });
+  return (
+    <Tarjeta>
+      <h2 className="h5 mb-3">Visitantes registrados</h2>
+      <Row className="g-3 mb-3">
+        <Col md={4}><Form.Group controlId="vis-unidad"><Form.Label>Unidad</Form.Label>
+          <Combo value={unidadId} onChange={(e) => setUnidadId(e.target.value)}>
+            <option value="">Todas</option>
+            {[...(unidades.data ?? [])].sort((a, b) => compararUnidades(a.codigo, b.codigo)).map((u) => <option key={u.id} value={u.id}>{u.codigo}</option>)}
+          </Combo></Form.Group></Col>
+        <Col md={4}><Campo etiqueta="Visita desde" type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></Col>
+        <Col md={4}><Campo etiqueta="Visita hasta" type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} /></Col>
+      </Row>
+      {lista.isError && <Alerta tono="error">No se pudo cargar la lista de visitantes.</Alerta>}
+      {lista.data && !lista.data.length ? <EstadoVacio icono="bi-person-badge" titulo="Sin visitantes">No hay visitantes registrados con esos filtros.</EstadoVacio> : (
+        <Table responsive hover className="align-middle mb-0">
+          <caption className="visually-hidden">Visitantes registrados por los propietarios</caption>
+          <thead><tr><th>Visita</th><th>Unidad</th><th>Visitante</th><th>Placa</th><th>Registrado por</th><th>Estado</th></tr></thead>
+          <tbody>{lista.data?.map((v) => (
+            <tr key={v.id}>
+              <td className="text-nowrap">{fecha(v.fechaVisita)}</td>
+              <td>{v.unidad}</td>
+              <td><span className="d-block fw-semibold">{v.nombre}</span><span className="small text-body-secondary">{[v.documento, v.motivo].filter(Boolean).join(' · ')}</span></td>
+              <td>{v.placa ?? '—'}</td>
+              <td><span className="d-block">{v.registradoPor}</span><span className="small text-body-secondary">{v.registradoPorEmail} · el {hora(v.registradoEn)}</span></td>
+              <td><Etiqueta tono={v.estado === 'AUTORIZADA' ? 'ok' : 'aviso'}>{v.estado === 'AUTORIZADA' ? 'Autorizada' : 'Cancelada'}</Etiqueta></td>
+            </tr>
+          ))}</tbody>
+        </Table>
+      )}
     </Tarjeta>
   );
 }

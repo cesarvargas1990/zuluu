@@ -57,6 +57,45 @@ export class PortalAdminService {
     });
   }
 
+  /** Visitantes autorizados por los propietarios, con quién los registró (solo lectura para la Administración). */
+  async listarVisitantes(f: { unidadId?: string; desde?: string; hasta?: string }) {
+    const { condominioId } = ctx();
+    const fecha = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00.000Z`) : undefined);
+    const desde = fecha(f.desde);
+    const hasta = fecha(f.hasta);
+    if ((f.desde && !desde) || (f.hasta && !hasta)) throw new BadRequestException('Fecha no válida.');
+    const filas = await this.prisma.withTenant(condominioId, (tx) =>
+      tx.portalVisitante.findMany({
+        where: {
+          condominioId,
+          ...(f.unidadId ? { unidadId: f.unidadId } : {}),
+          ...(desde || hasta ? { fechaVisita: { ...(desde ? { gte: desde } : {}), ...(hasta ? { lte: hasta } : {}) } } : {}),
+        },
+        include: { unidad: { select: { codigo: true } } },
+        orderBy: [{ fechaVisita: 'desc' }, { createdAt: 'desc' }],
+        take: 500,
+      }),
+    );
+    const usuarios = await this.prisma.usuario.findMany({
+      where: { id: { in: [...new Set(filas.map((v) => v.solicitanteId))] } },
+      select: { id: true, nombre: true, email: true },
+    });
+    const porId = new Map(usuarios.map((u) => [u.id, u]));
+    return filas.map((v) => ({
+      id: v.id,
+      unidad: v.unidad.codigo,
+      nombre: v.nombre,
+      documento: v.documento,
+      placa: v.placa,
+      fechaVisita: v.fechaVisita.toISOString().slice(0, 10),
+      motivo: v.motivo,
+      estado: v.estado,
+      registradoPor: porId.get(v.solicitanteId)?.nombre ?? '',
+      registradoPorEmail: porId.get(v.solicitanteId)?.email ?? '',
+      registradoEn: v.createdAt,
+    }));
+  }
+
   async crearAcceso(d: CrearAccesoDto) {
     const { condominioId, usuarioId: actor } = ctx();
     const email = d.email.trim().toLowerCase();

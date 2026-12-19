@@ -117,6 +117,11 @@ export interface VisitantePortal {
   motivo: string | null;
   estado: 'AUTORIZADA' | 'CANCELADA';
 }
+export interface VisitanteAdmin extends VisitantePortal {
+  registradoPor: string;
+  registradoPorEmail: string;
+  registradoEn: string;
+}
 export interface ComunicadoPortal {
   id: string;
   tipo: 'CIRCULAR' | 'COMUNICADO' | 'CONVOCATORIA';
@@ -193,6 +198,10 @@ export const portalAdminApi = {
     api<{ id: string; correoEnviado: boolean }>('/portal-admin/accesos', { metodo: 'POST', cuerpo: d }),
   cambiarAcceso: (id: string, activo: boolean) =>
     api(`/portal-admin/accesos/${id}`, { metodo: 'PATCH', cuerpo: { activo } }),
+  visitantes: (f: { unidadId?: string; desde?: string; hasta?: string }) => {
+    const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString();
+    return api<VisitanteAdmin[]>(`/portal-admin/visitantes${q ? `?${q}` : ''}`);
+  },
   comunicados: () => api<ComunicadoAdmin[]>('/portal-admin/comunicados'),
   publicar: (d: { tipo: string; titulo: string; cuerpo: string }) =>
     api('/portal-admin/comunicados', { metodo: 'POST', cuerpo: d }),
