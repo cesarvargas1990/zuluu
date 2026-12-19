@@ -7,8 +7,10 @@ const decodificar = (u: URL, clave: string) => Buffer.from(u.searchParams.get(cl
 describe('urlPagoAval', () => {
   it('separa la unidad en villa y bloque y lo que no cabe no se envía', () => {
     expect(referenciasDeUnidad('101-1')).toEqual({ villa: '101', bloque: '1' });
-    expect(referenciasDeUnidad('Villa 01')).toEqual({});
+    expect(referenciasDeUnidad('101-10')).toEqual({ villa: '101', bloque: '10' });
+    expect(referenciasDeUnidad('villa 01')).toEqual({ villa: '01' });
     expect(referenciasDeUnidad('12-345')).toEqual({ villa: '12' });
+    expect(referenciasDeUnidad('Casa club')).toEqual({});
   });
 
   it('agrega refs y valor sin perder idConv ni origen', () => {

@@ -25,9 +25,12 @@ export const esAval = (url: string) => {
   }
 };
 
-/** «101-1» → villa 101, bloque 1. Lo que no cabe en el campo de Aval se omite. */
+/**
+ * Toma los números del código: «101-1» → villa 101, bloque 1; «villa 01» → villa 01.
+ * Lo que no cabe en el campo de Aval se omite.
+ */
 export function referenciasDeUnidad(codigo: string): { villa?: string; bloque?: string } {
-  const [a, b] = codigo.split('-').map((x) => x.trim());
+  const [a, b] = codigo.match(/\d+/g) ?? [];
   return {
     ...(a && a.length <= MAX_VILLA ? { villa: a } : {}),
     ...(b && b.length <= MAX_BLOQUE ? { bloque: b } : {}),
