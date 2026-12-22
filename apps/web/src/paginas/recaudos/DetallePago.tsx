@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Button from 'react-bootstrap/Button';
 import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal';
@@ -235,6 +235,7 @@ function General({
         </dl>
       </div>
       <div className="col-lg-6 d-flex flex-column gap-3">
+        <Comprobantes p={p} />
         {p.posibleDuplicado && p.estado !== 'ANULADO' && (
           <Alerta tono="aviso">
             Se registró con un pago similar ya existente. Confirme que no esté repetido antes de
@@ -717,6 +718,88 @@ function EditorImputacion({
         Verificar y aplicar
       </Boton>
     </>
+  );
+}
+
+/** Comprobantes que subió el cliente, visibles junto a los datos para poder verificar el pago sin cambiar de pestaña. */
+function Comprobantes({ p }: { p: RecaudoDetalle }) {
+  return (
+    <section aria-labelledby="comprobantes-titulo">
+      <h2 className="h6" id="comprobantes-titulo">
+        Comprobante adjunto
+      </h2>
+      {p.soportes.length === 0 ? (
+        <p className="small text-body-secondary mb-0">Este pago no tiene comprobante adjunto.</p>
+      ) : (
+        p.soportes.map((s, i) => <VistaComprobante key={s.id} pagoId={p.id} soporte={s} abierto={i === 0} />)
+      )}
+    </section>
+  );
+}
+
+function VistaComprobante({
+  pagoId,
+  soporte,
+  abierto: abiertoInicial,
+}: {
+  pagoId: string;
+  soporte: RecaudoDetalle['soportes'][number];
+  abierto: boolean;
+}) {
+  const [abierto, setAbierto] = useState(abiertoInicial);
+  const archivo = useQuery({
+    queryKey: ['recaudo-soporte', pagoId, soporte.id],
+    queryFn: async () => {
+      const s = await recaudosApi.obtenerSoporte(pagoId, soporte.id);
+      return { ...s, bytes: bytesDeBase64(s.contenido) };
+    },
+    enabled: abierto,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!archivo.data) return;
+    const u = URL.createObjectURL(new Blob([archivo.data.bytes], { type: archivo.data.mimeType }));
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [archivo.data]);
+  const esImagen = archivo.data?.mimeType.startsWith('image/');
+  return (
+    <div className="border rounded p-2 mb-2">
+      <div className="d-flex justify-content-between align-items-center gap-2">
+        <span className="min-w-0 text-break small">
+          <i className="bi bi-file-earmark-text me-1 text-primary" aria-hidden="true" />
+          {soporte.nombre}
+        </span>
+        <span className="d-flex gap-2 flex-shrink-0">
+          <Button
+            size="sm"
+            variant="outline-primary"
+            aria-expanded={abierto}
+            aria-label={`${abierto ? 'Ocultar' : 'Ver'} ${soporte.nombre}`}
+            onClick={() => setAbierto(!abierto)}
+          >
+            {abierto ? 'Ocultar' : 'Ver'}
+          </Button>
+          {url && (
+            <a className="btn btn-sm btn-outline-secondary" href={url} target="_blank" rel="noreferrer">
+              Abrir en otra pestaña
+            </a>
+          )}
+        </span>
+      </div>
+      {abierto && archivo.isPending && <p role="status" className="small mb-0 mt-2">Cargando comprobante…</p>}
+      {abierto && archivo.isError && (
+        <Alerta tono="error" className="mt-2 mb-0">{mensajeDe(archivo.error)}</Alerta>
+      )}
+      {abierto && url &&
+        (esImagen ? (
+          <img src={url} alt={`Comprobante ${soporte.nombre}`} className="img-fluid mt-2 rounded" style={{ maxHeight: 420 }} />
+        ) : (
+          <iframe src={url} title={`Comprobante ${soporte.nombre}`} className="w-100 mt-2 border rounded" style={{ height: 420 }} />
+        ))}
+    </div>
   );
 }
 
