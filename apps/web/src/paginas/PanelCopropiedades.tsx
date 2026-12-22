@@ -3,7 +3,7 @@ import Card from 'react-bootstrap/Card';
 import Col from 'react-bootstrap/Col';
 import Row from 'react-bootstrap/Row';
 import Table from 'react-bootstrap/Table';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { multicondominioApi, type Indicadores } from '@/api/multicondominio';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { KpiCard } from '@/componentes/dashboard/KpiCard';
@@ -26,6 +26,7 @@ const celda = (v: number | null | undefined) => (v === null || v === undefined ?
 export function PanelCopropiedades() {
   useTitulo('Panel de copropiedades');
   const { condominioActivo, elegirCondominio } = useSesion();
+  const navegar = useNavigate();
   const consulta = useQuery({ queryKey: ['multicondominio', 'panel'], queryFn: multicondominioApi.panel });
 
   /** Copropiedad que abre la tarjeta: la actual si tiene datos; si no, la primera que los tenga. */
@@ -139,7 +140,13 @@ export function PanelCopropiedades() {
                     ))}
                     <td className="pe-4 text-end">
                       {f.estado === 'ACTIVO' && (
-                        <Boton variante="secundario" onClick={() => elegirCondominio(f.condominioId)}>
+                        <Boton
+                          variante="secundario"
+                          onClick={() => {
+                            elegirCondominio(f.condominioId);
+                            void navegar('/');
+                          }}
+                        >
                           Trabajar aquí
                         </Boton>
                       )}
