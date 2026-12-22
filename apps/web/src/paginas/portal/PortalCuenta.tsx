@@ -15,6 +15,7 @@ import { Alerta, Boton, Campo, Etiqueta, Tarjeta } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
 import { dinero, fecha, hoy, nombreMes } from '@/paginas/recaudos/formato';
 import { SelectorUnidad, SinAcceso } from './comun';
+import { urlPagoAval } from './pagoAval';
 import { useUnidadPortal } from './usePortal';
 import { CONCEPTO, ESTADO_PAGO, MEDIO } from './etiquetas';
 
@@ -51,6 +52,18 @@ export function PortalCuenta() {
         descripcion="Obligaciones, pagos y saldos de su unidad, al día de hoy."
         acciones={
           <>
+            {yo.data?.enlacePago && (
+              <a
+                className="btn btn-primary"
+                href={urlPagoAval(yo.data.enlacePago, unidades.find((u) => u.unidadId === unidadId)?.codigo, cuenta.data?.totales.vencido)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <i className="bi bi-credit-card me-2" aria-hidden="true" />
+                Pagar en línea
+                <span className="visually-hidden"> (se abre en una pestaña nueva)</span>
+              </a>
+            )}
             <Boton variante="secundario" onClick={() => window.print()}>
               <i className="bi bi-printer me-2" aria-hidden="true" />
               Imprimir
@@ -59,6 +72,11 @@ export function PortalCuenta() {
         }
       />
       <SelectorUnidad unidades={unidades} valor={unidadId} alCambiar={setUnidadId} />
+      {yo.data?.enlacePago && (
+        <p className="small text-body-secondary">
+          «Pagar en línea» abre la pasarela con su unidad{Number(cuenta.data?.totales.vencido) > 0 ? ` y el valor vencido (${dinero(cuenta.data!.totales.vencido)})` : ''} ya escritos. Al terminar, suba el comprobante en el mes que pagó.
+        </p>
+      )}
       {reportando && (
         <FormPago
           key={`${unidadId}-${reportando}`}

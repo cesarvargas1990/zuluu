@@ -57,7 +57,12 @@ export function PortalInicio() {
             </ul>
           </section>
           <Row className="g-3 mb-4">
-            {ACCESOS.filter((a) => yo.data.unidades.some((u) => u.capacidades.includes(a.capacidad))).map((a) => (
+            {[
+              ...(yo.data.enlacePago && yo.data.unidades.some((u) => u.capacidades.includes('estado_cuenta'))
+                ? [{ ruta: '/portal/pagar', texto: 'Pagar en línea', icono: 'bi-credit-card', capacidad: 'estado_cuenta' } as const]
+                : []),
+              ...ACCESOS,
+            ].filter((a) => yo.data.unidades.some((u) => u.capacidades.includes(a.capacidad))).map((a) => (
               <Col key={a.ruta} sm={6} lg={4}>
                 <Link to={a.ruta} className="text-decoration-none">
                   <Card className="h-100 kpi">
