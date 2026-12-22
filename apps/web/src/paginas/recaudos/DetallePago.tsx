@@ -6,6 +6,8 @@ import Modal from 'react-bootstrap/Modal';
 import Nav from 'react-bootstrap/Nav';
 import Table from 'react-bootstrap/Table';
 import { Combo } from '@/componentes/Combo';
+import { blobDeBase64 } from '@/componentes/archivo';
+import { BotonVer } from '@/componentes/VisorArchivo';
 import { carteraApi, type Obligacion } from '@/api/cartera';
 import type { UnidadPrivada } from '@/api/propietarios';
 import { recaudosApi, type ConceptoImputacion, type RecaudoDetalle } from '@/api/recaudos';
@@ -862,6 +864,14 @@ function Historial({
                   {s.sha256.slice(0, 12)}…
                 </small>
               </span>
+              <span className="d-flex gap-2 flex-shrink-0">
+              <BotonVer
+                nombre={s.nombre}
+                cargar={async () => {
+                  const a = await recaudosApi.obtenerSoporte(p.id, s.id);
+                  return blobDeBase64(a.contenido, a.mimeType);
+                }}
+              />
               <Button
                 size="sm"
                 variant="outline-secondary"
@@ -870,6 +880,7 @@ function Historial({
               >
                 Descargar
               </Button>
+              </span>
             </li>
           ))}
         </ul>

@@ -14,6 +14,7 @@ import Tabs from 'react-bootstrap/Tabs';
 import { Link, useParams } from 'react-router';
 import { Combo } from '@/componentes/Combo';
 import { documentosApi } from '@/api/documentos';
+import { BotonVer } from '@/componentes/VisorArchivo';
 import { juridicoApi, type DetalleJuridico, type ObligacionJuridica } from '@/api/juridico';
 import { EstadoVacio } from '@/componentes/dashboard/EstadoVacio';
 import { PageHeader } from '@/componentes/dashboard/PageHeader';
@@ -207,7 +208,7 @@ function Documentos({ digitalId, puedeCrear, onError }: { digitalId: string; pue
         <Table responsive className="align-middle"><thead><tr><th>Documento</th><th>Categoría</th><th>Versiones</th></tr></thead><tbody>
           {q.data?.documentos.map((doc) => (
             <tr key={doc.id}><td>{doc.nombre}{doc.radicado && <div className="small text-body-secondary">Radicado {doc.radicado}</div>}</td><td>{doc.categoria}</td>
-              <td>{doc.versiones.map((v) => <div key={v.id}>v{v.numero} · {v.nombreArchivo} <Button size="sm" variant="link" onClick={() => void descargar(doc.id, v.id, v.nombreArchivo)}>Descargar</Button></div>)}</td></tr>
+              <td>{doc.versiones.map((v) => <div key={v.id}>v{v.numero} · {v.nombreArchivo} <BotonVer nombre={v.nombreArchivo} cargar={() => documentosApi.descargar(digitalId, doc.id, v.id)} className="me-1" /><Button size="sm" variant="link" onClick={() => void descargar(doc.id, v.id, v.nombreArchivo)}>Descargar</Button></div>)}</td></tr>
           ))}
         </tbody></Table>
       )}
