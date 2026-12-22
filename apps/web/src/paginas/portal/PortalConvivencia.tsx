@@ -15,7 +15,7 @@ import { useTitulo } from '@/componentes/useTitulo';
 import { dinero, fecha, hoy } from '@/paginas/recaudos/formato';
 import { SelectorUnidad, SinAcceso } from './comun';
 import { useUnidadPortal } from './usePortal';
-import { ESTADO_RESERVA, hora, TIPO_COMUNICADO } from './etiquetas';
+import { ESTADO_RESERVA, ESTADO_VISITANTE, hora, TIPO_COMUNICADO, TONO_VISITANTE } from './etiquetas';
 
 // ───────────── Reservas ─────────────
 export function PortalReservas() {
@@ -139,7 +139,7 @@ export function PortalVisitantes() {
   const lista = useQuery({ queryKey: ['portal', 'visitantes'], queryFn: portalApi.visitantes });
   const [error, setError] = useState<ErrorApi | null>(null);
   const [ok, setOk] = useState(false);
-  const autorizar = useMutation({ mutationFn: portalApi.autorizarVisitante });
+  const solicitar = useMutation({ mutationFn: portalApi.solicitarVisitante });
   const cancelar = useMutation({ mutationFn: portalApi.cancelarVisitante });
   if (yo.isPending) return <p role="status">Cargando…</p>;
   if (unidades.length === 0) return <SinAcceso />;
@@ -152,19 +152,19 @@ export function PortalVisitantes() {
     const f = new FormData(form);
     const campo = (n: string) => String(f.get(n) ?? '').trim() || undefined;
     try {
-      await autorizar.mutateAsync({ unidadId, nombre: String(f.get('nombre') ?? ''), documento: campo('documento'), placa: campo('placa'), fechaVisita: String(f.get('fechaVisita') ?? ''), motivo: campo('motivo') });
+      await solicitar.mutateAsync({ unidadId, nombre: String(f.get('nombre') ?? ''), documento: campo('documento'), placa: campo('placa'), fechaVisita: String(f.get('fechaVisita') ?? ''), motivo: campo('motivo') });
       form.reset();
       setOk(true);
       void qc.invalidateQueries({ queryKey: ['portal', 'visitantes'] });
     } catch (err) {
-      setError(err instanceof ErrorApi ? err : new ErrorApi(0, 'No se pudo autorizar al visitante.'));
+      setError(err instanceof ErrorApi ? err : new ErrorApi(0, 'No se pudo enviar la solicitud.'));
     }
   }
   return (
     <>
-      <PageHeader titulo="Autorización de visitantes" descripcion="Avise quién lo visitará para agilizar su ingreso." />
+      <PageHeader titulo="Solicitud de visitantes" descripcion="Pida autorización para quien lo visitará. La Administración la aprueba o la rechaza antes de su ingreso." />
       <Tarjeta className="mb-4">
-        {ok && <Alerta tono="ok" className="mb-3">Visitante autorizado.</Alerta>}
+        {ok && <Alerta tono="ok" className="mb-3">Solicitud enviada. La Administración la revisará y verá aquí su decisión.</Alerta>}
         {error && !error.errores && <Alerta tono="error" className="mb-3">{error.message}</Alerta>}
         <SelectorUnidad unidades={unidades} valor={unidadId} alCambiar={setUnidadId} />
         <Form onSubmit={enviar} noValidate>
@@ -175,23 +175,23 @@ export function PortalVisitantes() {
             <Col md={2}><Campo etiqueta="Fecha" name="fechaVisita" type="date" min={hoy()} defaultValue={hoy()} required error={error?.deCampo('fechaVisita')} /></Col>
             <Col xs={12}><Campo etiqueta="Motivo (opcional)" name="motivo" /></Col>
           </Row>
-          <div className="mt-3"><Boton type="submit" cargando={autorizar.isPending}>Autorizar visitante</Boton></div>
+          <div className="mt-3"><Boton type="submit" cargando={solicitar.isPending}>Solicitar autorización</Boton></div>
         </Form>
       </Tarjeta>
       <Card>
         {(lista.data ?? []).length === 0 ? (
-          <EstadoVacio icono="bi-person-badge" titulo="Sin visitantes autorizados">Las autorizaciones que cree aparecerán aquí.</EstadoVacio>
+          <EstadoVacio icono="bi-person-badge" titulo="Sin solicitudes">Las solicitudes que envíe aparecerán aquí con su estado.</EstadoVacio>
         ) : (
           <Table responsive className="align-middle mb-0">
-            <caption className="visually-hidden">Visitantes autorizados</caption>
+            <caption className="visually-hidden">Solicitudes de visitantes</caption>
             <thead className="table-light"><tr><th scope="col" className="ps-4">Visitante</th><th scope="col">Unidad</th><th scope="col">Fecha</th><th scope="col">Placa</th><th scope="col">Estado</th><th scope="col" className="pe-4"><span className="visually-hidden">Acciones</span></th></tr></thead>
             <tbody>
               {lista.data!.map((v) => (
                 <tr key={v.id}>
                   <td className="ps-4">{v.nombre}{v.documento && <span className="d-block small text-body-secondary">{v.documento}</span>}</td>
                   <td>{v.unidad}</td><td>{fecha(v.fechaVisita)}</td><td>{v.placa ?? '—'}</td>
-                  <td><Etiqueta tono={v.estado === 'AUTORIZADA' ? 'ok' : 'info'}>{v.estado === 'AUTORIZADA' ? 'Autorizada' : 'Cancelada'}</Etiqueta></td>
-                  <td className="pe-4 text-end">{v.estado === 'AUTORIZADA' && <Boton variante="secundario" aria-label={`Cancelar la visita de ${v.nombre}`} onClick={() => cancelar.mutate(v.id, { onSuccess: () => void qc.invalidateQueries({ queryKey: ['portal', 'visitantes'] }) })}>Cancelar</Boton>}</td>
+                  <td><Etiqueta tono={TONO_VISITANTE[v.estado] ?? 'info'}>{ESTADO_VISITANTE[v.estado] ?? v.estado}</Etiqueta>{v.estado === 'RECHAZADA' && v.motivoDecision && <span className="d-block small text-body-secondary mt-1">{v.motivoDecision}</span>}</td>
+                  <td className="pe-4 text-end">{(v.estado === 'SOLICITADA' || v.estado === 'AUTORIZADA') && <Boton variante="secundario" aria-label={`Cancelar la visita de ${v.nombre}`} onClick={() => cancelar.mutate(v.id, { onSuccess: () => void qc.invalidateQueries({ queryKey: ['portal', 'visitantes'] }) })}>Cancelar</Boton>}</td>
                 </tr>
               ))}
             </tbody>

@@ -3057,20 +3057,23 @@ model PortalComunicado {
   @@map("portal_comunicado")
 }
 
-/// Autorización de ingreso de un visitante a una unidad.
+/// Solicitud de ingreso de un visitante: la Administración la autoriza o la rechaza (SOLICITADA → AUTORIZADA | RECHAZADA | CANCELADA).
 model PortalVisitante {
-  id            String    @id @default(uuid()) @db.Uuid
-  condominioId  String    @map("condominio_id") @db.Uuid
-  unidadId      String    @map("unidad_id") @db.Uuid
-  solicitanteId String    @map("solicitante_id") @db.Uuid
-  nombre        String    @db.VarChar(180)
-  documento     String?   @db.VarChar(40)
-  placa         String?   @db.VarChar(12)
-  fechaVisita   DateTime  @map("fecha_visita") @db.Date
-  motivo        String?   @db.VarChar(300)
-  estado        String    @default("AUTORIZADA") @db.VarChar(20)
-  canceladoEn   DateTime? @map("cancelado_en") @db.Timestamptz(3)
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  id             String    @id @default(uuid()) @db.Uuid
+  condominioId   String    @map("condominio_id") @db.Uuid
+  unidadId       String    @map("unidad_id") @db.Uuid
+  solicitanteId  String    @map("solicitante_id") @db.Uuid
+  nombre         String    @db.VarChar(180)
+  documento      String?   @db.VarChar(40)
+  placa          String?   @db.VarChar(12)
+  fechaVisita    DateTime  @map("fecha_visita") @db.Date
+  motivo         String?   @db.VarChar(300)
+  estado         String    @default("SOLICITADA") @db.VarChar(20)
+  canceladoEn    DateTime? @map("cancelado_en") @db.Timestamptz(3)
+  resueltoPor    String?   @map("resuelto_por") @db.Uuid
+  resueltoEn     DateTime? @map("resuelto_en") @db.Timestamptz(3)
+  motivoDecision String?   @map("motivo_decision") @db.VarChar(300)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   condominio Condominio    @relation(fields: [condominioId], references: [id])
   unidad     UnidadPrivada @relation(fields: [condominioId, unidadId], references: [condominioId, id])
@@ -3532,16 +3535,16 @@ model SolicitudTitular {
 
 /// Versiones de la política y del texto de autorización de cada copropiedad. Solo se agregan.
 model TextoDatos {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  condominioId String   @map("condominio_id") @db.Uuid
-  version      String   @db.VarChar(40)
-  politica     String   @db.Text
-  autorizacion String   @db.Text
-  aprobadoPor  String?  @map("aprobado_por") @db.VarChar(180)
-  creadoPor    String   @map("creado_por") @db.Uuid
-  creadoEn     DateTime @default(now()) @map("creado_en") @db.Timestamptz(3)
-  politicaFinal     String? @map("politica_final") @db.Text
-  autorizacionFinal String? @map("autorizacion_final") @db.Text
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  condominioId      String   @map("condominio_id") @db.Uuid
+  version           String   @db.VarChar(40)
+  politica          String   @db.Text
+  autorizacion      String   @db.Text
+  aprobadoPor       String?  @map("aprobado_por") @db.VarChar(180)
+  creadoPor         String   @map("creado_por") @db.Uuid
+  creadoEn          DateTime @default(now()) @map("creado_en") @db.Timestamptz(3)
+  politicaFinal     String?  @map("politica_final") @db.Text
+  autorizacionFinal String?  @map("autorizacion_final") @db.Text
 
   @@unique([condominioId, version], map: "texto_datos_condominio_version_key")
   @@map("texto_datos")

@@ -19,7 +19,8 @@ import { Alerta, Boton, Campo, Etiqueta, Tarjeta } from '@/componentes/ui';
 import { useTitulo } from '@/componentes/useTitulo';
 import { fecha } from '@/paginas/recaudos/formato';
 import { useSesion } from '@/sesion/useSesion';
-import { TIPO_COMUNICADO, hora } from './portal/etiquetas';
+import { DialogoConfirmacion } from '@/componentes/Dialogo';
+import { ESTADO_VISITANTE, TIPO_COMUNICADO, TONO_VISITANTE, hora } from './portal/etiquetas';
 
 export function PortalAdmin() {
   useTitulo('Portal de propietarios');
@@ -33,7 +34,7 @@ export function PortalAdmin() {
       />
       <Tabs defaultActiveKey="accesos" mountOnEnter className="mb-4">
         <Tab eventKey="accesos" title="Accesos"><Accesos puedeCrear={puedeCrear} /></Tab>
-        <Tab eventKey="visitantes" title="Visitantes"><Visitantes /></Tab>
+        <Tab eventKey="visitantes" title="Visitantes"><Visitantes puedeResolver={puedeCrear} /></Tab>
         <Tab eventKey="comunicados" title="Comunicados"><Comunicados puedeCrear={puedeCrear} /></Tab>
         <Tab eventKey="medios" title="Medios de pago"><Medios puedeCrear={puedeCrear} /></Tab>
       </Tabs>
@@ -174,30 +175,51 @@ function FormAcceso({ unidades, onCerrar, onListo }: { unidades: Awaited<ReturnT
   );
 }
 
-/** Visitantes que registraron los propietarios: quién, para qué unidad y cuándo (solo lectura). */
-function Visitantes() {
+/** Solicitudes de visitantes de los propietarios: la Administración las autoriza o las rechaza. */
+function Visitantes({ puedeResolver }: { puedeResolver: boolean }) {
+  const qc = useQueryClient();
   const [unidadId, setUnidadId] = useState('');
+  const [estado, setEstado] = useState('');
   const [desde, setDesde] = useState('');
   const [hasta, setHasta] = useState('');
+  const [rechazando, setRechazando] = useState<{ id: string; nombre: string } | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const unidades = useQuery({ queryKey: ['portal-admin', 'unidades'], queryFn: () => propietariosApi.listarUnidades('', 'activas') });
-  const lista = useQuery({ queryKey: ['portal-admin', 'visitantes', unidadId, desde, hasta], queryFn: () => portalAdminApi.visitantes({ unidadId, desde, hasta }) });
+  const lista = useQuery({ queryKey: ['portal-admin', 'visitantes', unidadId, estado, desde, hasta], queryFn: () => portalAdminApi.visitantes({ unidadId, estado, desde, hasta }) });
+  const resolver = useMutation({
+    mutationFn: (d: { id: string; decision: 'AUTORIZAR' | 'RECHAZAR'; motivo?: string }) => portalAdminApi.resolverVisitante(d.id, { decision: d.decision, motivo: d.motivo }),
+    onSuccess: () => { setError(null); void qc.invalidateQueries({ queryKey: ['portal-admin', 'visitantes'] }); },
+    onError: (e) => setError(e instanceof ErrorApi ? e.message : 'No se pudo registrar la decisión.'),
+  });
+  const pendientes = (lista.data ?? []).filter((v) => v.estado === 'SOLICITADA').length;
   return (
     <Tarjeta>
-      <h2 className="h5 mb-3">Visitantes registrados</h2>
+      <h2 className="h5 mb-1">Solicitudes de visitantes</h2>
+      <p className="text-body-secondary mb-3">
+        Los propietarios piden autorización para sus visitantes; nadie ingresa sin que la Administración la apruebe.
+        {pendientes > 0 && <strong className="ms-1">{pendientes} pendiente{pendientes === 1 ? '' : 's'} de decisión.</strong>}
+      </p>
       <Row className="g-3 mb-3">
-        <Col md={4}><Form.Group controlId="vis-unidad"><Form.Label>Unidad</Form.Label>
+        <Col md={3}><Form.Group controlId="vis-unidad"><Form.Label>Unidad</Form.Label>
           <Combo value={unidadId} onChange={(e) => setUnidadId(e.target.value)}>
             <option value="">Todas</option>
             {[...(unidades.data ?? [])].sort((a, b) => compararUnidades(a.codigo, b.codigo)).map((u) => <option key={u.id} value={u.id}>{u.codigo}</option>)}
           </Combo></Form.Group></Col>
-        <Col md={4}><Campo etiqueta="Visita desde" type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></Col>
-        <Col md={4}><Campo etiqueta="Visita hasta" type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} /></Col>
+        <Col md={3}><Form.Group controlId="vis-estado"><Form.Label>Estado</Form.Label>
+          <Combo value={estado} onChange={(e) => setEstado(e.target.value)}>
+            <option value="">Todos</option>
+            {Object.entries(ESTADO_VISITANTE).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+          </Combo></Form.Group></Col>
+        <Col md={3}><Campo etiqueta="Visita desde" type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></Col>
+        <Col md={3}><Campo etiqueta="Visita hasta" type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} /></Col>
       </Row>
+      {error && <Alerta tono="error" className="mb-3">{error}</Alerta>}
       {lista.isError && <Alerta tono="error">No se pudo cargar la lista de visitantes.</Alerta>}
-      {lista.data && !lista.data.length ? <EstadoVacio icono="bi-person-badge" titulo="Sin visitantes">No hay visitantes registrados con esos filtros.</EstadoVacio> : (
+      {lista.data && !lista.data.length ? <EstadoVacio icono="bi-person-badge" titulo="Sin solicitudes">No hay solicitudes de visitantes con esos filtros.</EstadoVacio> : (
         <Table responsive hover className="align-middle mb-0">
-          <caption className="visually-hidden">Visitantes registrados por los propietarios</caption>
-          <thead><tr><th>Visita</th><th>Unidad</th><th>Visitante</th><th>Placa</th><th>Registrado por</th><th>Estado</th></tr></thead>
+          <caption className="visually-hidden">Solicitudes de visitantes de los propietarios</caption>
+          <thead><tr><th>Visita</th><th>Unidad</th><th>Visitante</th><th>Placa</th><th>Solicitado por</th><th>Estado</th><th><span className="visually-hidden">Acciones</span></th></tr></thead>
           <tbody>{lista.data?.map((v) => (
             <tr key={v.id}>
               <td className="text-nowrap">{fecha(v.fechaVisita)}</td>
@@ -205,11 +227,33 @@ function Visitantes() {
               <td><span className="d-block fw-semibold">{v.nombre}</span><span className="small text-body-secondary">{[v.documento, v.motivo].filter(Boolean).join(' · ')}</span></td>
               <td>{v.placa ?? '—'}</td>
               <td><span className="d-block">{v.registradoPor}</span><span className="small text-body-secondary">{v.registradoPorEmail} · el {hora(v.registradoEn)}</span></td>
-              <td><Etiqueta tono={v.estado === 'AUTORIZADA' ? 'ok' : 'aviso'}>{v.estado === 'AUTORIZADA' ? 'Autorizada' : 'Cancelada'}</Etiqueta></td>
+              <td><Etiqueta tono={TONO_VISITANTE[v.estado] ?? 'info'}>{ESTADO_VISITANTE[v.estado] ?? v.estado}</Etiqueta>{v.motivoDecision && <span className="d-block small text-body-secondary mt-1">{v.motivoDecision}</span>}</td>
+              <td className="text-end text-nowrap">
+                {puedeResolver && v.estado === 'SOLICITADA' && (
+                  <>
+                    <Boton aria-label={`Autorizar la visita de ${v.nombre}`} cargando={resolver.isPending && resolver.variables?.id === v.id} onClick={() => resolver.mutate({ id: v.id, decision: 'AUTORIZAR' })}>Autorizar</Boton>{' '}
+                    <Boton variante="secundario" aria-label={`Rechazar la visita de ${v.nombre}`} onClick={() => { setMotivo(''); setRechazando({ id: v.id, nombre: v.nombre }); }}>Rechazar</Boton>
+                  </>
+                )}
+              </td>
             </tr>
           ))}</tbody>
         </Table>
       )}
+      <DialogoConfirmacion
+        abierto={rechazando !== null}
+        titulo={`Rechazar la visita de ${rechazando?.nombre ?? ''}`}
+        textoConfirmar="Rechazar solicitud"
+        peligro
+        cargando={resolver.isPending}
+        onConfirmar={() => {
+          if (!rechazando || motivo.trim().length < 3) return;
+          resolver.mutate({ id: rechazando.id, decision: 'RECHAZAR', motivo: motivo.trim() }, { onSuccess: () => setRechazando(null) });
+        }}
+        onCerrar={() => setRechazando(null)}
+      >
+        <Campo etiqueta="Motivo del rechazo (lo verá el propietario)" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
+      </DialogoConfirmacion>
     </Tarjeta>
   );
 }

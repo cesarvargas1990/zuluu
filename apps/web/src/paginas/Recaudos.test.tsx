@@ -271,4 +271,25 @@ describe('Pagos y recaudos', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Anular pago/ })).not.toBeInTheDocument();
   });
+
+  it('muestra el comprobante que subió el cliente en la pestaña general', async () => {
+    if (!URL.createObjectURL) URL.createObjectURL = () => 'blob:comprobante';
+    if (!URL.revokeObjectURL) URL.revokeObjectURL = () => undefined;
+    const s = servidor('CONTADOR', [pago()]);
+    s.manejadores['GET /recaudos/p1'] = () => ({
+      status: 200,
+      cuerpo: detalle({
+        soportes: [{ id: 's1', nombre: 'consignacion.png', mimeType: 'image/png', tamano: 2048, sha256: 'a'.repeat(64), createdAt: '2026-11-10T15:00:00Z' }] as RecaudoDetalle['soportes'],
+      }),
+    });
+    s.manejadores['GET /recaudos/p1/soportes/s1'] = () => ({
+      status: 200,
+      cuerpo: { nombre: 'consignacion.png', mimeType: 'image/png', contenido: 'iVBORw0KGgo=' },
+    });
+    renderApp('/recaudos');
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('button', { name: 'Ver detalle de RC-0001' }));
+    expect(await screen.findByText('Comprobante adjunto')).toBeInTheDocument();
+    expect(await screen.findByAltText('Comprobante consignacion.png')).toBeInTheDocument();
+  });
 });

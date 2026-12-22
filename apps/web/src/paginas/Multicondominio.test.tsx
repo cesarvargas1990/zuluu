@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { CondominioAdmin } from '@/api/admin';
@@ -85,7 +85,7 @@ describe('Panel de copropiedades', () => {
       ],
     };
     servidorFalso({ ...sesion('ADMINISTRADOR'), 'GET /multicondominio/panel': () => ({ status: 200, cuerpo: panel }) });
-    renderApp('/panel-copropiedades');
+    const { router } = renderApp('/panel-copropiedades');
     const fila = (await screen.findByText('Villa Dos')).closest('tr')!;
     expect(within(fila).getByText('Inactiva')).toBeInTheDocument();
     expect(within(fila).queryByRole('button', { name: 'Trabajar aquí' })).not.toBeInTheDocument();
@@ -98,6 +98,9 @@ describe('Panel de copropiedades', () => {
     expect(screen.getByRole('link', { name: 'Ir a Propietarios y unidades' })).toHaveAttribute('href', '/propietarios');
     expect(screen.queryByRole('link', { name: 'Ir a Tareas y alertas' })).not.toBeInTheDocument();
     expect(within(uno).getByRole('link', { name: 'Órdenes de mantenimiento abiertas de Villa Uno: 1' })).toHaveAttribute('href', '/mantenimiento');
+    // Entrar a trabajar lleva al Inicio de esa copropiedad.
+    await userEvent.click(within(uno).getByRole('button', { name: 'Trabajar aquí' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 });
 

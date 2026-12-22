@@ -4,7 +4,8 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { RecuperacionService } from '../auth/recuperacion.service';
 import { contexto } from '../contexto/contexto-solicitud';
 import { PrismaService } from '../prisma/prisma.service';
-import type { ComunicadoDto, CrearAccesoDto } from './portal.reglas';
+import { ESTADOS_VISITANTE, type ComunicadoDto, type CrearAccesoDto, type resolverVisitanteDto } from './portal.reglas';
+import type { z } from 'zod';
 
 const ctx = () => {
   const c = contexto.actual();
@@ -58,9 +59,10 @@ export class PortalAdminService {
     });
   }
 
-  /** Visitantes autorizados por los propietarios, con quién los registró (solo lectura para la Administración). */
-  async listarVisitantes(f: { unidadId?: string; desde?: string; hasta?: string }) {
+  /** Solicitudes de visitantes de los propietarios, con quién las registró y cómo se resolvieron. */
+  async listarVisitantes(f: { unidadId?: string; desde?: string; hasta?: string; estado?: string }) {
     const { condominioId } = ctx();
+    if (f.estado && !(ESTADOS_VISITANTE as readonly string[]).includes(f.estado)) throw new BadRequestException('Estado no válido.');
     const fecha = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00.000Z`) : undefined);
     const desde = fecha(f.desde);
     const hasta = fecha(f.hasta);
@@ -70,6 +72,7 @@ export class PortalAdminService {
         where: {
           condominioId,
           ...(f.unidadId ? { unidadId: f.unidadId } : {}),
+          ...(f.estado ? { estado: f.estado } : {}),
           ...(desde || hasta ? { fechaVisita: { ...(desde ? { gte: desde } : {}), ...(hasta ? { lte: hasta } : {}) } } : {}),
         },
         include: { unidad: { select: { codigo: true } } },
@@ -91,10 +94,36 @@ export class PortalAdminService {
       fechaVisita: v.fechaVisita.toISOString().slice(0, 10),
       motivo: v.motivo,
       estado: v.estado,
+      motivoDecision: v.motivoDecision,
       registradoPor: porId.get(v.solicitanteId)?.nombre ?? '',
       registradoPorEmail: porId.get(v.solicitanteId)?.email ?? '',
       registradoEn: v.createdAt,
     }));
+  }
+
+  /** La Administración autoriza o rechaza una solicitud pendiente; queda auditado quién y por qué. */
+  async resolverVisitante(id: string, d: z.infer<typeof resolverVisitanteDto>) {
+    const { condominioId, usuarioId } = ctx();
+    return this.prisma.withTenant(condominioId, async (tx) => {
+      const v = await tx.portalVisitante.findFirst({ where: { id, condominioId }, include: { unidad: { select: { codigo: true } } } });
+      if (!v) throw new NotFoundException('Solicitud no encontrada.');
+      if (v.estado !== 'SOLICITADA') {
+        throw new ConflictException(`La solicitud ya está ${v.estado === 'AUTORIZADA' ? 'autorizada' : v.estado === 'RECHAZADA' ? 'rechazada' : 'cancelada'}.`);
+      }
+      const estado = d.decision === 'AUTORIZAR' ? 'AUTORIZADA' : 'RECHAZADA';
+      await tx.portalVisitante.update({
+        where: { id },
+        data: { estado, resueltoPor: usuarioId, resueltoEn: new Date(), motivoDecision: d.motivo ?? null },
+      });
+      await this.auditoria.registrar(tx, {
+        accion: estado === 'AUTORIZADA' ? 'portal.visitante_autorizado' : 'portal.visitante_rechazado',
+        objetoTipo: 'portal_visitante',
+        objetoId: id,
+        condominioId,
+        despues: { unidad: v.unidad.codigo, estado, motivo: d.motivo ?? null },
+      });
+      return { id, estado };
+    });
   }
 
   async crearAcceso(d: CrearAccesoDto) {

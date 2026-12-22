@@ -10,6 +10,7 @@ import {
   enlacePagoDto,
   estadoAccesoDto,
   mediosPagoDto,
+  resolverVisitanteDto,
 } from './portal.reglas';
 
 /** REQ-021 · Administración del portal de propietarios (área 01): `leer` consulta · `crear` otorga/publica · `editar` revoca/configura. */
@@ -22,8 +23,14 @@ export class PortalAdminController {
   accesos() { return this.servicio.listarAccesos(); }
 
   @Get('visitantes') @RequierePermiso('01', 'leer')
-  visitantes(@Query('unidadId') unidadId?: string, @Query('desde') desde?: string, @Query('hasta') hasta?: string) {
-    return this.servicio.listarVisitantes({ unidadId, desde, hasta });
+  visitantes(@Query('unidadId') unidadId?: string, @Query('desde') desde?: string, @Query('hasta') hasta?: string, @Query('estado') estado?: string) {
+    return this.servicio.listarVisitantes({ unidadId, desde, hasta, estado });
+  }
+
+  /** Autorizar o rechazar la solicitud de un visitante (editar el área 01). */
+  @Post('visitantes/:id/resolver') @RequierePermiso('01', 'editar')
+  resolverVisitante(@Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(resolverVisitanteDto)) b: z.infer<typeof resolverVisitanteDto>) {
+    return this.servicio.resolverVisitante(id, b);
   }
 
   @Post('accesos') @RequierePermiso('01', 'crear')

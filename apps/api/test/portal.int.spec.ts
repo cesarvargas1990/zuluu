@@ -222,16 +222,35 @@ describe('Reservas y visitantes', () => {
     expect((await api(prop.token).post('/portal/reservas', { unidadId: U1, zonaId: zona, fecha, horaInicio: '10:00', horaFin: '12:00', asistentes: 5, aceptoCondiciones: false })).status).toBe(400);
   });
 
-  it('autoriza y cancela visitantes, sin fechas pasadas ni unidades ajenas', async () => {
+  it('solicita visitantes y la Administración los autoriza o rechaza', async () => {
     const v = await api(residente.token).post('/portal/visitantes', { unidadId: U1, nombre: 'Carlos Visita', documento: '123', placa: 'abc123', fechaVisita: manana(2) });
     expect(v.status).toBe(201);
-    expect((await api(residente.token).get('/portal/visitantes')).body[0]).toMatchObject({ placa: 'ABC123', estado: 'AUTORIZADA' });
+    expect(v.body.estado).toBe('SOLICITADA');
+    expect((await api(residente.token).get('/portal/visitantes')).body[0]).toMatchObject({ placa: 'ABC123', estado: 'SOLICITADA' });
+    // Solo la Administración resuelve; el propietario no puede autorizarse a sí mismo.
+    expect((await api(residente.token).post(`/portal-admin/visitantes/${v.body.id}/resolver`, { decision: 'AUTORIZAR' })).status).toBe(403);
+    expect((await api(admin.token).post(`/portal-admin/visitantes/${v.body.id}/resolver`, { decision: 'RECHAZAR' })).status).toBe(400);
+    const ok = await api(admin.token).post(`/portal-admin/visitantes/${v.body.id}/resolver`, { decision: 'AUTORIZAR' });
+    expect(ok.status).toBe(201);
+    expect(ok.body.estado).toBe('AUTORIZADA');
+    expect((await api(admin.token).post(`/portal-admin/visitantes/${v.body.id}/resolver`, { decision: 'AUTORIZAR' })).status).toBe(409);
+    expect((await api(residente.token).get('/portal/visitantes')).body[0]).toMatchObject({ estado: 'AUTORIZADA' });
+    // Rechazo con motivo, visible para quien lo solicitó.
+    const r = await api(residente.token).post('/portal/visitantes', { unidadId: U1, nombre: 'No Llega', fechaVisita: manana(3) });
+    expect((await api(admin.token).post(`/portal-admin/visitantes/${r.body.id}/resolver`, { decision: 'RECHAZAR', motivo: 'Sin datos de contacto' })).body.estado).toBe('RECHAZADA');
+    expect((await api(residente.token).get('/portal/visitantes')).body.find((x: { id: string }) => x.id === r.body.id)).toMatchObject({ estado: 'RECHAZADA', motivoDecision: 'Sin datos de contacto' });
+    expect((await api(residente.token).post(`/portal/visitantes/${r.body.id}/cancelar`)).status).toBe(409);
+    // Cancelar: solo quien lo solicitó, y no una vez cancelada.
     expect((await api(prop.token).post(`/portal/visitantes/${v.body.id}/cancelar`)).status).toBe(404);
     expect((await api(residente.token).post(`/portal/visitantes/${v.body.id}/cancelar`)).status).toBe(201);
     expect((await api(residente.token).post(`/portal/visitantes/${v.body.id}/cancelar`)).status).toBe(409);
+    expect((await api(admin.token).post(`/portal-admin/visitantes/${v.body.id}/resolver`, { decision: 'AUTORIZAR' })).status).toBe(409);
     const vistos = await api(admin.token).get('/portal-admin/visitantes');
     expect(vistos.status).toBe(200);
     expect(vistos.body.find((x: { id: string }) => x.id === v.body.id)).toMatchObject({ nombre: 'Carlos Visita', estado: 'CANCELADA', registradoPorEmail: expect.stringContaining('@') });
+    const pendientes = await api(admin.token).get('/portal-admin/visitantes?estado=SOLICITADA');
+    expect(pendientes.body.every((x: { estado: string }) => x.estado === 'SOLICITADA')).toBe(true);
+    expect((await api(admin.token).get('/portal-admin/visitantes?estado=XX')).status).toBe(400);
     expect((await api(admin.token).get(`/portal-admin/visitantes?unidadId=${U2}`)).body).toEqual([]);
     expect((await api(admin.token).get('/portal-admin/visitantes?desde=ayer')).status).toBe(400);
     expect((await api(residente.token).get('/portal-admin/visitantes')).status).toBe(403);
